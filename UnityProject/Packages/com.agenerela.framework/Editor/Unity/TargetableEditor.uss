@@ -1,0 +1,32 @@
+.tg-category {
+    flex-direction: row;
+}
+
+.tg-grow {
+    flex-grow: 1;
+}
+
+.tg-reads {
+    white-space: normal;
+    margin: var(--ag-space-s) 0 var(--ag-space-m) 0;
+    padding-left: var(--ag-space-m);
+    border-left-width: 3px;
+    border-left-color: var(--ag-line);
+}
+
+.tg-seen {
+    flex-direction: row;
+    padding: var(--ag-space-xs) 0;
+}
+
+.tg-seen #agent {
+    width: 40%;
+}
+
+.tg-seen #distance {
+    width: 15%;
+}
+
+.tg-hidden {
+    display: none;
+}
