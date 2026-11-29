@@ -110,6 +110,49 @@ namespace Agenerela.Tests.Wizard
             Assert.That(error.Message, Does.Contain("Rename the action"));
         }
 
+        // An empty name field is the first thing a newcomer meets; the message asks for a name, not a class name.
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase(null)]
+        public void AnEmptyNameAsksForOne(string agentName)
+        {
+            ArgumentException error = Assert.Throws<ArgumentException>(() => NewAgentWizard.Check(Answers(agentName, "wave")));
+
+            Assert.That(error.Message, Is.EqualTo("Give the agent a name."));
+        }
+
+        // Each breaks the rule in a way ValidateId also refuses, with a message that never states the rule,
+        // so the rule's own message must come first and say it, spaces and capitals included.
+        [TestCase("Open gate")]
+        [TestCase("open gate")]
+        [TestCase("OpenGate")]
+        public void AnActionNameOutsideTheRuleIsToldTheRule(string id)
+        {
+            ArgumentException error = Assert.Throws<ArgumentException>(() => NewAgentWizard.Check(Answers("Gate guard", id)));
+
+            Assert.That(error.Message, Does.Contain("only a to z, 0 to 9 and _, with no spaces or capitals"));
+        }
+
+        // Each writes a handler Unity calls by name, which logs "can not take parameters" on every recompile.
+        [TestCase("start")]
+        [TestCase("update")]
+        [TestCase("on_enable")]
+        [TestCase("reset")]
+        public void AnActionNamedLikeAUnityMessageIsRefused(string id)
+        {
+            ArgumentException error = Assert.Throws<ArgumentException>(() => NewAgentWizard.Check(Answers("Gate guard", id)));
+
+            Assert.That(error.Message, Does.Contain("a name Unity calls on its own"));
+        }
+
+        [Test]
+        public void AnActionWithNoNameAsksForOne()
+        {
+            ArgumentException error = Assert.Throws<ArgumentException>(() => NewAgentWizard.Check(Answers("Gate guard", "wave", "")));
+
+            Assert.That(error.Message, Does.Contain("has no name"));
+        }
+
         [Test]
         public void ANameOutsideAToZIsRefused()
         {

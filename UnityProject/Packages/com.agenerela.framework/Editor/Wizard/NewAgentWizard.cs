@@ -69,6 +69,22 @@ namespace Agenerela.Editor
         internal const string ProviderFolder = "Assets/Agenerela";
 
         /// <summary>
+        /// MonoBehaviour messages Unity calls by name. A handler with one of these names takes an
+        /// <c>AgentDecision</c>, which Unity refuses with "Script error: Start() can not take parameters"
+        /// on every recompile (seen with an action called <c>start</c>, 28 November 2026).
+        /// </summary>
+        private static readonly HashSet<string> UnityMessages = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy",
+            "Reset", "OnValidate", "OnGUI", "OnApplicationQuit", "OnApplicationPause", "OnApplicationFocus",
+            "OnBecameVisible", "OnBecameInvisible", "OnDrawGizmos", "OnDrawGizmosSelected", "OnMouseDown",
+            "OnMouseUp", "OnMouseEnter", "OnMouseExit", "OnMouseOver", "OnMouseDrag", "OnTriggerEnter",
+            "OnTriggerExit", "OnTriggerStay", "OnCollisionEnter", "OnCollisionExit", "OnCollisionStay",
+            "OnTransformParentChanged", "OnTransformChildrenChanged", "OnRenderObject", "OnWillRenderObject",
+            "OnPreRender", "OnPostRender", "OnAnimatorMove", "OnAnimatorIK",
+        };
+
+        /// <summary>
         /// The four ready-made actions shown in the window. Their examples must not match any evaluation
         /// prompt.
         /// </summary>
@@ -144,7 +160,16 @@ namespace Agenerela.Editor
             AgentBehaviour behaviour = Undo.AddComponent<AgentBehaviour>(target);
             behaviour.Profile = profile;
             EditorSceneManager.MarkSceneDirty(target.scene);
-            Selection.activeGameObject = target;
+
+            // Selecting here does not stick: after the reload nothing was selected (checked through the
+            // Unity CLI, 28 November 2026). A delayCall runs once the reload has settled, and the selection holds.
+            EditorApplication.delayCall += () =>
+            {
+                if (target != null)
+                {
+                    Selection.activeGameObject = target;
+                }
+            };
         }
 
         /// <summary>
@@ -211,6 +236,9 @@ namespace Agenerela.Editor
         /// <summary>Throws with a message if the answers are invalid or a file the wizard would write already exists.</summary>
         internal static void Check(Answers answers)
         {
+            // The name first, as the window asks for it first.
+            string className = ClassName(answers.Name);
+
             string folder = answers.Folder?.TrimEnd('/');
             if (folder != "Assets" && (folder == null || !folder.StartsWith("Assets/", StringComparison.Ordinal)))
             {
@@ -228,20 +256,26 @@ namespace Agenerela.Editor
             }
 
             // Every class and method name in the script must differ, or the script does not compile.
-            string className = ClassName(answers.Name);
             HashSet<string> names = new HashSet<string>(StringComparer.Ordinal) { className };
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (ActionChoice action in answers.Actions)
             {
-                if (!ActionDefinition.ValidateId(action.Id, out string problem))
+                if (string.IsNullOrWhiteSpace(action.Id))
                 {
-                    throw new ArgumentException($"The action '{action.Id}': {problem}.");
+                    throw new ArgumentException("An action of your own has no name. Give it one, such as open_gate.");
                 }
 
                 // The id becomes a method name, so it must start with a letter and hold nothing Pascal drops.
+                // Checked before ValidateId, whose messages name one problem at a time and never this rule.
                 if (!Regex.IsMatch(action.Id, "^[a-z][a-z0-9_]*$"))
                 {
-                    throw new ArgumentException($"The action '{action.Id}' must start with a letter and use only a-z, 0-9 and _.");
+                    throw new ArgumentException($"The action name '{action.Id}' must start with a letter and use only a to z, 0 to 9 " +
+                                                "and _, with no spaces or capitals, such as open_gate.");
+                }
+
+                if (!ActionDefinition.ValidateId(action.Id, out string problem))
+                {
+                    throw new ArgumentException($"The action '{action.Id}': {problem}.");
                 }
 
                 if (action.Id == ActionRegistry.None)
@@ -255,6 +289,13 @@ namespace Agenerela.Editor
                 }
 
                 string method = Pascal(action.Id);
+                if (UnityMessages.Contains(method))
+                {
+                    throw new ArgumentException($"The action '{action.Id}' would write a method called {method}, a name Unity calls " +
+                                                "on its own, so the script would log an error on every recompile. Rename the action, " +
+                                                $"such as {action.Id}_now.");
+                }
+
                 if (!names.Add(method) || !names.Add("Can" + method))
                 {
                     throw new ArgumentException($"The action '{action.Id}' writes the method {method} and Can{method}, " +
@@ -359,6 +400,11 @@ namespace Agenerela.Editor
         /// <summary>Turns the agent's name into the script's class name: "Gate guard" becomes <c>GateGuard</c>.</summary>
         internal static string ClassName(string agentName)
         {
+            if (string.IsNullOrWhiteSpace(agentName))
+            {
+                throw new ArgumentException("Give the agent a name.");
+            }
+
             if (Regex.IsMatch(agentName ?? "", "[^\\x00-\\x7F]"))
             {
                 throw new ArgumentException($"The agent name '{agentName}' has a letter outside A to Z, which a class name cannot keep. Use only A to Z, 0 to 9 and spaces.");

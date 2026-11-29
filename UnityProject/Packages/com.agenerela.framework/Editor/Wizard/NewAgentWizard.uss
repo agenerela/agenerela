@@ -6,6 +6,10 @@
     flex-grow: 1;
 }
 
+.na-window {
+    flex-grow: 1;
+}
+
 .na {
     flex-grow: 1;
     padding: var(--ag-space-l);
@@ -37,9 +41,14 @@
     align-self: flex-end;
 }
 
+.na-footer {
+    flex-shrink: 0;
+    padding: var(--ag-space-m) var(--ag-space-l) var(--ag-space-l) var(--ag-space-l);
+}
+
 .na-create {
     align-self: flex-end;
-    margin-top: var(--ag-space-l);
+    margin-top: var(--ag-space-s);
 }
 
 .na-hidden {

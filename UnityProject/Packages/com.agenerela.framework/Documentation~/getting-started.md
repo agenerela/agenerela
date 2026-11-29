@@ -4,6 +4,8 @@ From an empty scene to an agent that decides, with the New Agent wizard or by ha
 
 ## Before you start
 
+- **The package installed** in a Unity 6 project, as the root README's
+  [Installing](../../../../README.md#installing) says.
 - **Ollama running on this machine**, from [ollama.com](https://ollama.com).
 - **The model pulled:** `ollama pull qwen3.5:4b`. It is the one the wizard sets up. Without it,
   the first decision fails with `ModelNotFound`.
@@ -64,13 +66,15 @@ public class AskOnPlay : MonoBehaviour
     {
         AgentBehaviour agent = GetComponent<AgentBehaviour>();
         DecisionResult result = await agent.DecideAsync("Anything happening today?");
+        Debug.Log($"{name} says: {result.Decision?.Statement}", this);
         agent.Agent.Execute(result);
     }
 }
 ```
 
-The Console shows the GameObject's name and the method the agent chose, such as
-`Gate guard: speak_only, target no_target`. In
+The Console shows what the agent said, then the GameObject's name and the method it chose, such
+as `Gate guard: speak_only, target no_target`. `Decision` is null only when the call itself
+failed, such as when Ollama is not running: the Console then has a warning saying why. In
 a game, your own code decides when to ask: a player's line, an event, a turn
 ([agents-in-a-scene.md](agents-in-a-scene.md)).
 
