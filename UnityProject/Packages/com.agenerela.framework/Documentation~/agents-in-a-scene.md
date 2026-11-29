@@ -96,6 +96,17 @@ In the Console, each time the component changes outside Play mode:
 `AgentBehaviour.Validate(out string problem)` runs the same checks from code. An empty
 **Provider** is not one of them: it is the normal case.
 
+## The Targetable Inspector
+
+- **Id** is the name an agent uses for the object. If it is empty, a button offers one made from
+  the object's name. If another object already uses it, you are warned.
+- **Category** has a **▾** button listing the categories already used in the scene.
+- **Description** shows the line nearby agents will read.
+- **Visible to Agents**: untick it to hide the object from every agent.
+- **Seen by** lists the agents close enough to use the object right now.
+
+The selected object's id is also shown in the Scene view.
+
 ## When the agent is built
 
 In `Awake`, or by the first read of `Agent` or call of `DecideAsync` if one comes first. So a
