@@ -441,7 +441,7 @@
 .event-replaced { font-size: 12px; color: rgb(216, 162, 74); }
 
 .choice-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(8, 6, 4, 0.72); align-items: center; justify-content: center; }
-.choice-card { position: relative; width: 560px; max-width: 92%; padding: 16px 18px; background-color: rgb(226, 210, 168); border-width: 3px; border-color: rgb(120, 86, 44); }
+.panel.choice-card { position: relative; width: 560px; max-width: 92%; padding: 16px 18px; background-color: rgb(226, 210, 168); border-width: 3px; border-color: rgb(120, 86, 44); }
 .choice-card .event-title { color: rgb(46, 32, 18); font-size: 24px; }
 .choice-card .event-story { color: rgb(60, 42, 24); font-size: 16px; }
 .choice-card .src { color: rgb(110, 70, 30); }
@@ -881,3 +881,10 @@
 .world-lore-name { font-size: 13px; -unity-font-style: bold; color: rgb(236, 210, 150); }
 /* On the loading card: the world's name as its title, and the story beneath. */
 .loading-story { font-size: 14px; -unity-font-style: italic; color: rgb(214, 199, 166); white-space: normal; -unity-text-align: upper-left; margin-top: 6px; margin-bottom: 10px; max-width: 560px; }
+
+/* New game → Rule: describe your ruler (#20, local art). Labels as wide as the face row's. */
+.describe-field { margin: 3px 0; }
+.describe-field .unity-base-field__label { min-width: 130px; width: 130px; }
+.describe-field.unity-text-field--multiline .unity-text-field__input, .describe-field .unity-text-field__input--multiline { min-height: 44px; white-space: normal; }
+/* The event card's picture painted for its own story: a small mark while it is being painted, none once it hangs. */
+.story-picture-painting { position: absolute; right: 8px; bottom: 6px; font-size: 11px; -unity-font-style: italic; color: rgb(234, 223, 198); background-color: rgba(20, 15, 10, 0.7); padding: 2px 6px; border-radius: 3px; }

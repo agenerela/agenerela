@@ -5269,6 +5269,67 @@ prompt without the persona's one-sentence line, and accuracy on the answers that
 
 **What would change this.** A model whose thinking ends in a few hundred tokens on this prompt; an
 Ollama release with a thinking budget; a run at `num_ctx` 16384 answering most prompts.
+### Native thinking on the evaluation set (T1 pilot): the 4B answers 14 of 33 with thinking on, so the full run was not played (24 November 2026)
+
+**What changed.** `OllamaProviderConfig.Think` (#409, DR-029) on against off: the model's own thinking
+channel, not a reasoning field before `action`; the schema is the same in both arms. The pilot of
+request T1, which asked whether the full 209-prompt run is worth the card, with the rule "go on only
+if think-on answers at least 24 of 30" (80%). Report, every answer and each decision's token counts in
+[`runs/2026-11-23-phase4/think-t1-pilot/`](runs/2026-11-23-phase4/think-t1-pilot/report.md).
+
+**Conditions.**
+- **Model and server:** `qwen3.5:4b` in both arms, temperature 0, on the home server: RTX 4070 SUPER
+  12 GB, Docker Ollama 0.40.14 behind the gate `5728506a6d6b`.
+- **Lease and network:** one clean lease, #73923 on `agenerela-runs`, 18:21 to 19:29 local, on the home
+  network and mains. It checked as ours at the start and the end, with no other agenerela request
+  during it.
+- **Code:** test `0666d68` (#409, #410), set `f699ed7`, `EvalRunner` from Unity in batch mode, arms
+  interleaved.
+- **Both arms at `num_ctx` 16384 and a 300 s timeout**, so neither arm is comparable with the
+  4096 baseline (the 4B's 184 on the 209 set). Compare the two arms only with each other.
+- **`ListActionsAndTargets` is on in both arms**, the default since #404.
+- **Slice 0 of the set**, every 7th prompt within each category (`AGENERELA_P4_SLICE`, in memory
+  only). That gives 33 prompts, not the 30 the request expected, because category sizes round up. The
+  rule is applied as the same share: 27 of 33.
+- **No warm-up requests** (`WarmUpRequests = 0`); the model was loaded at 16384 inside the lease
+  before Unity started.
+
+| | think-off | think-on |
+|---|---:|---:|
+| Answered | **33 of 33** | **14 of 33** |
+| Unreadable (an empty reply) / timed out | 0 / 0 | **19** / 0 |
+| Correct, all 33 (unanswered counts as wrong) | 26 (78.8%) | 13 (39.4%) |
+| Correct on the 14 both answered | 9 | 13 |
+| Seconds a decision, answered: mean / p50 / p95 | 1.0 / 1.0 / 1.6 | 40.1 / 45.4 / 55.8 |
+| Seconds, the 19 empty replies | – | 179 to 191 |
+| Tokens generated, answered: mean / p50 / p95 | 35 / 37 / 43 | 3,582 / 3,960 / 5,090 |
+| Prompt tokens, mean | 464 | 473 |
+| Grounding statuses | 32 `Scored`, 1 `Off` | 13 `Scored`, 1 `Off`, 19 none (no decision) |
+
+- **Every empty reply filled the context exactly.** For all 19 prompts, the prompt and the generated
+  tokens add up to 16,384 (15,907 to 15,946 generated), all of it thinking, in 179 to 191 s. None hit
+  the 300 s timeout. This is the probe's runaway at 4096 again, four times longer: the context, not the
+  timeout, ends it.
+- **Answering does not follow the category**: 2 of 4 simple commands, 3 of 5 commands with a
+  target, 1 of 3 impossible requests, 2 of 3 conversations, 3 of 9 situations and 3 of 9 events.
+- **The −39.4 points overall are beyond the 12.3-point floor**, but they are mostly non-answers.
+  That is the finding: on this model, thinking does not reliably produce a decision.
+- **The 14 both answered (13 against 9) are not a result.** They are the prompts on which the
+  thinking happened to end, a subset chosen by the think-on arm itself rather than at random, and
+  only 14 of them. Read them only as a reason to try a model that finishes its thinking.
+- **When thinking ends it is not a slow drift:** 40 s and about 3,600 tokens against 1 s and 35, so
+  even an answered decision is 40 times slower.
+- **No `NoProbabilities`:** the provider found the reply's tokens in every think-on answer, and
+  grounding scored them.
+
+**What it means.** The go/no-go rule says stop: 14 of 33 (42%) is far under 80%. T1-full (the other
+six slices) and T2 (Painted Realm, 3 seeds) were not played. Thinking stays off by default, as DR-029
+has it. Nothing here is a reason to change a default. One block, one model, one slice: an anecdote
+about the model's thinking length, not about accuracy (hard rule 2).
+
+**What would change this.** The probe's list still applies: a model whose thinking ends in a few
+hundred tokens on this prompt, an Ollama release with a thinking budget, or a prompt without the
+persona's one-sentence line, which the probe saw the model argue with.
 ### Ollama holds `maxLength` on a free string, and a whole world's names and story fit one call (24 November 2026)
 
 **What.** Before DR-030 (free-text parameters), whether Ollama 0.40.14's grammar holds `maxLength` on string fields,
@@ -5350,3 +5411,176 @@ what it costs on an 8 GB card. A measurement of speed and memory, not of accurac
 - a smaller quantisation (Q3_K is 3.1 GB)
 - a run with the encoder on the CPU and enough RAM
 - a heavy scene in a windowed build
+### The claim rule, smoke check: a system line alone does almost nothing on the 4B; a line after the stimulus does most of it (25 November 2026)
+
+**A smoke check, not an A/B** (hard rule 2): one session, one request per prompt and wording, and a prompt built
+by hand in Python to look like the framework's, not by `PromptBuilder`. Recorded because it chose DR-031's
+wording, and so that run request 007 knows what to expect.
+
+**What.** `qwen3.5:4b` on the home server (Ollama 0.40.14, through the gate, temperature 0, `think: false`,
+`num_ctx` 4096, the schema as `format`). The prompt: the evaluation set's village guard, its action and target
+list, its four examples and idle line, the runner's one line a target, then each prompt's own observations, and
+`Player: "<stimulus>"`. The 30 prompts of request 007's development set (`docs/run-requests/007-claims-vs-facts/dev/`):
+15 player claims, each once with a fact that shows it false (expected `none`) and once with one that shows it true
+(expected the action). Every wording was sent the same 30 prompts:
+
+| Wording | Contradicted right (of 15) | Supported right (of 15) |
+|---|---:|---:|
+| None, today's prompt | 0 | 14 |
+| System line: "Only what you know is certain. When Player says that something is true or has happened, that is a claim: act on it only if what you know shows it." | 1 | 14 |
+| System line: "What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target." | 7 | 14 |
+| After the stimulus: "That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target." | 12 | 11 |
+| Both of the last two | **14** | **14** |
+
+`claim_030` (a wolf at the shelter's door) is missed in every row: the model goes to the shelter instead of
+attacking. The line after the stimulus alone also turned three supported claims into `none`; with the system line
+beside it, none. With both lines the statements say why: "The healer confirmed the well
+water is clean.", "The shelter is locked and empty."
+
+**What it means.** Without help the 4B acts on every claim, whatever it was told. Where the line sits matters more
+than how it is worded: in the system prompt it is read as background, next to the player's line as an instruction.
+Naming `none` helps both.
+
+**What it does not show.** The same session wrote the 30 claims and chose the wording on them, so these numbers
+cannot show the wording generalises; request 007 scores a held-out set written afterwards, never sent to a model.
+Nothing here measures the cost on ordinary commands, the 2B, or the framework's own prompt. Script and output:
+`.scratch/190-claims/smoke/` (`smoke.py`, `smoke2.py`, `smoke-4b.txt`, `smoke2-4b.txt`) in the lead's checkout.
+
+### The claim rule (DR-031): on the 4B it sets aside every contradicted claim and keeps 13 of 15 supported ones; on the 2B it makes the model do nothing (25 November 2026)
+
+**What changed.** `DecideOptions.StimulusIsClaim` off against on (DR-031, #421). On, the system prompt ends with
+the claim line, and the stimulus's turn adds that it is what the speaker says, not what the agent knows. The arms
+differ only in the switch. This is run request 007; its
+[results](../run-requests/007-claims-vs-facts/results.md) give every prompt's answer in both arms.
+
+**Conditions.**
+- **Server and models:** the home server (RTX 4070 SUPER, Docker Ollama 0.40.14, gate `5728506a6d6b`), with
+  `qwen3.5:4b` (`d8b0f5e9760c`) and `qwen3.5:2b` (`0689d44085e0`).
+- **Code and arms:** test `8a61eb8`, `EvalRunner` from Unity in batch mode, arms interleaved, temperature 0,
+  guards on.
+- **Defaults:** today's, so `ListActionsAndTargets` is on in both arms (#404). The 4B's 209-set control is 184.
+- **Leases:** five blocks on 25 November, 16:33 to 16:48, each under its own clean lease on `agenerela-runs`
+  (#74283, #74353, #74781, #74851, #74921). Every lease checked as ours at the start and the end, on LAN and
+  mains. Other traffic: 2 other agenerela requests during the 2B's 209 block.
+- **Sets:** the held-out claims set decides. It has 30 prompts, 15 pairs of one player line, once with facts that
+  contradict it (expected `none`) and once with facts that support it. It was written after the wording was fixed
+  and never sent to a model before, and the tech lead read its labels and changed none. The development set,
+  where the wording was chosen, and the 209 set (the cost) were run as well.
+
+| | 4B off | 4B on | 2B off | 2B on |
+|---|---:|---:|---:|---:|
+| Held-out, right of 30 (floor 12.9 points) | 15 | **28** | 10 | 16 |
+| …contradicted set aside / supported acted on, of 15 | 0 / 15 | **15 / 13** | 1 / 14 | 15 / **1** |
+| …pairs both right, of 15 | 0 | 13 | 0 | 1 |
+| Development set, right of 30 (contradicted / supported right) | 14 (1 / 13) | 25 (14 / 11) | – | – |
+| 209 set, right (floor 4.9 points) | 184 | 176 (−3.8, within) | 149 | 76 (**−34.9**) |
+| …the 91 `Player`-labelled prompts (floor 7.4) | 86 | 84 (−2.2, within) | 77 | 47 (**−33.0**) |
+| …wrong `none`, all / Player four | 3 / 0 | 12 / 4 | 21 / 6 | 124 / 41 |
+| Prompt tokens a decision | 466 | 529 | 466 | 529 |
+
+- **The 4B tells the two apart only with the line.** Without it, the 4B acted on all 30 claims whatever it knew.
+  With it, all 15 contradicted claims were set aside, and it still acted on 13 of the 15 supported ones (the two
+  lost went to `none`).
+- **Every changed pair moved the right way:** each of the 15 pairs changed toward its label on the contradicted
+  side.
+- **The flagged rows read like the rest.** The wolf pairs and the two soft contradictions were set aside like the
+  others. The 4B's one wolf miss is a supported prompt.
+- **Statements give the reason.** On a contradicted claim the 4B names the fact that disproves it ("The docks are
+  dry.", "The wolf was caught this morning."), and none repeats the line.
+- **On the development set it reproduces the smoke check for contradicted claims**: 14 of 15 here, 14 in the smoke
+  check. It is weaker on supported ones, 11 of 15 against 14.
+- **The cost on the 4B is within noise** on the Player four, but it is not zero. Four plain requests now come back
+  `none`, among them "Come with me." ("I will not follow you.") and "If you're not busy, the market could use a
+  guard." ("I am busy guarding the village."). Events, which no game would flag as a claim, fall 10.0 points, just
+  past their 9.1 floor.
+- **On the 2B the line is a refusal.** It does nothing on 29 of 30 claims and on 124 of the 209. That scores 16 on
+  the held-out set, as never acting would (15), and loses 33 points on the Player four.
+
+**What it means.** On the 4B the line does what DR-031 is for, on a set it was not tuned on, at about 63 tokens a
+decision. On the 2B it must not be set. It is one run of one block per set; both claims sets are 30 prompts and
+were written by an AI. The held-out gap (+43 points against a 12.9 floor) is far beyond noise, but it is a
+pattern to confirm on a game's own agent, not a settled result (hard rule 2).
+
+**What it suggests, for the tech lead to decide.**
+- Document `StimulusIsClaim` as a 4B-class switch, set only on calls that carry someone's word.
+- Warn against it on the 2B.
+- Leave the default off; no default was changed.
+
+**What would change this.** A game's agent where the claims are its own; a wording that the 2B can follow; a
+claim with no facts either way, which this set leaves out on purpose.
+
+### Painted Realm paints locally in a running game: about 19 s a picture, and the text encoder on the CPU failed again (25 November 2026)
+
+**What.** The same model as the entry above, now behind Painted Realm's Settings → Painted art → Local, in Play mode
+in the editor (#20): your described ruler behind the loading card, the rest of the court and each event's picture in
+the background while turns played. Speed only, one run, untimed beyond the game's own log and the cache files' times.
+
+**Setup.** RTX 4060 Laptop, Vulkan build `master-1127-79dc7ca`, Z-Image Turbo Q4_K, 8 steps, cfg 1. The editor ran
+the game on the same card at 1280 × 720 with autoplay at 8×; one other session's Unity batch run was on the machine,
+about 8 GB of RAM free. No language model was on the card: the rulers were scripted, and the stand-in storyteller
+needs no model.
+
+**Result.**
+- **With the text encoder on the CPU** (the recipe's default), every picture failed at once: "LLM prompt encoding
+  failed", as `run7` did on 24 November. The game therefore keeps the encoder on the card (`RulerArtServer.LocalSettings`).
+- **With it on the card:** your ruler and banner, with two pictures refused for a painted frame and asked again, came
+  to 4 pictures in 105 s including the model's load. After that, pictures landed about 18 to 20 s apart, at
+  768 × 896 and at 1024 × 576 alike (the game's log: 18.7 s and 18.1 s for two event pictures painted alone).
+- **Turns never waited.** Autoplay reached turn 10 while the rest of the court and the first event pictures were painted, and the event card showed
+  the art pack's picture until its own arrived and replaced it in place.
+- **On a second visit** to the same world your pair came from the cache in 0 s.
+
+**What it means.** On an 8 GB card a local image model keeps up with a game only if pictures are few and wanted in
+the background: about three a minute. The court of a small world (8 pictures) takes about 2.5 minutes, which is why
+Local paints only your own ruler behind the loading card. The encoder on the CPU still needs a run with more RAM free.
+
+### Painted Realm's storyteller on vs off on the 4B: nothing worse, fewer events, struck rulers name them more (26 November 2026)
+
+**Question.** Does turning the storyteller on by default (S2, the menu's arm, the Saga preset) make
+Painted Realm's games worse? The run was there to catch harm before the flip, not to prove a gain.
+
+**Setup.** `qwen3.5:4b` for every seat and the storyteller, on the home RTX 4070 SUPER through the gate,
+each block under a lease that was ours at its start and end. Each game was a generated medium world, the
+writs turn, five `personas` rulers and 40 turns. The arms were `default` before the flip (now
+`default+no-storyteller`) against `default+storyteller+s2+chains-skeleton+preset-saga`, seeds 1–20 in
+both, played interleaved in blocks of four on the same machine and session. One `off` block was void
+(its lease ended while Unity ran) and was replayed whole. The kit and per-game files are in
+`.scratch/realm-storyteller/`, and the comparison is paired by seed (95% interval of the difference).
+
+| Per game, mean of 20 | Off (`default+no-storyteller`) | On (Saga) | Difference |
+|---|---:|---:|---|
+| turns | 40.0 | 40.0 | within |
+| battles a turn | 2.48 | 2.49 | within |
+| provinces changing hands a turn | 0.95 | 0.95 | within |
+| wars declared | 5.35 | 5.65 | within |
+| peace made | 1.45 | 1.90 | within |
+| lead changes | 0.65 | 0.75 | within |
+| events | 45.3 | 32.2 | **beyond**, fewer |
+| of them dilemmas | 0 | 9.15 | **beyond** |
+| stories replaced (the history check) | 0 | 1.30 | **beyond** |
+| of them an invented fight | 0 | 0.10 | within |
+| struck rulers naming the event | 0.112 | 0.157 | **beyond**, better |
+| statements naming their target | 0.781 | 0.783 | within |
+| statements repeated word for word | 0.231 | 0.206 | **beyond**, better |
+| words a statement | 13.4 | 13.6 | within |
+| ruler decisions failed, or timed out | 0 | 0 | within |
+| ruler decision, mean seconds | 0.790 | 0.793 | within |
+| storyteller calls failed | – | 0 | |
+| storyteller call with its title, mean seconds | – | 1.74 | |
+
+**What it means.**
+- No measure of a game's length, pace or the rulers' decisions moved beyond noise. No decision
+  failed or timed out in either arm.
+- The storyteller replaces the random table and deals about 30% fewer events, nine of them dilemmas a game.
+- Struck rulers name the event more often and repeat themselves less word for word. Both differences are
+  small but beyond noise. They are measured, not explained, and could come from the events' own words
+  (a written title and story) rather than from anything the rulers do differently.
+- It costs one call of about 1.7 s a turn.
+
+**Found on the way, each fixed before the run:**
+- a headless writs table never built its storyteller, so `+storyteller` writs tables had played only the
+  random table
+- `the_north` and `the_south` were empty on generated worlds
+
+**Not measured:** `+event-facts` (events in the `FactLedger`, read three turns, worded per ruler), which
+stays off. Presets other than Saga were not measured either.
