@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="action" class="av">
+        <uie:PropertyField name="id" binding-path="Action.Id" />
+        <ui:VisualElement name="idProblems" />
+        <uie:PropertyField name="description" binding-path="Action.Description" />
+        <ui:Label name="descriptionLength" class="av-note ag-muted" />
+        <ui:VisualElement name="descriptionProblems" />
+        <uie:PropertyField name="requiresTarget" binding-path="Action.RequiresTarget" />
+        <uie:PropertyField name="takesNoTarget" binding-path="Action.TakesNoTarget" />
+        <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" />
+        <ui:Label name="targetHint" class="av-note ag-muted" text="Write {0} where the target goes, such as: Proceed to the {0}." />
+
+        <ui:Label class="ag-section-title" text="PREFERRED EXAMPLE TARGETS" />
+        <ui:VisualElement name="preferredTargets" class="ag-chips" />
+        <ui:VisualElement class="av-row">
+            <ui:TextField name="newTarget" class="av-grow" tooltip="A target id this action makes sense for, such as tower." />
+            <ui:Button name="addTarget" text="Add" />
+        </ui:VisualElement>
+
+        <ui:Label class="ag-section-title" text="EXAMPLE THE MODEL SEES" />
+        <ui:Label name="example" class="av-example ag-mono" />
+        <ui:Label name="standIn" class="av-note ag-muted" />
+
+        <ui:Foldout name="more" text="More" value="false">
+            <uie:PropertyField binding-path="Action.ExampleStatement" />
+            <uie:PropertyField binding-path="Action.ExampleObservations" />
+            <uie:PropertyField binding-path="Action.CounterExampleStimulus" />
+            <uie:PropertyField binding-path="Action.CounterExampleStatement" />
+            <uie:PropertyField binding-path="Action.TargetCategories" />
+            <uie:PropertyField binding-path="Action.Parameters" />
+        </ui:Foldout>
+    </ui:VisualElement>
+</ui:UXML>
