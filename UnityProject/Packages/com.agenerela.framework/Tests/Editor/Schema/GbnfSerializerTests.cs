@@ -117,6 +117,55 @@ namespace Agenerela.Tests
         }
 
         [Test]
+        public void RequiredFieldsCannotBeOmitted()
+        {
+            var grammar = Serialize(FollowingAgent());
+            var objectRule = Rule(grammar, "flat-object");
+
+            Assert.That(objectRule, Does.Contain("field-0 ws \",\" ws field-1 ws \",\" ws field-2"));
+            Assert.That(grammar, Does.Not.Contain("nonempty-"));
+        }
+
+        [Test]
+        public void PairedSchemaWithoutTargetFieldAcceptsNoTargetPair()
+        {
+            var schema = new DecisionSchema(
+                new[] { Action("raise_tax", "none"), Statement() },
+                new[]
+                {
+                    new ActionTargets(new[] { "raise_tax" }, new[] { TargetRegistry.NoTarget }),
+                    new ActionTargets(new[] { "none" }, new[] { TargetRegistry.NoTarget }),
+                });
+
+            var grammar = Serialize(schema);
+            Assert.That(grammar, Does.Contain("pair-0-value-0"));
+            Assert.That(grammar, Does.Not.Contain("pair-0-field-1 ::= \"\\\"target\\\"\""));
+        }
+
+        [Test]
+        public void PairedSchemaIncludesParametersBeforeTheStatement()
+        {
+            var amount = new SchemaField
+            {
+                Name = "amount",
+                AllowedValues = new[] { "minor", "major" },
+                Required = true,
+            };
+            var schema = new DecisionSchema(
+                new[] { Action("raise_tax"), Statement() },
+                new[]
+                {
+                    new ActionTargets(new[] { "raise_tax" }, new[] { TargetRegistry.NoTarget },
+                        new[] { amount }),
+                });
+
+            var grammar = Serialize(schema);
+            Assert.That(grammar, Does.Contain("pair-0-field-1"));
+            Assert.That(grammar, Does.Contain("amount"));
+            Assert.That(grammar, Does.Contain("statement"));
+        }
+
+        [Test]
         public void PairedBranchesRestrictActionsAndTargetsTogether()
         {
             var schema = new DecisionSchema(
