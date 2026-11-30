@@ -84,6 +84,35 @@ namespace Agenerela.Tests
             }
         }
 
+        [Test]
+        public void ABadIdNamesTheAgentsItBreaks()
+        {
+            Targetable dummy = Target("Training Dummy", "", Here);
+            Guard("Near guard", Here + new Vector3(5f, 0f, 0f));
+
+            using (UiTree tree = EditorUiFixtures.Inspector(dummy))
+            {
+                ProblemBox problem = tree.Find<ProblemBox>(TargetableEditor.IdProblemName);
+
+                Assert.That(problem.Message, Does.Contain("Near guard cannot decide while it is in range."));
+            }
+        }
+
+        [Test]
+        public void AnObjectPastAnAgentsCapIsMarked()
+        {
+            Target("Crate", "inspector_test_crate", Here + new Vector3(1f, 0f, 0f));
+            Targetable tower = Target("Tower", "inspector_test_tower", Here + new Vector3(2f, 0f, 0f));
+            Guard("Near guard", Here).Targets.Cap = 1;
+
+            using (UiTree tree = EditorUiFixtures.Inspector(tower))
+            {
+                Label range = tree.Find<Label>("range");
+
+                Assert.That(range.text, Does.Contain("beyond its cap of 1"), "The crate is nearer, so a cap of 1 drops the tower.");
+            }
+        }
+
         // A GameObject with a Targetable.
         private Targetable Target(string objectName, string id, Vector3 position)
         {
@@ -106,12 +135,12 @@ namespace Agenerela.Tests
         }
 
         // A GameObject with an Agent Behaviour and its default Targets settings.
-        private void Guard(string objectName, Vector3 position)
+        private AgentBehaviour Guard(string objectName, Vector3 position)
         {
             GameObject made = new GameObject(objectName);
             created.Add(made);
             made.transform.position = position;
-            made.AddComponent<AgentBehaviour>();
+            return made.AddComponent<AgentBehaviour>();
         }
     }
 }

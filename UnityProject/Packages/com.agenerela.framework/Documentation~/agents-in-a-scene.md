@@ -106,7 +106,8 @@ In the Console, each time the component changes outside Play mode:
 - **Category** has a **▾** button listing the categories already used in the scene.
 - **Description** shows the line nearby agents will read.
 - **Visible to Agents**: untick it to hide the object from every agent.
-- **Seen by** lists the agents close enough to use the object right now.
+- **Seen by** lists the agents close enough to use the object right now. Agents whose targets
+  come from code are not checked.
 
 The selected object's id is also shown in the Scene view.
 

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Agenerela.Editor.UI;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,11 +19,12 @@ namespace Agenerela.Editor
     [CustomEditor(typeof(Targetable))]
     internal sealed class TargetableEditor : UnityEditor.Editor
     { 
-        /// <summary>One agent whose target search finds the object, and how far away it is.</summary>
+        /// <summary>One agent whose target search finds the object, how far away it is, and whether its cap drops it.</summary>
         internal sealed class Seen
         {
             public AgentBehaviour Agent;
             public float Distance;
+            public bool BeyondCap;
         }
 
         internal const string IdProblemName = "idProblem";
@@ -35,7 +37,7 @@ namespace Agenerela.Editor
         private const string SheetPath = "Packages/com.agenerela.framework/Editor/Unity/TargetableEditor.uss";
 
         // How often the Inspector checks the scene again, in milliseconds: agents and objects move
-        // without telling it.
+        // without telling it. Each check searches the scene once per agent; fine at demo size.
         private const long RefreshEvery = 500;
 
         private ProblemBox idProblem;
@@ -79,9 +81,13 @@ namespace Agenerela.Editor
                 return;
             }
 
+            // A prefab asset or Prefab Mode has no scene of its own to check against.
+            bool inScene = !EditorUtility.IsPersistent(targetable) && PrefabStageUtility.GetPrefabStage(targetable.gameObject) == null;
+            List<Seen> seen = inScene ? SeenBy(targetable) : new List<Seen>();
+
             bool validId = Targetable.ValidateId(targetable.Id, out string problem);
             Show(idProblem, !validId);
-            idProblem.Message = $"{problem}, so no agent can name this object.";
+            idProblem.Message = $"{problem}, so no agent can name this object.{CannotDecide(seen)}";
             string suggested = string.IsNullOrEmpty(targetable.Id) ? SuggestedId(targetable.name) : null;
             if (suggested != null)
             {
@@ -92,7 +98,7 @@ namespace Agenerela.Editor
                 idProblem.ClearFix();
             }
 
-            List<Targetable> repeats = validId ? Repeats(targetable) : new List<Targetable>();
+            List<Targetable> repeats = validId && inScene ? Repeats(targetable) : new List<Targetable>();
             Show(repeatProblem, repeats.Count > 0);
             repeatProblem.Message = $"{string.Join(", ", repeats.Select(other => other.name))} in this scene also " +
                                     $"{(repeats.Count == 1 ? "has" : "have")} the id '{targetable.Id}'. An agent near both cannot decide.";
@@ -110,7 +116,7 @@ namespace Agenerela.Editor
                 reads.text = $"An agent nearby reads: “{targetable.Description}”";
             }
 
-            ShowSeenBy(SeenBy(targetable));
+            ShowSeenBy(seen, inScene);
         }
 
         /// <summary>
@@ -136,8 +142,7 @@ namespace Agenerela.Editor
 
         /// <summary>
         /// The agents whose Find Targets Nearby search finds <paramref name="targetable"/> now, nearest
-        /// first. Runs the same query the agents run. The cap is not counted, and an agent's own target
-        /// sources are not checked.
+        /// first, using the agents' own query. Agents' own target sources in code are not checked.
         /// </summary>
         internal static List<Seen> SeenBy(Targetable targetable)
         {
@@ -157,13 +162,13 @@ namespace Agenerela.Editor
                     continue;
                 }
 
+                // Nearest first, so the object's place in the list says whether the cap drops it.
                 Transform origin = source.Origin != null ? source.Origin : agent.transform;
-                foreach (TargetableQuery.Found found in TargetableQuery.Nearest(origin, source.Radius, source.Layers, Categories(agent), source.RequireLineOfSight))
+                List<TargetableQuery.Found> found = TargetableQuery.Nearest(origin, source.Radius, source.Layers, Categories(agent), source.RequireLineOfSight);
+                int place = found.FindIndex(f => f.Targetable == targetable);
+                if (place >= 0)
                 {
-                    if (found.Targetable == targetable)
-                    {
-                        seen.Add(new Seen { Agent = agent, Distance = Mathf.Sqrt(found.SqrDistance) });
-                    }
+                    seen.Add(new Seen { Agent = agent, Distance = Mathf.Sqrt(found[place].SqrDistance), BeyondCap = place >= source.Cap });
                 }
             }
 
@@ -193,11 +198,11 @@ namespace Agenerela.Editor
             Handles.Label(targetable.transform.position, id, EditorStyles.helpBox);
         }
 
-        private void ShowSeenBy(List<Seen> seen)
+        private void ShowSeenBy(List<Seen> seen, bool inScene)
         {
             seenByTitle.text = $"SEEN BY · {seen.Count} {(seen.Count == 1 ? "AGENT" : "AGENTS")}";
 
-            string key = string.Join("|", seen.Select(s => $"{s.Agent.GetInstanceID()}:{s.Distance:0.0}:{Range(s.Agent)}"));
+            string key = inScene + string.Join("|", seen.Select(s => $"{s.Agent.GetInstanceID()}:{s.Distance:0.0}:{Range(s)}"));
             if (key == shownSeenBy)
             {
                 return;
@@ -205,7 +210,13 @@ namespace Agenerela.Editor
 
             shownSeenBy = key;
             seenBy.Clear();
-            if (seen.Count == 0)
+            if (!inScene)
+            {
+                Label note = new Label("Ids and Seen by are checked in a scene. Select a copy of this object in a scene to see them.");
+                note.AddToClassList("ag-muted");
+                seenBy.Add(note);
+            }
+            else if (seen.Count == 0)
             {
                 Label none = new Label("No agent's search reaches it from where they stand now.");
                 none.AddToClassList("ag-muted");
@@ -218,7 +229,7 @@ namespace Agenerela.Editor
                 row.AddToClassList("tg-seen");
                 row.Add(new Label(s.Agent.name) { name = "agent" });
                 row.Add(new Label(s.Distance.ToString("0.0")) { name = "distance" });
-                Label range = new Label(Range(s.Agent)) { name = "range" };
+                Label range = new Label(Range(s)) { name = "range" };
                 range.AddToClassList("ag-muted");
                 row.Add(range);
                 seenBy.Add(row);
@@ -255,12 +266,25 @@ namespace Agenerela.Editor
             Refresh();
         }
 
-        // "radius 18 · any category" or "radius 20 · landmark only".
-        private static string Range(AgentBehaviour agent)
+        // "radius 18 · any category", or "radius 20 · landmark only · beyond its cap of 8".
+        private static string Range(Seen seen)
         {
-            string[] categories = Categories(agent);
+            string[] categories = Categories(seen.Agent);
             string which = categories.Length == 0 ? "any category" : string.Join(", ", categories) + " only";
-            return $"radius {agent.Targets.Radius:0.#} · {which}";
+            string cap = seen.BeyondCap ? $" · beyond its cap of {seen.Agent.Targets.Cap}" : "";
+            return $"radius {seen.Agent.Targets.Radius:0.#} · {which}{cap}";
+        }
+
+        // " Near guard cannot decide while it is in range.", or nothing when no agent is in range.
+        private static string CannotDecide(List<Seen> seen)
+        {
+            if (seen.Count == 0)
+            {
+                return "";
+            }
+
+            string names = string.Join(", ", seen.Select(s => s.Agent.name));
+            return $" {names} cannot decide while it is in range.";
         }
 
         // The categories an agent's Targets search filters on: its own, or the agent's when it has none,
