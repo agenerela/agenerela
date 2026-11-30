@@ -1,20 +1,22 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
     <ui:VisualElement name="action" class="av">
         <uie:PropertyField name="id" binding-path="Action.Id" />
-        <ui:VisualElement name="idProblems" />
+        <Agenerela.Editor.UI.ProblemBox name="idProblem" severity="Error" />
         <uie:PropertyField name="description" binding-path="Action.Description" />
         <ui:Label name="descriptionLength" class="av-note ag-muted" />
-        <ui:VisualElement name="descriptionProblems" />
-        <uie:PropertyField name="requiresTarget" binding-path="Action.RequiresTarget" />
-        <uie:PropertyField name="takesNoTarget" binding-path="Action.TakesNoTarget" />
+        <Agenerela.Editor.UI.ProblemBox name="descriptionProblem" message="Keep it to one short clause: a long description pulls the model toward this action." />
+        <ui:DropdownField name="targetKind" label="Target" class="unity-base-field__aligned" tooltip="Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is." />
+        <Agenerela.Editor.UI.ProblemBox name="targetProblem" severity="Error" />
         <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" />
         <ui:Label name="targetHint" class="av-note ag-muted" text="Write {0} where the target goes, such as: Proceed to the {0}." />
 
         <ui:Label class="ag-section-title" text="PREFERRED EXAMPLE TARGETS" />
         <ui:VisualElement name="preferredTargets" class="ag-chips" />
+        <ui:Label class="av-note ag-muted" text="Used only to write this action's example; the agent can still pick any target it is offered." />
         <ui:VisualElement class="av-row">
             <ui:TextField name="newTarget" class="av-grow" tooltip="A target id this action makes sense for, such as tower." />
             <ui:Button name="addTarget" text="Add" />
+            <ui:Button name="suggestTargets" text="▾" tooltip="Pick from the Targetables in the open scene." />
         </ui:VisualElement>
 
         <ui:Label class="ag-section-title" text="EXAMPLE THE MODEL SEES" />
