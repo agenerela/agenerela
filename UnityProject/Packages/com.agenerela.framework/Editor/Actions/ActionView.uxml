@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="action" class="av">
+        <uie:PropertyField name="id" binding-path="Action.Id" />
+        <Agenerela.Editor.UI.ProblemBox name="idProblem" severity="Error" />
+        <uie:PropertyField name="description" binding-path="Action.Description" />
+        <ui:Label name="descriptionLength" class="av-note ag-muted" />
+        <Agenerela.Editor.UI.ProblemBox name="descriptionProblem" message="Keep it to one short clause: a long description pulls the model toward this action." />
+        <ui:DropdownField name="targetKind" label="Target" class="unity-base-field__aligned" tooltip="Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is." />
+        <Agenerela.Editor.UI.ProblemBox name="targetProblem" severity="Error" />
+        <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" />
+        <ui:Label name="targetHint" class="av-note ag-muted" text="Write {0} where the target goes, such as: Proceed to the {0}." />
+        <Agenerela.Editor.UI.ProblemBox name="placeholderNote" />
+
+        <ui:Label class="ag-section-title" text="PREFERRED EXAMPLE TARGETS" />
+        <ui:VisualElement name="preferredTargets" class="ag-chips" />
+        <ui:Label class="av-note ag-muted" text="Used only to write this action's example, with the first one the agent is offered; with none offered, the model sees no example. The agent can still pick any target it is offered." />
+        <ui:VisualElement class="av-row">
+            <ui:TextField name="newTarget" class="av-grow" tooltip="A target id this action makes sense for, such as tower." />
+            <ui:Button name="addTarget" text="Add" />
+            <ui:Button name="suggestTargets" text="▾" tooltip="Pick from the Targetables in the open scene." />
+        </ui:VisualElement>
+        <Agenerela.Editor.UI.ProblemBox name="newTargetProblem" severity="Error" />
+
+        <ui:Label class="ag-section-title" text="EXAMPLE THE MODEL SEES" />
+        <ui:Label name="example" class="av-example ag-mono" />
+        <Agenerela.Editor.UI.ProblemBox name="standIn" />
+
+        <ui:Foldout name="more" text="More" value="false">
+            <uie:PropertyField binding-path="Action.ExampleStatement" />
+            <uie:PropertyField binding-path="Action.ExampleObservations" />
+            <uie:PropertyField binding-path="Action.CounterExampleStimulus" />
+            <uie:PropertyField binding-path="Action.CounterExampleStatement" />
+            <uie:PropertyField binding-path="Action.TargetCategories" />
+            <uie:PropertyField binding-path="Action.Parameters" />
+        </ui:Foldout>
+    </ui:VisualElement>
+</ui:UXML>

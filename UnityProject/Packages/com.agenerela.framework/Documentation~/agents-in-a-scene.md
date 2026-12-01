@@ -7,6 +7,9 @@ ask it to decide. There is no manager object in the scene, ever.
 An agent that is not a thing in the world, such as a country, a colony or a director, has no
 Transform to put a component on. Its own class owns a plain `Agent`: see the end of this page.
 
+New to the framework? Start with [getting-started.md](getting-started.md): the New Agent wizard
+does steps 1 to 4 below in one dialog.
+
 ## Setting one up
 
 1. Create the profile: **Create → Agenerela → Agent Profile**, with its identity and the action
@@ -96,6 +99,18 @@ In the Console, each time the component changes outside Play mode:
 `AgentBehaviour.Validate(out string problem)` runs the same checks from code. An empty
 **Provider** is not one of them: it is the normal case.
 
+## The Targetable Inspector
+
+- **Id** is the name an agent uses for the object. If it is empty, a button offers one made from
+  the object's name. If another object already uses it, you are warned.
+- **Category** has a **▾** button listing the categories already used in the scene.
+- **Description** shows the line nearby agents will read.
+- **Visible to Agents**: untick it to hide the object from every agent.
+- **Seen by** lists the agents close enough to use the object right now. Agents whose targets
+  come from code are not checked.
+
+The selected object's id is also shown in the Scene view.
+
 ## When the agent is built
 
 In `Awake`, or by the first read of `Agent` or call of `DecideAsync` if one comes first. So a
@@ -151,6 +166,65 @@ country.TargetSources.Add(new ExplicitTargetSource().Add("north_border", northBo
 ```
 
 Nothing cancels it when a scene unloads, so pass your own token to `DecideAsync`.
+
+## Listing a scene's live agents — `LiveAgent`
+
+A compass, a map or name tags need every agent's position now, and the scene has no list of them
+to ask (#190, Living Vale #15 and G8a). Add **LiveAgent** to an agent's GameObject and it is on
+`LiveAgent.All` while the component is enabled: it joins in `OnEnable` and leaves in `OnDisable`,
+so an inactive or destroyed agent is never listed. The entry is the component itself, so
+`entry.transform` is where the agent is.
+
+```csharp
+foreach (var npc in LiveAgent.All)
+    marker[npc].position = npc.transform.position;
+
+LiveAgent.Joined += npc => AddMarker(npc);   // and LiveAgent.Left, to take one away
+var mara = LiveAgent.Find("npc_mara");       // by id
+```
+
+It is opt-in and changes nothing about decisions: an agent without it is simply on no list.
+
+- **Which agent.** `entry.Agent` is the one a game's code assigns (`live.Agent = agent`, for an
+  agent its own class builds), or else the one an `AgentBehaviour` on the same GameObject has
+  built. Reading it never builds an agent, so a marker can be listed before its agent exists.
+- **Finding one.** `LiveAgent.Find(agent)` gives the live entry for an agent, including one built
+  in code, where `AgentBehaviour.Find` answers only for an agent that component built.
+  `LiveAgent.Find(id)` matches `entry.AgentId`: the component's **Id** field when set, else the
+  agent's own `Agent.Id`. Nothing checks ids are unique.
+- **Order.** In the order the components were enabled; one enabled again goes to the end.
+- **Play mode only.** The component is not `[ExecuteAlways]`, so outside Play mode the list is
+  empty. With the domain reload off, the list and both events are emptied as Play mode starts.
+
+Why a component of its own rather than a list inside `AgentBehaviour`: a game whose own class
+owns a plain `Agent`, as Living Vale's NPCs do, has no `AgentBehaviour` to list, yet still has a
+body in the scene. The list lives in `Runtime/Unity/`, so the core still knows nothing of scenes.
+
+## Telling an agent where it is — a sample source
+
+An NPC walking a routine is at its workshop at one stop and on the road at the next, and the model
+is only told so if something says it. `ZoneObservationSource` is a sample to copy: zones are spheres
+listed on the source, each with the whole line the agent reads there, and on every decision it
+sends the line of the innermost zone its **Origin** stands in.
+
+```csharp
+var whereAmI = new ZoneObservationSource { Origin = transform, Outside = "You are out in the wilds." };
+whereAmI.Zones.Add(new ZoneObservationSource.Zone { Line = "You are in the smithy.", Center = smithy, Radius = 6f });
+whereAmI.Zones.Add(new ZoneObservationSource.Zone { Line = "You are in Briar Glen.", Center = glen, Radius = 40f });
+agent.ObservationSources.Add(whereAmI);
+```
+
+- The smallest zone holding the origin wins, and of equal radii the first listed, so a workshop
+  inside a village says the workshop.
+- Outside every zone it sends **Outside**, or nothing when that is empty. A zone with no centre or
+  no line is skipped. No **Origin** fails the decision with a message saying so.
+- `Current()` returns the line it would send now, for a HUD that shows it without a decision.
+- Nothing adds it for you: `AgentBehaviour` never does, so no prompt changes unless a game adds
+  one. Its line goes in the observation block like any source's.
+
+It is a pattern, not a core concept. A game with trigger volumes, a NavMesh area per room or its
+own region table writes the same dozen lines against those instead; the framework only needs an
+`IObservationSource` that returns one short fact.
 
 ## Watching an agent from a tool
 

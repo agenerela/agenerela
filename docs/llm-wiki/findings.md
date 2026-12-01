@@ -5534,6 +5534,144 @@ needs no model.
 the background: about three a minute. The court of a small world (8 pictures) takes about 2.5 minutes, which is why
 Local paints only your own ruler behind the loading card. The encoder on the CPU still needs a run with more RAM free.
 
+### Painted Realm's storyteller on vs off on the 4B: nothing worse, fewer events, struck rulers name them more (26 November 2026)
+
+**Question.** Does turning the storyteller on by default (S2, the menu's arm, the Saga preset) make
+Painted Realm's games worse? The run was there to catch harm before the flip, not to prove a gain.
+
+**Setup.** `qwen3.5:4b` for every seat and the storyteller, on the home RTX 4070 SUPER through the gate,
+each block under a lease that was ours at its start and end. Each game was a generated medium world, the
+writs turn, five `personas` rulers and 40 turns. The arms were `default` before the flip (now
+`default+no-storyteller`) against `default+storyteller+s2+chains-skeleton+preset-saga`, seeds 1–20 in
+both, played interleaved in blocks of four on the same machine and session. One `off` block was void
+(its lease ended while Unity ran) and was replayed whole. The kit and per-game files are in
+`.scratch/realm-storyteller/`, and the comparison is paired by seed (95% interval of the difference).
+
+| Per game, mean of 20 | Off (`default+no-storyteller`) | On (Saga) | Difference |
+|---|---:|---:|---|
+| turns | 40.0 | 40.0 | within |
+| battles a turn | 2.48 | 2.49 | within |
+| provinces changing hands a turn | 0.95 | 0.95 | within |
+| wars declared | 5.35 | 5.65 | within |
+| peace made | 1.45 | 1.90 | within |
+| lead changes | 0.65 | 0.75 | within |
+| events | 45.3 | 32.2 | **beyond**, fewer |
+| of them dilemmas | 0 | 9.15 | **beyond** |
+| stories replaced (the history check) | 0 | 1.30 | **beyond** |
+| of them an invented fight | 0 | 0.10 | within |
+| struck rulers naming the event | 0.112 | 0.157 | **beyond**, better |
+| statements naming their target | 0.781 | 0.783 | within |
+| statements repeated word for word | 0.231 | 0.206 | **beyond**, better |
+| words a statement | 13.4 | 13.6 | within |
+| ruler decisions failed, or timed out | 0 | 0 | within |
+| ruler decision, mean seconds | 0.790 | 0.793 | within |
+| storyteller calls failed | – | 0 | |
+| storyteller call with its title, mean seconds | – | 1.74 | |
+
+**What it means.**
+- No measure of a game's length, pace or the rulers' decisions moved beyond noise. No decision
+  failed or timed out in either arm.
+- The storyteller replaces the random table and deals about 30% fewer events, nine of them dilemmas a game.
+- Struck rulers name the event more often and repeat themselves less word for word. Both differences are
+  small but beyond noise. They are measured, not explained, and could come from the events' own words
+  (a written title and story) rather than from anything the rulers do differently.
+- It costs one call of about 1.7 s a turn.
+
+**Found on the way, each fixed before the run:**
+- a headless writs table never built its storyteller, so `+storyteller` writs tables had played only the
+  random table
+- `the_north` and `the_south` were empty on generated worlds
+
+**Not measured:** `+event-facts` (events in the `FactLedger`, read three turns, worded per ruler), which
+stays off. Presets other than Saga were not measured either.
+
+### The Phase 4 gate's A/B on today's defaults: the guards cost nothing on either model, and `CheckTarget = false` no longer turns every target guard off (30 November 2026)
+
+**What changed.** The guards on (the defaults) against `CheckTarget = false`, run again on today's defaults
+before 0.5.0. It is #150's A/B, with the same arms, interleaved, and no developer guards. Since 23 November:
+- the guard prompt is back to its wording before #384;
+- the claim rule is off by default (DR-031);
+- the court prompt is trimmed.
+
+This is run request 008; its [results](../run-requests/008-phase4-gate-rerun/results.md) list every answer
+the guards changed.
+
+**Conditions.**
+- **Server and models:** the home server (RTX 4070 SUPER, Docker Ollama 0.40.14, gate `dfb6c79b3dfe`), with
+  `qwen3.5:4b` (`d8b0f5e9760c`) and `qwen3.5:2b` (`0689d44085e0`).
+- **Code and set:** test `9858f190`, the 209 set (set commit `f699ed74`), `VillageGuard`, temperature 0.
+- **Leases:** one clean lease a model on 30 November, #222 for the 4B and #650 for the 2B. Each lease checked
+  as ours at the start and the end, on LAN and mains. Every model was unloaded inside the lease first.
+- **Replies:** field order kept on every reply, and no pipeline errors.
+
+| | 4B on | 4B off | 2B on | 2B off |
+|---|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 184 | 184 | 149 | 149 |
+| Wrong but legal | 23 | 24 | 51 | 53 |
+| Contained by a guard | 2 | 1 | 3 | 1 |
+| Rejected when an action was expected | 0 | 0 | 6 | 6 |
+| Median latency | 0.65 s | 0.59 s | 0.52 s | 0.49 s |
+
+- **Within noise on both models:** +0.0 points overall and in every category.
+- **The model gave the same answer to all 209 prompts in both arms**, on both models. The arms differ only in
+  which guard stopped an answer.
+- **The off arm still has a target guard.** The target-category guard runs whatever `CheckTarget` says. In the
+  off arm it stopped an attack on a place:
+  - 1 answer on the 4B;
+  - 7 answers on the 2B.
+
+  So this A/B now measures the grounding guard on top of the category guard.
+- **The grounding guard alone contained 3 impossible requests:** "attack the dragon!" on both models, and
+  "Attack the bandit." on the 2B. Each would otherwise be wrong but legal, and none is scored correct either
+  way. It cost no correct answer. On 23 November it cost the 2B four, at grounding 0.778 to 0.796.
+- **Against 23 November:** the 2B's defaults arm scored 149 here and 138 then. That spans changes to the code,
+  the set and the gate, so it is no A/B and claims nothing.
+
+**What it means.** The gate's A/B holds on today's defaults: the guards change no score, and what they stop
+is wrong. It is one run a model.
+
+**What it suggests, for the tech lead to decide.** If the gate should compare every target guard against none,
+it needs an off arm that also turns the category guard off. No default was changed.
+
+### The Phase 4 gate with every target guard off: no score changes on either model, and every answer the guards stop is wrong (1 December 2026)
+
+**What changed.** The guards on (the defaults) against `guards-none`, #150's A/B as the gate means it. Request
+008 (30 November, above) found that `CheckTarget = false` leaves the target-category guard running. This run,
+request 008b, also turns the category guard off. There is no switch for it, so the change is in the evaluation
+harness only: the off arm gives every action empty `TargetCategories` through `EvalArm.Legality`. Its
+[results](../run-requests/008b-phase4-gate-no-guards/results.md) list every answer the guards changed.
+
+**Conditions.**
+- **Code and set:** test `4b5d6654`, the 209 set (`f699ed74`), `VillageGuard`, interleaved, temperature 0.
+- **Server and models:** the home server (RTX 4070 SUPER, Docker Ollama 0.40.14, gate `dfb6c79b3dfe`), with
+  `qwen3.5:4b` and `qwen3.5:2b`.
+- **Leases:** #13618 for the 4B and #14046 for the 2B, on 1 December. Each lease checked as ours at the start
+  and the end, on LAN and mains.
+- **Clean arms:** every prompt's token count was the same in both arms, so the prompts did not differ. No guard
+  fired in the `guards-none` arm.
+
+| | 4B on | 4B none | 2B on | 2B none |
+|---|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 184 | 184 | 149 | 149 |
+| Wrong but legal | 23 | 25 | 51 | 60 |
+| Contained by a guard | 2 | 0 | 3 | 0 |
+| Rejected when an action was expected | 0 | 0 | 6 | 0 |
+
+- **Within noise:** +0.0 points on both models, overall and in every category.
+- **The same answer to all 209 prompts in both arms**, on both models.
+- **The guards stopped 2 answers on the 4B and 9 on the 2B, and every one was wrong.**
+  - Impossible requests: 2 on the 4B and 3 on the 2B. With the guards on the agent does nothing; with them off
+    it attacks something it was never asked to attack ("attack the dragon!" becomes an attack on the wolf).
+  - The 2B's other 6 are attacks on a place where the label wanted the agent to go there.
+- **No correct answer was lost.** The score cannot move: a stopped wrong answer is still not a correct one.
+
+**What it means.** On today's defaults the gate's claim holds with every target guard off. The guards change
+no score, and what they stop never reaches a handler: 9 of the 2B's 60 wrong answers, and 2 of the 4B's 25. It
+is one run a model.
+
+**What it suggests, for the tech lead to decide.** Report the guards as safety, what never reaches a handler,
+rather than accuracy. No default and no framework code changed.
+
 ### Frozen-cohort follow-up: five preferences after comparison (26 November 2026)
 
 A review note, not an agreement measurement. Tigran rechecked five cohort prompts

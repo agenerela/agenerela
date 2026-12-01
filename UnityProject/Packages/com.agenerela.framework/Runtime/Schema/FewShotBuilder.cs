@@ -157,6 +157,31 @@ namespace Agenerela
             return string.Join("\n", lines);
         }
 
+        /// <summary>One action's example lines, as Build writes them. Empty when it has none.</summary>
+        internal static string ExampleFor(ActionDefinition action, string targetId, PromptOptions options = null)
+        {
+            options = options ?? new PromptOptions();
+            string label = options.StimulusLabel;
+            string field = string.IsNullOrWhiteSpace(options.StatementFieldName) ? DecisionSchema.StatementFieldName : options.StatementFieldName;
+            string name = targetId == null ? null : NameOf(targetId, new TargetRegistry());
+
+            List<string> lines = new List<string>();
+            string example = ActionExample(action, targetId, name, label, options.ExampleStatements, options.ExampleObservations,
+                                           ExampleArguments(action, null), field);
+            if (example != null)
+            {
+                lines.Add(example);
+            }
+
+            string counter = options.CounterExamples ? CounterExample(action, name, label, options.ExampleStatements, field) : null;
+            if (counter != null)
+            {
+                lines.Add(counter);
+            }
+
+            return string.Join("\n", lines);
+        }
+
         // The action's own example, or null when it has none, or needs a target and has none to name.
         // ", strength: major" for each of the action's parameters, in declared order, so the example
         // shows the field between the target and the statement, where the reply gives it (DR-023).

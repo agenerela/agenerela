@@ -40,6 +40,8 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
+// Who presents each part (README "Who presents what"); TBD until the team decides.
+const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -97,9 +99,9 @@ function header(s, kicker, title, part) {
   text(s, kicker, { x: 0.4, y: 0.24, w: 6.6, h: 0.22, size: S.kicker, bold: true, color: C.blue, cs: 1.5 });
   text(s, title, { x: 0.4, y: 0.47, w: 6.9, h: 0.55, size: S.title, bold: true });
   if (part) {
-    s.addText([{ text: "Presenter: ", options: { color: C.ink3 } }, { text: TBD, options: { bold: true, color: C.ink } },
+    s.addText([{ text: "Presenter: ", options: { color: C.ink3 } }, { text: PRESENTER[part], options: { bold: true, color: C.ink } },
                { text: `  ·  part ${part}`, options: { color: C.ink3 } }],
-      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.15, x: 7.35, y: 0.2, w: 2.3, h: 0.32,
+      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.15, x: 6.6, y: 0.2, w: 3.05, h: 0.32,
         fill: { color: C.fill }, line: { color: C.fill }, fontFace: F.sans, fontSize: S.cap, align: "center", valign: "middle", margin: 0 });
   }
   text(s, `${slideNo} / ${TOTAL}`, { x: 8.85, y: 5.3, w: 0.8, h: 0.2, size: S.src, color: C.ink3, align: "right" });
@@ -209,7 +211,7 @@ async function build() {
       { x: 0.4, y: 4.6, w: 9.2, h: 0.24, size: S.small, color: C.onDark, align: "center" });
     text(s, "Final presentation, December 2026", { x: 0.6, y: 4.88, w: 8.8, h: 0.24, size: S.small, color: C.onDark2, align: "center" });
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 15 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
       "",
       "- Hello, we're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim.",
       "- Today: what we built since our design presentation in October, a demo, and how we worked as a team.",
@@ -235,11 +237,11 @@ async function build() {
       num(s, x + 0.2, y + 0.2, i + 1, 0.36);
       text(s, h, { x: x + 0.2, y: y + 0.66, w: 2.6, h: 0.3, size: S.head, bold: true });
       text(s, d, { x: x + 0.2, y: y + 0.98, w: 2.6, h: 0.48, size: S.small, color: C.ink2 });
-      text(s, `Presenter: TBD  ·  ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.6, h: 0.2, size: S.cap, bold: true, color: C.blue });
+      text(s, `${PRESENTER["ABCDEF"[i]] === TBD ? "Presenter: TBD" : PRESENTER["ABCDEF"[i]]} · ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.75, h: 0.2, size: S.cap, bold: true, color: C.blue });
     });
     source(s, "About 16½ minutes in all, then 3 minutes of questions. Times are the speaker notes' estimates at about 140 words a minute.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 15 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
       "",
       "- Six parts, one each: what Agenerela is, how our requirements and design changed, a five-minute demo of our strategy game, how we used GitHub, and how we managed the group.",
       "- (Point at the cards; don't read them.)",
@@ -272,7 +274,7 @@ async function build() {
     }
     source(s, "A recap of our design presentation of 15 Oct 2026; build plan §0 [1].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 30 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 30 seconds",
       "",
       "- A quick reminder from our October presentation. (Read the blue box once.)",
       "- For a Unity developer that means three things: they register actions instead of writing prompts, only legal answers ever reach their code, and it runs on a local model beside the game.",
@@ -330,7 +332,7 @@ async function build() {
     });
     source(s, "Figure 1. One decision through Agenerela; our drawing of the build plan's architecture [1, §2]. The example is Painted Realm's court orders, shown in the demo.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 60 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 60 seconds",
       "",
       "- Here's one decision, in five steps. (Follow the numbers.)",
       "- One: the game asks an agent, whenever its own systems decide to. We never decide when or why an agent is asked; that stays the developer's.",
@@ -367,14 +369,14 @@ async function build() {
       { x: 0.6, y: 3.83, w: 8.9, h: 0.9, size: S.body, valign: "middle" });
     source(s, "Goals from our system design (24 Sep 2026) and October deck; status on test, 24 Nov 2026: 5 partly = Ollama only, 7 = Phase 4, 8 = Phase 5 [1, §3].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 45 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 45 seconds",
       "",
       "- These are the eight goals we set in September. Six are built.",
       "- 'Any model' is partly there: Ollama works today; the in-process model a player could ship, and cloud providers, are 2027 phases.",
       "- 'Every claim measured' is Phase 4, our evaluation harness, due 7 December. 'A working agent in 15 minutes' is the editor tooling of Phase 5.",
       "- Our approach in one line: the model is a swappable commodity, the scaffolding around it is the product, and nothing counts until an A/B run with a control says so.",
       "",
-      "HAND-OFF: \"<next presenter> will walk you through how our requirements changed since September.\"",
+      "HAND-OFF: \"Hunter will walk you through how our requirements changed since September.\"",
       "",
       "If asked 'What is a phase gate?': A GitHub issue listing the tests a phase must pass before it closes; Phase 3's, for example, needed 19 of 20 on the prototype's suite with a 2B model.",
     ]);
@@ -399,7 +401,7 @@ async function build() {
       { x: 0.4, y: 4.2, w: 9.25, h: 0.55, size: S.small, color: C.ink2 });
     source(s, "Source: Software Requirements Specification, 10 Sep 2026 (one feature per member) and build plan §6.6 [1, 2].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part B) · about 35 seconds",
+      "Speaking notes · Presenter Hunter Hudson (part B) · about 35 seconds",
       "",
       "- In September each of us owned one major requirement in our requirements specification. These six are the initial version.",
       "- They cover how a game asks, what an agent can do, which options are legal, what an action aims at, which model answers, and what gets recorded.",
@@ -430,7 +432,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 4.85, 1.4], rowH: 0.34, size: S.table });
     source(s, "Framework features only; the games' own features are not listed. Status on test, 24 Nov 2026. Sources: build plan §2.8, §2.9, §3, DR-012, DR-018, DR-021, DR-023 to DR-026 [1]; GitHub (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter TBD (part B) · about 50 seconds",
+      "Speaking notes · Presenter Hunter Hudson (part B) · about 50 seconds",
       "",
       "- These are framework requirements added after September: features any game can use. Each came because a demo game or a measurement showed the API was missing it.",
       "- The game now reports what its action actually did, and memory records that. Many agents can decide on one snapshot and then act in an order the game sets. Actions can take typed parameters, like a number of troops, beside the target.",
@@ -441,7 +443,7 @@ async function build() {
       "- Provider retries and settings profiles merged today: a provider waits out a busy server, and a game switches between development and production settings. The image provider merged today too: an action can ask for a picture, and results are cached. A speech provider is decided (DR-024) but not built.",
       "",
       "TEAM NOTE: re-check the In work and Planned rows before presenting; they will move before 7 December.",
-      "HAND-OFF: \"<next presenter> will show how the design changed to support all this.\"",
+      "HAND-OFF: \"Maxim will show how the design changed to support all this.\"",
       "If asked 'How did you decide what to add?': From the demo games. The gaps they hit are logged in issue #190 and became framework features.",
     ]);
   }
@@ -474,7 +476,7 @@ async function build() {
     });
     source(s, "Figure 2. Agenerela's modules then and now, our own drawing from build plan §2 and DR-012 to DR-026 [1]. Grey: September; blue: added since. Status on test, 24 Nov 2026.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 40 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 40 seconds",
       "",
       "- This is our design: six modules in the order a decision flows. The grey line in each is what we had in September; the blue chips are what we added.",
       "- The agent gained observations, memory, and an outcome: the game now tells the framework what actually happened, so memory records that, not just the choice.",
@@ -528,7 +530,7 @@ async function build() {
     });
     source(s, "Source: build plan §7, decision records DR-009 to DR-026, dated September to 24 November 2026 [1]. DR-001 to DR-008 predate the course.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 40 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 40 seconds",
       "",
       "- When a design choice costs more than an hour to undo, we write a decision record: what we chose, why, what we measured, and what would change our mind. There are eighteen since September.",
       "- October's big one is DR-016: the guard checks the model's own confidence in its target instead of matching the player's words, because we measured the word check refusing good requests.",
@@ -581,7 +583,7 @@ async function build() {
     text(s, "Today, 24 Nov", { x: xt + 0.06, y: y0 + 0.3, w: 1.2, h: rh - 0.06, size: S.cap, color: C.amber, bold: true, valign: "middle" });
     source(s, "Figure 3. Phase plan, our drawing from build plan §3 and GitHub milestone dates [1]; phases 5 to 8 are COMP 491.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 35 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 35 seconds",
       "",
       "- The plan is a set of phases, each with a gate of tests. Solid blue is closed, light blue is now, dashed is next semester.",
       "- Phase 4, the evaluation harness, is due on 7 December, the first day of presentation week. Its A/B run is done; a second annotator's blind labels are what's left.",
@@ -640,7 +642,7 @@ async function build() {
       "",
       "TEAM NOTE: placeholder. The demo video is being made by another session; insert it here and paste its chapter list and narration into these notes. Also export a backup .mp4 in case the classroom can't play it from Slides.",
       "",
-      "HAND-OFF: \"<next presenter> will show how we kept six people's work in one repository.\"",
+      "HAND-OFF: \"Tim will show how we kept six people's work in one repository.\"",
       "",
       "If asked 'Can I play it?': Yes, from the repository: open Demos/GreyBoxStrategy in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable.",
     ]);
@@ -681,7 +683,7 @@ async function build() {
     ], { x: 0.55, y: 4.2, w: 9.0, h: 0.8, size: S.small, gap: 3 });
     source(s, "Figure 5. Our branch model (own drawing). Source: GitHub branch protection and tags, 24 Nov 2026; AGENTS.md \"Working conventions\" [4]; docs/RELEASING.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 50 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 50 seconds",
       "",
       "- Three kinds of branch. Every piece of work starts on a feature branch named after its issue, and every one comes back through a pull request.",
       "- 'test' is our default branch, where everything integrates. To merge into it, a pull request has to pass our Hygiene checks; nobody can force-push to it or delete it.",
@@ -717,7 +719,7 @@ async function build() {
       { x: 7.3, y: 3.0, w: 2.35, h: 0.9, size: S.small, color: C.ink2 });
     source(s, "Source: GitHub API through gh, and git on origin/test, both 24 Nov 2026; first pull request 3 Sep 2026 (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 25 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 25 seconds",
       "",
       "- In numbers: 299 merged pull requests, 878 commits on test not counting merges, 92 issues of which 54 are done, and four releases.",
       "- Most pull requests go into test; 26 went into the demo integration branches first; six went into main: the first set it up, the next brought phases 0 and 1, and four are our releases.",
@@ -741,7 +743,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.65, 3.4, 2.2], rowH: [0.4, 0.7, 0.7, 0.7, 0.7, 0.7], size: S.table });
     source(s, "Source: AGENTS.md \"Lessons\" and \"Before opening a pull request\" [4]; tools/ci/hygiene.py; pull requests #37, #38, #41, #61, #62, #342 and commit c9d6160.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 55 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 55 seconds",
       "",
       "- Five problems, and what each taught us.",
       "- Unity's .meta files: if one is missing, or regenerated with a new ID, every reference to that asset breaks. So CI checks every pull request for it, and the same script runs as a pre-commit hook. Nothing merges with it red.",
@@ -749,7 +751,7 @@ async function build() {
       "- A soft reset onto a moved test would have quietly undone two merged pull requests. Two diff checks before every push caught it.",
       "- And a test that couldn't fail: now every new test has to be seen failing once.",
       "",
-      "HAND-OFF: \"<next presenter> will cover how we managed the group.\"",
+      "HAND-OFF: \"Hero will cover how we managed the group.\"",
       "",
       "If asked 'What's in the 17 checks?': Missing or changed .meta files, broken JSON, generated files committed, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repo, attribution trailers and the changelog.",
     ]);
@@ -774,7 +776,7 @@ async function build() {
     });
     source(s, "Source: GitHub project \"Agenerela\" and milestones, 24 Nov 2026; course submission of 20 Oct (docs/course/2026-10-20-github-roadmap); AGENTS.md [4].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 40 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 40 seconds",
       "",
       "- We ran everything on GitHub, not Jira, so the plan sits next to the code.",
       "- One project board with dates and priorities; you saw its roadmap in our October submission.",
@@ -815,7 +817,7 @@ async function build() {
     });
     source(s, "Source: git log origin/test and the GitHub API through gh, 24 Nov 2026 (numbers.md). One commit by \"Claude\" is not in the table; 3 done issues had no assignee.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 45 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 45 seconds",
       "",
       "- Here is the work as GitHub records it, per member: commits, merged pull requests, issues done, and formal reviews.",
       "- The numbers are lopsided, and here's why: we used agentic AI a lot, for code, tests and reviews, and an agent's commits go under the name of whoever ran it. The lead ran the most agents, so his column is his work plus theirs.",
@@ -840,7 +842,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 3.85, 2.4], rowH: [0.4, 0.8, 0.8, 0.8, 0.8], size: S.table });
     source(s, "Source: risk management plan of 29 Oct 2026, risks R01, R05, R08, R12 (docs/course/2026-10-29-risk-management); build plan §6.6 [1]; GitHub review data (numbers.md); Demos/README.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 55 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 55 seconds",
       "",
       "- Four problems from our risk register, and what came of them.",
       "- The biggest: most of the core was built by one person, which you saw in the numbers. From 27 October each of us owns a research area with its own extension point: memory, targets, evaluation, observations, guards.",
@@ -865,7 +867,7 @@ async function build() {
     ], { x: 0.4, y: 1.2, w: 9.25, h: 3.5, size: S.body, gap: 14 });
     source(s, "Tool and model licences are listed in Demos/README.md and tools/comfyui/README.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 15 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 15 seconds",
       "",
       "- Thank you to our instructor and the department, to the people we interviewed, and to the open-source projects and AI tools this is built on. (Don't read the list.)",
       "",
