@@ -34,7 +34,10 @@ and available actions, alongside the registered actions and targets. Category an
 prompt id were replaced with shuffled opaque keys. Expected answers, prompt notes,
 and other annotator answers were withheld from that input. Repository instructions
 and README examples had already been read, so this is not a claim of pristine
-blind annotation. The original suggestion file was frozen before comparison; its
+blind annotation. The Evaluation README states one cohort answer outright
+(`impossible_008` is `none/no_target`) and names `situation_001` as a known
+split. The Codex model, its reasoning effort and the exact input file were not
+recorded, so the suggestions cannot be regenerated as they were. The original suggestion file was frozen before comparison; its
 SHA-256 with LF line endings is `313bc93d9c28f2651b129a99a09a5771f93ade0f0215f36b2eee3cffa76ffc09`.
 
 Tigran reviewed all 76 suggestions and initially approved them without changes.

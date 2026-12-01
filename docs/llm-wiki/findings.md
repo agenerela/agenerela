@@ -5685,7 +5685,10 @@ five-case follow-up; the full record was added on 1 December.
 **Method.** Source: `test` at `7b6c64f5f628e2d62769f64f4d6886a25cd6c5e6`.
 The suggestions were saved and hashed before comparison with the authors' answers.
 Their input withheld expected answers, notes, author labels, category and prompt
-id, but repository instructions and README examples had already been read. These
+id, but repository instructions and README examples had already been read. The
+Codex model, its reasoning effort and the exact input were not recorded, so the
+run cannot be repeated as it was; a later AI-annotator comparison should record
+all three. These
 are reviewed AI suggestions, not independent blind human annotations or an
 `EvalRunner` accuracy A/B run.
 
