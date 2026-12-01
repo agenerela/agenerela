@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace Agenerela.Tests
 {
@@ -40,13 +39,21 @@ namespace Agenerela.Tests
             Statement(),
         });
 
+        // Read from wherever the package is, embedded or loaded by a file: path from a game.
+        // A checkout with core.autocrlf turns a golden's line ends into \r\n; the grammar's are \n.
         private static string Golden(string name)
         {
-            var projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            var path = Path.Combine(projectRoot, "Packages", "com.agenerela.framework", "Tests", "Editor",
-                "Schema", "Goldens", name);
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(GbnfSerializer).Assembly);
+            var path = Path.Combine(package.resolvedPath, "Tests", "Editor", "Schema", "Goldens", name);
             return File.ReadAllText(path).Replace("\r\n", "\n");
         }
+
+        private static SchemaField Parameter(string name, params string[] values) => new SchemaField
+        {
+            Name = name,
+            AllowedValues = values,
+            Required = true,
+        };
 
         [Test]
         public void FollowingAgentMatchesGolden()
@@ -97,8 +104,58 @@ namespace Agenerela.Tests
         }
 
         [Test]
+        public void NoStatementShapeMatchesGolden()
+        {
+            var schema = new DecisionSchema(new[] { Action("move_to", "none"), Target(TargetRegistry.NoTarget, "bridge") });
+
+            Assert.That(Serialize(schema), Is.EqualTo(Golden("no-statement.gbnf")));
+        }
+
+        [Test]
+        public void PairedNoStatementShapeMatchesGolden()
+        {
+            // With no statement field, a pair's parameters go last (DR-023).
+            var schema = new DecisionSchema(
+                new[] { Action("move_to", "none"), Target("gate", TargetRegistry.NoTarget) },
+                new[]
+                {
+                    new ActionTargets(new[] { "move_to" }, new[] { "gate" }, new[] { Parameter("pace", "walk", "run") }),
+                    new ActionTargets(new[] { "none" }, new[] { TargetRegistry.NoTarget }),
+                });
+
+            Assert.That(Serialize(schema), Is.EqualTo(Golden("paired-no-statement.gbnf")));
+        }
+
+        [Test]
+        public void ParameterBranchesMatchGolden()
+        {
+            // An enum parameter and a capped free-text one (DR-023, DR-030), each before the statement.
+            var schema = new DecisionSchema(
+                new[] { Action("raise_tax", "name_world", "none"), Target("north", TargetRegistry.NoTarget), Statement() },
+                new[]
+                {
+                    new ActionTargets(new[] { "raise_tax" }, new[] { "north" }, new[] { Parameter("amount", "minor", "major") }),
+                    new ActionTargets(new[] { "name_world" }, new[] { TargetRegistry.NoTarget },
+                        new[] { new SchemaField { Name = "world_name", MaxLength = 24, Required = true } }),
+                    new ActionTargets(new[] { "none" }, new[] { TargetRegistry.NoTarget }),
+                });
+
+            Assert.That(Serialize(schema), Is.EqualTo(Golden("parameters.gbnf")));
+        }
+
+        [Test]
+        public void EscapedIdsMatchGolden()
+        {
+            var schema = new DecisionSchema(new[] { Action("say\"hi", "café", "back\\slash", "\U0001F600x", "none"), Statement() });
+
+            Assert.That(Serialize(schema), Is.EqualTo(Golden("escaped-ids.gbnf")));
+        }
+
+        [Test]
         public void PromptBuilderRequestSchemaMatchesGolden()
         {
+            // The schema as it reaches a provider, through PromptBuilder: the same grammar as
+            // BuiltFollowingAgentMatchesGolden, so the request does not change the schema.
             var context = FollowingAgentContext();
             var request = PromptBuilder.Build(context, DecisionSchema.Build(context), null);
 
@@ -190,32 +247,47 @@ namespace Agenerela.Tests
                 new[] { Action("move_to", "none"), Target("gate", TargetRegistry.NoTarget), Statement() },
                 new[] { new ActionTargets(new[] { "move_to" }, new[] { "gate" }) });
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(schema)).Message, Does.Contain("in no pair"));
+        }
+
+        [Test]
+        public void RejectsANullSchema()
+        {
+            Assert.Throws<ArgumentNullException>(() => Serialize(null));
+        }
+
+        [Test]
+        public void RejectsAnUnnamedField()
+        {
+            var unnamed = new SchemaField { Name = "", AllowedValues = new[] { "none" }, Required = true };
+
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { unnamed }))).Message,
+                Does.Contain("has no name"));
         }
 
         [Test]
         public void RejectsAnEmptyEnum()
         {
-            Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action(), Statement() })));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action(), Statement() }))).Message, Does.Contain("empty list of allowed values"));
         }
 
         [TestCase("")]
         [TestCase(null)]
         public void RejectsAnEmptyEnumValue(string value)
         {
-            Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action("none", value) })));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action("none", value) }))).Message, Does.Contain("null or empty"));
         }
 
         [Test]
         public void RejectsDuplicateEnumValues()
         {
-            Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action("none", "none") })));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Action("none", "none") }))).Message, Does.Contain("twice"));
         }
 
         [Test]
         public void RejectsDuplicateFieldNames()
         {
-            Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Statement(), Statement() })));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(new DecisionSchema(new[] { Statement(), Statement() }))).Message, Does.Contain("two fields named"));
         }
 
         [Test]
@@ -229,7 +301,7 @@ namespace Agenerela.Tests
                     new ActionTargets(new[] { "move_to", "none" }, new[] { TargetRegistry.NoTarget }),
                 });
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(schema)).Message, Does.Contain("two pairs"));
         }
 
         [Test]
@@ -243,7 +315,7 @@ namespace Agenerela.Tests
                     new ActionTargets(new[] { "none" }, new[] { TargetRegistry.NoTarget }),
                 });
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(schema)).Message, Does.Contain("does not offer"));
         }
 
         [Test]
@@ -269,17 +341,18 @@ namespace Agenerela.Tests
                 new[] { Action("none"), Target(TargetRegistry.NoTarget), Statement() },
                 Array.Empty<ActionTargets>());
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(schema)).Message, Does.Contain("empty list of pairs"));
         }
 
         [Test]
         public void PairedSchemaRejectsEmptyPairValues()
         {
+            // Every offered action is in a pair, so only the empty target list can be refused.
             var schema = new DecisionSchema(
                 new[] { Action("none"), Target(TargetRegistry.NoTarget), Statement() },
-                new[] { new ActionTargets(Array.Empty<string>(), new[] { TargetRegistry.NoTarget }) });
+                new[] { new ActionTargets(new[] { "none" }, Array.Empty<string>()) });
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            Assert.That(Assert.Throws<ArgumentException>(() => Serialize(schema)).Message, Does.Contain("are empty"));
         }
 
         [Test]
@@ -292,9 +365,9 @@ namespace Agenerela.Tests
             });
             var grammar = Serialize(schema);
 
-            Assert.That(grammar, Does.Contain("\\\""));
-            Assert.That(grammar, Does.Contain("\\u00e9"));
-            Assert.That(grammar, Does.Contain("\\\\"));
+            // Each id as the JSON string a model writes, then escaped again as a GBNF literal.
+            Assert.That(Rule(grammar, "value-0"), Is.EqualTo(
+                "(\"\\\"say\\\\\\\"hi\\\"\" | \"\\\"caf\\u00e9\\\"\" | \"\\\"back\\\\\\\\slash\\\"\" | \"\\\"none\\\"\")"));
         }
 
         [Test]

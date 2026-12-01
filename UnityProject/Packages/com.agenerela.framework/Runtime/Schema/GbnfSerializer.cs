@@ -9,7 +9,6 @@ namespace Agenerela
     /// </summary>
     public sealed class GbnfSerializer
     {
-        
         /// <summary>
         /// Returns a grammar that accepts JSON objects matching <paramref name="schema"/>.
         /// Fields stay in schema order; enum fields accept only their listed values.
@@ -17,7 +16,8 @@ namespace Agenerela
         /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
         /// <exception cref="ArgumentException">
         /// A field is null, unnamed or duplicated, or its allowed values are empty,
-        /// null, empty strings or duplicated.
+        /// null, empty strings or duplicated; or, for a paired schema, a pair the grammar
+        /// could not honour, the same refusals as <see cref="JsonSchemaSerializer"/>.
         /// </exception>
         public string Serialize(DecisionSchema schema)
         {
@@ -36,38 +36,16 @@ namespace Agenerela
 
             var grammar = new StringBuilder();
             AppendRule(grammar, "root", "ws flat-object ws");
-            AppendRule(grammar, "flat-object", fields.Count == 0
-                ? GbnfTerminal("{") + " ws " + GbnfTerminal("}")
-                : GbnfTerminal("{") + " ws " + FieldSequence(fields, string.Empty) + " ws " + GbnfTerminal("}"));
-
-            for (int i = 0; i < fields.Count; i++)
-            {
-                var field = fields[i];
-                AppendRule(grammar, "field-" + i,
-                    GbnfTerminal(JsonQuote(field.Name)) + " ws " + GbnfTerminal(":") + " ws value-" + i);
-
-                if (field.AllowedValues == null)
-                {
-                    AppendRule(grammar, "value-" + i, "json-string");
-                }
-                else
-                {
-                    var alternatives = new List<string>(field.AllowedValues.Count);
-                    foreach (var value in field.AllowedValues)
-                    {
-                        alternatives.Add(GbnfTerminal(JsonQuote(value)));
-                    }
-
-                    AppendRule(grammar, "value-" + i, "(" + string.Join(" | ", alternatives) + ")");
-                }
-            }
-
-            AppendFieldSequenceRules(grammar, fields, string.Empty);
+            AppendObjectRules(grammar, "flat-object", fields, string.Empty);
             AppendJsonStringRules(grammar);
-            AppendRule(grammar, "ws", "| \" \" | \"\\n\" [ \\t]{0,20}");
+            AppendRule(grammar, "ws", Whitespace);
 
             return grammar.ToString();
         }
+
+        // json.gbnf's whitespace: nothing, one space, or a newline and up to 20 spaces or tabs of
+        // indent, so a model cannot loop on whitespace.
+        private const string Whitespace = "| \" \" | \"\\n\" [ \\t]{0,20}";
 
         // A paired schema is a choice of complete objects. Each object's action and target
         // enums are narrowed to that pair, matching JsonSchemaSerializer's root anyOf branches.
@@ -86,47 +64,58 @@ namespace Agenerela
             AppendRule(grammar, "root", "ws (" + string.Join(" | ", branches) + ") ws");
             for (var i = 0; i < pairs.Count; i++)
             {
-                AppendPairObjectRules(grammar, fields, pairs[i], i, statementName);
+                var prefix = "pair-" + i + "-";
+                AppendObjectRules(grammar, prefix + "object", Branch(fields, pairs[i], statementName), prefix);
             }
 
             AppendJsonStringRules(grammar);
-            AppendRule(grammar, "ws", "| \" \" | \"\\n\" [ \\t]{0,20}");
+            AppendRule(grammar, "ws", Whitespace);
             return grammar.ToString();
         }
 
-        private static void AppendPairObjectRules(StringBuilder grammar,
-            IReadOnlyList<SchemaField> fields, ActionTargets pair, int pairIndex, string statementName)
+        // One JSON object: its rule, a key-and-value rule per field, and the sequence rules
+        // that say which fields may be left out.
+        private static void AppendObjectRules(StringBuilder grammar, string objectRule,
+            IReadOnlyList<SchemaField> fields, string prefix)
         {
-            var prefix = "pair-" + pairIndex + "-";
-            var branch = Branch(fields, pair, statementName);
-            AppendRule(grammar, prefix + "object",
-                GbnfTerminal("{") + " ws " + FieldSequence(branch, prefix) + " ws " + GbnfTerminal("}"));
+            AppendRule(grammar, objectRule, fields.Count == 0
+                ? GbnfTerminal("{") + " ws " + GbnfTerminal("}")
+                : GbnfTerminal("{") + " ws " + FieldSequence(fields, prefix) + " ws " + GbnfTerminal("}"));
 
-            for (var i = 0; i < branch.Count; i++)
+            for (var i = 0; i < fields.Count; i++)
             {
-                var field = branch[i];
-                var values = field.AllowedValues;
                 AppendRule(grammar, prefix + "field-" + i,
-                    GbnfTerminal(JsonQuote(field.Name)) + " ws " + GbnfTerminal(":") + " ws " + prefix + "value-" + i);
-
-                if (values == null)
-                {
-                    AppendRule(grammar, prefix + "value-" + i, "json-string");
-                }
-                else
-                {
-                    var alternatives = new List<string>(values.Count);
-                    foreach (var value in values)
-                    {
-                        alternatives.Add(GbnfTerminal(JsonQuote(value)));
-                    }
-
-                    AppendRule(grammar, prefix + "value-" + i,
-                        "(" + string.Join(" | ", alternatives) + ")");
-                }
+                    GbnfTerminal(JsonQuote(fields[i].Name)) + " ws " + GbnfTerminal(":") + " ws " + prefix + "value-" + i);
+                AppendRule(grammar, prefix + "value-" + i, ValueExpression(fields[i]));
             }
 
-            AppendFieldSequenceRules(grammar, branch, prefix);
+            AppendFieldSequenceRules(grammar, fields, prefix);
+        }
+
+        // An enum is an alternation of its values as JSON strings. A free text is any JSON
+        // string, capped at MaxLength characters when it has one (DR-030), as JSON Schema's
+        // maxLength counts them: an escape such as \n is one character.
+        private static string ValueExpression(SchemaField field)
+        {
+            if (field.AllowedValues != null)
+            {
+                var alternatives = new List<string>(field.AllowedValues.Count);
+                foreach (var value in field.AllowedValues)
+                {
+                    alternatives.Add(GbnfTerminal(JsonQuote(value)));
+                }
+
+                return "(" + string.Join(" | ", alternatives) + ")";
+            }
+
+            if (field.MaxLength > 0)
+            {
+                return GbnfTerminal("\"") + " json-char{0," +
+                    field.MaxLength.ToString(System.Globalization.CultureInfo.InvariantCulture) + "} " +
+                    GbnfTerminal("\"");
+            }
+
+            return "json-string";
         }
 
         private static List<SchemaField> Branch(IReadOnlyList<SchemaField> fields,
@@ -203,11 +192,19 @@ namespace Agenerela
                     throw new ArgumentException($"Pair {i} names targets, but the schema has no target field.", "schema");
                 }
 
+                // The branch as it will be written: no parameter named like a field or like
+                // another, and each a closed choice or a capped free text (DR-030).
                 foreach (var parameter in pairs[i].Parameters)
                 {
-                    if (parameter.AllowedValues == null)
-                        throw new ArgumentException($"Pair {i}'s parameter '{parameter.Name}' has no allowed values. A parameter is a closed choice.", "schema");
+                    if (parameter.AllowedValues == null && parameter.MaxLength <= 0)
+                    {
+                        throw new ArgumentException(
+                            $"Pair {i}'s parameter '{parameter.Name}' has no allowed values and no MaxLength. " +
+                            "A parameter is a closed choice or a capped free text (DR-030).",
+                            "schema");
+                    }
                 }
+
                 Validate(Branch(fields, pairs[i], statementName));
 
                 foreach (var id in pairs[i].Actions)
@@ -272,9 +269,7 @@ namespace Agenerela
         private static void AppendFieldSequenceRules(StringBuilder grammar, IReadOnlyList<SchemaField> fields,
             string prefix)
         {
-            bool allRequired = true;
-            foreach (var field in fields) allRequired &= field.Required;
-            if (allRequired) return;
+            if (AllRequired(fields)) return;
 
             var hasRequiredFieldAtOrAfter = new bool[fields.Count + 1];
             var requiredSeen = false;
@@ -322,11 +317,21 @@ namespace Agenerela
             }
         }
 
+        // Every schema the framework builds has only required fields. Its object is then a plain
+        // sequence, with no rules for leaving a field out.
+        private static bool AllRequired(IReadOnlyList<SchemaField> fields)
+        {
+            foreach (var field in fields)
+            {
+                if (!field.Required) return false;
+            }
+
+            return true;
+        }
+
         private static string FieldSequence(IReadOnlyList<SchemaField> fields, string prefix)
         {
-            bool allRequired = true;
-            foreach (var field in fields) allRequired &= field.Required;
-            if (allRequired)
+            if (AllRequired(fields))
             {
                 var names = new List<string>(fields.Count);
                 for (var i = 0; i < fields.Count; i++) names.Add(prefix + "field-" + i);
@@ -335,7 +340,7 @@ namespace Agenerela
 
             return prefix + "fields-0";
         }
-        
+
         // Validate checks that the field and their allowed values are usable
         // before the serializer builds the grammar.
         private static void Validate(IReadOnlyList<SchemaField> fields)
@@ -404,10 +409,10 @@ namespace Agenerela
 
         private static void AppendRule(StringBuilder grammar, string name, string expression)
         {
-             grammar.Append(name).Append(" ::= ").Append(expression).Append('\n');
+            grammar.Append(name).Append(" ::= ").Append(expression).Append('\n');
         }
 
-        // Encodes a string as JSON text, then as a GBNF terminal that mathces that text.
+        // Encodes a string as JSON text, then as a GBNF terminal that matches that text.
         private static string JsonQuote(string value)
         {
             var json = new StringBuilder(value.Length + 2);
@@ -542,5 +547,5 @@ namespace Agenerela
             output.Append(Hex[(value >> 4) & 0xf]);
             output.Append(Hex[value & 0xf]);
         }
-    }    
+    }
 }
