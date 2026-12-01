@@ -125,8 +125,34 @@ def per_game(runs, arm, limit):
             d["tax changes a game"] = changes
             for country, persona in who.get(seed, {}).items():
                 seats.append((persona, sum(v for (c, k), v in bought.items() if c == country)))
+        wt = defaultdict(list)
+        for r in rows(b, "writs-turns.csv"):
+            wt[int(r["seed"])].append(r)
+        for seed, ts in wt.items():
+            armies = sum(int(r["armies"] or 0) for r in ts)
+            if armies:
+                g[seed]["armies holding (share of army-turns)"] = sum(int(r["holding"] or 0) for r in ts) / armies
+            per_turn = defaultdict(float)
+            for r in ts:
+                per_turn[int(r["turn"])] += float(r["model_s"] or 0)
+            turn_seconds[arm].extend(per_turn.values())
+            g[seed]["model seconds a turn, median"] = quantile(list(per_turn.values()), 0.5)
+            g[seed]["model seconds a turn, 90th percentile"] = quantile(list(per_turn.values()), 0.9)
         choices.extend(build_choices(b, who))
     return g, seats, choices
+
+
+turn_seconds = defaultdict(list)  # arm -> every turn's model seconds (all rulers), from writs-turns.csv
+
+
+def quantile(xs, q):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    k = (len(xs) - 1) * q
+    lo = int(k)
+    hi = min(lo + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (k - lo)
 
 
 def first_group(line, kind):
@@ -244,6 +270,11 @@ def main():
                 lo, hi = interval(diffs)
                 if lo > 0 or hi < 0:
                     print(f"  {m}: {fmt(mean(diffs)):>8} [{fmt(lo)}, {fmt(hi)}] beyond")
+    print("\nModel seconds a turn, every ruler's together, over all turns of an arm (writs-turns.csv):")
+    for arm in [a.control] + arms:
+        v = turn_seconds[arm]
+        if v:
+            print(f"  {arm}: median {quantile(v, 0.5):.1f} s, 90th percentile {quantile(v, 0.9):.1f} s, max {max(v):.1f} s ({len(v)} turns)")
     for arm in [a.control] + arms:
         seats, choices = econ[arm]
         if not any(n for _, n in seats) and not choices:

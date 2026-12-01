@@ -78,17 +78,24 @@ and `decisions*.jsonl`. Then
 which pairs games by seed (95% interval of the difference) and prints, per game: pace (battles, provinces changing
 hands, wars, peace, lead changes), events (all, dilemmas, stories replaced), voice (struck rulers naming the event,
 statements naming their target, repeated word for word, words), the model's work (decisions failed or timed out,
-illegal answers, calls and model seconds a turn, court prompt tokens and requests over 1,600), and the economy
+illegal answers, calls and model seconds a turn with its median and 90th percentile, armies holding, court prompt tokens and requests over 1,600), and the economy
 (buildings by kind, tax changes); then e against f and the rest pairwise; then, per arm with buildings, R6's
 measures: buildings a seat by persona, the builder against the others, eta squared of persona, and build orders at the
 place the moves line lists first (the scripted choice). Also: the commit, Ollama version, `size_vram`, the gate's
 commit and every lease number. Send the runs folder's path to the requesting session (realm-economy-default), which
 writes `results.md`, the findings entry and the defaults pull request.
 
-**What would flip a default** (decided before the run): an arm goes on only if no measure of pace, legality or the
-model's work is worse beyond noise against its comparison (x against d; e against f, and e against d for the
-economy with free orders), and it shows the benefit it is for: for x, struck rulers naming the event more often; for
-e, courts that build where it pays and by persona. The rest is reported, not judged.
+**What would flip a default** (the tech lead's rules, 30 November, set before the run):
+
+- **x** stands on its own against d: on only if no game measure is worse beyond noise and struck rulers name the event
+  more often.
+- **The economy goes on only together with free orders.** Free orders goes on only if f is no worse than d beyond
+  noise on the game measures (length, battles, armies holding, failed or timed-out decisions, the statement measures)
+  **and** model time a turn does not grow enough to hurt play: `compare.py` reports the median and the 90th percentile
+  of model seconds a turn, per game (paired) and over every turn of an arm. Then the economy goes on if e is no worse
+  than f the same way, and its courts build where it pays and by persona.
+- **If f against d is mixed, both stay off** and the numbers go to the tech lead, who takes free orders to the lead:
+  it changes how the game plays.
 
 **Rules.** Control arm d in the same session and machine (hard rule 2); one model resident (rule 3); no default
 changed during the run.
