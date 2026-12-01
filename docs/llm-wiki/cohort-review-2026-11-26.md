@@ -1,5 +1,9 @@
 # Cohort follow-up review — 26 November 2026
 
+**For the complete set, open [all 76 questions and reviewed answers](runs/2026-11-26-cohort-review/answers.md).**
+This page contains only the five cases discussed during the recheck. The complete
+record and its method are in the [review summary](runs/2026-11-26-cohort-review/README.md).
+
 Tigran rechecked the five cases below after comparing the proposed choices with
 Maxim's stored answers. These are current review preferences, not independent
 blind labels. They cannot be used to calculate the human agreement required by
