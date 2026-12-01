@@ -1,0 +1,9 @@
+root ::= ws flat-object ws
+flat-object ::= "{" ws field-0 ws "," ws field-1 ws "}"
+field-0 ::= "\"action\"" ws ":" ws value-0
+value-0 ::= ("\"say\\\"hi\"" | "\"caf\u00e9\"" | "\"back\\\\slash\"" | "\"\U0001f600x\"" | "\"none\"")
+field-1 ::= "\"statement\"" ws ":" ws value-1
+value-1 ::= json-string
+json-string ::= "\"" json-char* "\""
+json-char ::= [^"\\\x7F\x00-\x1F] | "\\" (["\\bfnrt] | "u" [0-9a-fA-F]{4})
+ws ::= | " " | "\n" [ \t]{0,20}

@@ -268,9 +268,12 @@ These are suggestions, not a specification; the grammar's exact text is #126's t
   take them from the llama.cpp version LLMUnity ships, and bound the whitespace so a model cannot
   loop on spaces.
 
-Two notes on the first draft on branch `126-GbnfSerializer` (f5deb0e), so they are not a
-surprise: the property is `schema.Fields` (the draft reads `Fileds`), and the draft does not look
-at `schema.Pairs` yet.
+What #126 built (`GbnfSerializer`, 1 December 2026): a plain sequence of the fields when every
+field is required, which is every schema the framework builds; `Required = false` made optional
+in the grammar, not refused; a free text with `MaxLength` written as `"\"" json-char{0,N} "\""`,
+which counts an escape as one character, as `maxLength` does; and the refusals of
+`JsonSchemaSerializer`, word for word where they overlap. `GbnfAcceptanceTests` checks whole
+answers against each grammar and each shape against `JsonSchemaSerializer`'s output.
 
 ## Fixtures worth a golden file
 
