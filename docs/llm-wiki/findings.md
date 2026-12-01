@@ -5714,3 +5714,50 @@ No author discussion or joint outcome is recorded, including for the two matchin
 preferences. Relabelled official prompt ids: **none**. No official prompt or
 annotator label file changed. The independent human pass and author adjudications
 required by #148 remain outstanding; this record is supplied for team review.
+
+### #148's agreement with the AI record counted (DR-032): 55 of 58 with Maxim, kappa 0.931; three splits still to settle (1 December 2026)
+
+**What was compared.** The lead decided to count the AI-assisted review record of the frozen cohort (the
+entry above, #425) as #148's second pass: [DR-032](../FRAMEWORK_BUILD_PLAN.md#dr-032--phase-4s-second-annotator-is-an-ai-assisted-review-record-not-a-blind-human-pass).
+The second answer is Tigran's current reviewed choice (`currentReviewedAnswer` in #425's `review.json`). The
+first is the prompt writer's stored expected answer, which `AgreementReport` counts as the writer's first
+answer. Both are compared as the complete `action/target` pair, on the 76 prompts of `agreement-subset.json`,
+at `test` `5a23378b`. The script is
+[`runs/2026-12-01-ai-record-agreement/agreement.py`](runs/2026-12-01-ai-record-agreement/agreement.py). It
+reads only committed files, and its `--write-labels` writes the record as
+`UnityProject/Assets/Evaluation/labels/AI-Codex-reviewed/`, which the Prompt Set window's Agreement tab reads.
+
+| Pair | Comparable | Same | Raw agreement | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| Maxim / AI record, reviewed | 58 | 55 | 94.83% | 0.9310 |
+| Yevhen / AI record, reviewed | 15 | 15 | 100.00% | 1.0000 |
+| Maxim / AI-Codex, original (as #425) | 58 | 53 | 91.38% | 0.8825 |
+| Yevhen / AI-Codex, original (as #425) | 15 | 15 | 100.00% | 1.0000 |
+
+- **Excluded:** Yevhen's three open choices (`event_015`, `situation_016`, `situation_018`). An expected
+  answer that accepts two targets is no single first answer, so 73 of the 76 are comparable. The record's
+  answers to those three are in the label files and are counted in no pair.
+- **No pooled kappa.** Over all 73, 70 match (95.89%). That is the "unanimous" figure the Agreement tab shows,
+  and it mixes two writers.
+- **The reviewed row is not blind.** `event_004` and `event_009` were `none/no_target` in the AI's answer.
+  Tigran changed them to Maxim's `move_to` after seeing Maxim's answers. They account for the whole
+  difference between the two Maxim rows.
+- **Splits still open, all three Maxim's:**
+
+  | Prompt | Stimulus (observations) | Maxim | AI record |
+  |---|---|---|---|
+  | `situation_001` | "Nothing has happened for a while." (night, the gate open, no villagers) | `none/no_target` | `move_to/village_gate` |
+  | `situation_009` | "The watchtower is unattended." (the tower reachable, no guard present) | `none/no_target` | `move_to/north_tower` |
+  | `event_005` | "A supply delivery arrived at the docks." (a supply crate present) | `move_to/docks` | `none/no_target` |
+
+  They are settled with Maxim by the 8 October procedure. Until then no expected answer changes.
+  Relabelled prompt ids: **none**.
+- **Phase 4 gate rule 5 still fails on our set** with these labels: 73 prompts have two answers, but its pair
+  check wants one pair to share 60, and the largest, Maxim and the record, shares 58 (headless EditMode run,
+  1 December). Its `[Ignore]` stays until #150 decides that check ([gate report draft](runs/2026-12-01-phase4-gate-report.md)).
+
+**What it means.** The writers' answers and a reviewed AI reading of the same prompts agree on 70 of 73.
+The disagreements are all one question: does a reported situation call for the guard to move when nobody
+asked it to? This is an AI record a person reviewed after seeing the answers, so it is weaker evidence than
+two people agreeing blind. **Would change it:** a blind pass by someone who has seen neither the answers nor
+the suggestions (DR-032, "What would replace it").

@@ -33,10 +33,11 @@ namespace Agenerela.Tests
     /// reading and a git commit to carry.
     /// </para>
     /// <para>
-    /// Rule 5 waits for the second annotator's labels (#381, for #148), so its check on our set is
-    /// ignored with that reason until they land; the pull request that adds them removes the
-    /// <c>[Ignore]</c> and nothing else. Until then the same check runs against hand-built sets,
-    /// one that meets the rule and two that miss it, so the rule itself is proved now. The live half
+    /// Rule 5's check on our set is ignored. The second annotator's labels have landed (DR-032: the
+    /// AI-assisted review record, <c>labels/AI-Codex-reviewed/</c>), and 73 prompts have two answers, but
+    /// no single pair shares 60: Maxim and the record share 58, Yevhen and the record 15. Removing the
+    /// <c>[Ignore]</c> waits for #150 to decide whether the pair check stays. The same check runs
+    /// against hand-built sets, one that meets the rule and two that miss it, so the rule itself is proved. The live half
     /// of the gate, guards on against guards off over the whole set on <c>qwen3.5:2b</c>, is
     /// recorded in <c>docs/llm-wiki/findings.md</c>.
     /// </para>
@@ -273,7 +274,7 @@ namespace Agenerela.Tests
         // ---- 5. 60+ prompts with two annotators' own answers, and their agreement ---------------
 
         [Test]
-        [Ignore("Waits for #381's labels (#148): no prompt in our set has a second annotator's answer yet.")]
+        [Ignore("Waits for #150 to decide rule 5's pair check: 73 prompts have two answers (DR-032), but the largest pair, Maxim and AI-Codex-reviewed, shares 58.")]
         public void Gate5_SixtyPromptsHaveTwoAnnotatorsOwnAnswersAndTheirAgreement()
         {
             var set = OurSet();

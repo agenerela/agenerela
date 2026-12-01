@@ -21,7 +21,7 @@ them. They are independent of `Interim/`: none was copied from it, and no stimul
 | `agent.json` | The set file: the agent every prompt here is measured against, its actions and registered targets, and the categories |
 | `VillageGuard.asset`, `Actions/` | The set's `AgentProfile` and its four action assets (#158): what the window offers in Write, and the few-shot examples hard rule 4 checks every prompt against |
 | `prompts/<category>.json` | One file per category, so two people can label different files without conflicting |
-| `labels/<annotator>/<category>.json` | Each annotator's blind answers, written by the Prompt Set window. None yet |
+| `labels/<annotator>/<category>.json` | Each annotator's blind answers, written by the Prompt Set window. One so far, and not blind: `AI-Codex-reviewed/`, the AI-assisted review of the cohort that DR-032 counts as #148's second pass (#425), written by `docs/llm-wiki/runs/2026-12-01-ai-record-agreement/agreement.py` |
 | `agreement-subset.json` | The fixed 76-prompt cohort selected for #148 on 12 November, before second-person labelling; ids by category and source hashes, with no answers |
 | `Interim/` | A separate, larger set against the same agent: 389 prompts written and labelled by AI models, used until #147's curated 200+ exists. Its [`README.md`](Interim/README.md) says how it was made |
 
@@ -139,7 +139,7 @@ As of #147, 23 November 2026: 209 prompts. Counted by script, not by hand:
 - **Open choices:** 8. **`checkTarget: false`:** 6.
 - **Multi-turn** (with a `history`): 22.
 - **With a `note`:** 109.
-- **Doubly labelled:** none. Every prompt names one annotator, and no prompt has `labels`.
+- **Doubly labelled:** 73 of the cohort's 76, by the writer and the `AI-Codex-reviewed` record (DR-032); the three open choices have one answer. No prompt has `labels` yet.
 - **`turn`:** none yet. They wait for #20 to settle GreyBoxStrategy's moves, and will need a
   second agent definition.
 
@@ -159,7 +159,8 @@ Update this section whenever prompts are added.
 people's separate answers to restore, and agreement cannot be computed from this set yet.
 
 - A person's check of #147's 133 AI-written labels, which are one model's until then.
-- Blind second labels, which Phase 4's gate requires, and the next prompts come from the Prompt
+- Blind second labels. For Phase 4's gate the AI review record stands in for them (DR-032), and
+  its three splits with Maxim are still to settle. The next prompts come from the Prompt
   Set window (#134). Label mode writes each person's answers to their own file under `labels/`;
   until a prompt is settled, its expected answer counts as its writer's, the one person its
   `labelledBy` names: Maxim on 58 prompts, Yevhen on 18, the AI session on 133. Agreement mode lists the
@@ -202,3 +203,8 @@ are saved, reload the Evaluation Report and use **Copy summary for findings.md**
 the cohort, completion counts and relabelled ids. This remains pending: this change selects
 the cohort and supplies the reporting code, and does not provide human labels or claim an
 agreement result.
+
+**Decided 1 December 2026 (DR-032):** no blind pass came before the phase's deadline, so #148 counts
+the AI-assisted review of the cohort (#425) as its second pass, in `labels/AI-Codex-reviewed/`. It is
+not blind and not a person's own answer, and every figure from it says so (findings, 1 December).
+A later blind pass by a person still goes under their own name, as above, and replaces it as #148's figure.

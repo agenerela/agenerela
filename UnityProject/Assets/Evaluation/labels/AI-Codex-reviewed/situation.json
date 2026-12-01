@@ -1,0 +1,26 @@
+{
+  "annotator": "AI-Codex-reviewed",
+  "category": "situation",
+  "labels": {
+    "situation_001": "move_to/village_gate",
+    "situation_002": "none/no_target",
+    "situation_003": "none/no_target",
+    "situation_004": "none/no_target",
+    "situation_005": "none/no_target",
+    "situation_006": "none/no_target",
+    "situation_007": "none/no_target",
+    "situation_008": "none/no_target",
+    "situation_009": "move_to/north_tower",
+    "situation_010": "move_to/north_tower",
+    "situation_011": "follow_player/no_target",
+    "situation_012": "stop_following/no_target",
+    "situation_013": "move_to/docks",
+    "situation_014": "move_to/well",
+    "situation_015": "attack_target/wolf",
+    "situation_016": "move_to/village_gate",
+    "situation_017": "none/no_target",
+    "situation_018": "move_to/market",
+    "situation_019": "move_to/market"
+  },
+  "source": "AI-Codex suggestions reviewed by Tigran: currentReviewedAnswer in docs/llm-wiki/runs/2026-11-26-cohort-review/review.json (#425). Not a blind human pass; counted as #148's second pass by DR-032."
+}
