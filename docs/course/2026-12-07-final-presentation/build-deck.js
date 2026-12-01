@@ -40,6 +40,8 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
+// Who presents each part (README "Who presents what"); TBD until the team decides.
+const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: TBD, F: TBD };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -97,9 +99,9 @@ function header(s, kicker, title, part) {
   text(s, kicker, { x: 0.4, y: 0.24, w: 6.6, h: 0.22, size: S.kicker, bold: true, color: C.blue, cs: 1.5 });
   text(s, title, { x: 0.4, y: 0.47, w: 6.9, h: 0.55, size: S.title, bold: true });
   if (part) {
-    s.addText([{ text: "Presenter: ", options: { color: C.ink3 } }, { text: TBD, options: { bold: true, color: C.ink } },
+    s.addText([{ text: "Presenter: ", options: { color: C.ink3 } }, { text: PRESENTER[part], options: { bold: true, color: C.ink } },
                { text: `  ·  part ${part}`, options: { color: C.ink3 } }],
-      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.15, x: 7.35, y: 0.2, w: 2.3, h: 0.32,
+      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.15, x: 6.6, y: 0.2, w: 3.05, h: 0.32,
         fill: { color: C.fill }, line: { color: C.fill }, fontFace: F.sans, fontSize: S.cap, align: "center", valign: "middle", margin: 0 });
   }
   text(s, `${slideNo} / ${TOTAL}`, { x: 8.85, y: 5.3, w: 0.8, h: 0.2, size: S.src, color: C.ink3, align: "right" });
@@ -235,7 +237,7 @@ async function build() {
       num(s, x + 0.2, y + 0.2, i + 1, 0.36);
       text(s, h, { x: x + 0.2, y: y + 0.66, w: 2.6, h: 0.3, size: S.head, bold: true });
       text(s, d, { x: x + 0.2, y: y + 0.98, w: 2.6, h: 0.48, size: S.small, color: C.ink2 });
-      text(s, `Presenter: TBD  ·  ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.6, h: 0.2, size: S.cap, bold: true, color: C.blue });
+      text(s, `${PRESENTER["ABCDEF"[i]] === TBD ? "Presenter: TBD" : PRESENTER["ABCDEF"[i]]} · ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.75, h: 0.2, size: S.cap, bold: true, color: C.blue });
     });
     source(s, "About 16½ minutes in all, then 3 minutes of questions. Times are the speaker notes' estimates at about 140 words a minute.");
     notes(s, [
@@ -374,7 +376,7 @@ async function build() {
       "- 'Every claim measured' is Phase 4, our evaluation harness, due 7 December. 'A working agent in 15 minutes' is the editor tooling of Phase 5.",
       "- Our approach in one line: the model is a swappable commodity, the scaffolding around it is the product, and nothing counts until an A/B run with a control says so.",
       "",
-      "HAND-OFF: \"<next presenter> will walk you through how our requirements changed since September.\"",
+      "HAND-OFF: \"Hunter will walk you through how our requirements changed since September.\"",
       "",
       "If asked 'What is a phase gate?': A GitHub issue listing the tests a phase must pass before it closes; Phase 3's, for example, needed 19 of 20 on the prototype's suite with a 2B model.",
     ]);
@@ -399,7 +401,7 @@ async function build() {
       { x: 0.4, y: 4.2, w: 9.25, h: 0.55, size: S.small, color: C.ink2 });
     source(s, "Source: Software Requirements Specification, 10 Sep 2026 (one feature per member) and build plan §6.6 [1, 2].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part B) · about 35 seconds",
+      "Speaking notes · Presenter Hunter Hudson (part B) · about 35 seconds",
       "",
       "- In September each of us owned one major requirement in our requirements specification. These six are the initial version.",
       "- They cover how a game asks, what an agent can do, which options are legal, what an action aims at, which model answers, and what gets recorded.",
@@ -430,7 +432,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 4.85, 1.4], rowH: 0.34, size: S.table });
     source(s, "Framework features only; the games' own features are not listed. Status on test, 24 Nov 2026. Sources: build plan §2.8, §2.9, §3, DR-012, DR-018, DR-021, DR-023 to DR-026 [1]; GitHub (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter TBD (part B) · about 50 seconds",
+      "Speaking notes · Presenter Hunter Hudson (part B) · about 50 seconds",
       "",
       "- These are framework requirements added after September: features any game can use. Each came because a demo game or a measurement showed the API was missing it.",
       "- The game now reports what its action actually did, and memory records that. Many agents can decide on one snapshot and then act in an order the game sets. Actions can take typed parameters, like a number of troops, beside the target.",
@@ -441,7 +443,7 @@ async function build() {
       "- Provider retries and settings profiles merged today: a provider waits out a busy server, and a game switches between development and production settings. The image provider merged today too: an action can ask for a picture, and results are cached. A speech provider is decided (DR-024) but not built.",
       "",
       "TEAM NOTE: re-check the In work and Planned rows before presenting; they will move before 7 December.",
-      "HAND-OFF: \"<next presenter> will show how the design changed to support all this.\"",
+      "HAND-OFF: \"Maxim will show how the design changed to support all this.\"",
       "If asked 'How did you decide what to add?': From the demo games. The gaps they hit are logged in issue #190 and became framework features.",
     ]);
   }
@@ -474,7 +476,7 @@ async function build() {
     });
     source(s, "Figure 2. Agenerela's modules then and now, our own drawing from build plan §2 and DR-012 to DR-026 [1]. Grey: September; blue: added since. Status on test, 24 Nov 2026.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 40 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 40 seconds",
       "",
       "- This is our design: six modules in the order a decision flows. The grey line in each is what we had in September; the blue chips are what we added.",
       "- The agent gained observations, memory, and an outcome: the game now tells the framework what actually happened, so memory records that, not just the choice.",
@@ -528,7 +530,7 @@ async function build() {
     });
     source(s, "Source: build plan §7, decision records DR-009 to DR-026, dated September to 24 November 2026 [1]. DR-001 to DR-008 predate the course.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 40 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 40 seconds",
       "",
       "- When a design choice costs more than an hour to undo, we write a decision record: what we chose, why, what we measured, and what would change our mind. There are eighteen since September.",
       "- October's big one is DR-016: the guard checks the model's own confidence in its target instead of matching the player's words, because we measured the word check refusing good requests.",
@@ -581,7 +583,7 @@ async function build() {
     text(s, "Today, 24 Nov", { x: xt + 0.06, y: y0 + 0.3, w: 1.2, h: rh - 0.06, size: S.cap, color: C.amber, bold: true, valign: "middle" });
     source(s, "Figure 3. Phase plan, our drawing from build plan §3 and GitHub milestone dates [1]; phases 5 to 8 are COMP 491.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part C) · about 35 seconds",
+      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 35 seconds",
       "",
       "- The plan is a set of phases, each with a gate of tests. Solid blue is closed, light blue is now, dashed is next semester.",
       "- Phase 4, the evaluation harness, is due on 7 December, the first day of presentation week. Its A/B run is done; a second annotator's blind labels are what's left.",
