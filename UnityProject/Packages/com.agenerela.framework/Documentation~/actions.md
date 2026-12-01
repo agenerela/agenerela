@@ -30,10 +30,13 @@ Select an Action asset to edit it.
 - **Target** says whether the action is about something: **Needs one** (such as a place),
   **Optional**, or **Never**.
 - **Example Stimulus** is something that should lead to this action, such as `Proceed to the {0}.`
-  `{0}` stands for the target.
+  `{0}` stands for the target. It is filled only when Target is **Needs one**; otherwise the model
+  sees `{0}` as written, and the Inspector warns.
 - **Preferred example targets** are the targets that make a sensible example, such as `tower` for
-  `move_to`. **▾** lists the Targetables in the open scene. They only shape the example: the agent
-  can still pick any target it is offered.
+  `move_to`. The example names the first one the agent is offered at that moment; with none
+  offered, the model sees no example of the action. **Add** takes only an id a Targetable could
+  have, once. **▾** lists the Targetables in the open scene that the action can take, marking the
+  inactive ones. They only shape the example: the agent can still pick any target it is offered.
 - **More** holds the rest: the example's statement and observations, a counter-example, target
   categories and parameters ([parameters.md](parameters.md)).
 
@@ -47,6 +50,7 @@ Player: "Proceed to the tower." -> action: move_to, target: tower
 ```
 
 The example is the only teaching the model gets for the action, so write it as a player or event
-really would.
+really would. An action that needs a target and lists no preferred one gets no example at all; the
+Inspector then shows the line with `tower` standing in, under a warning saying so.
 
 **Used by** lists the Agent Profiles that include the action.

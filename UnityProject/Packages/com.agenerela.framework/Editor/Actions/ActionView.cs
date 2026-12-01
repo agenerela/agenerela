@@ -17,7 +17,11 @@ namespace Agenerela.Editor
         internal const string TargetKindName = "targetKind";
         internal const string TargetProblemName = "targetProblem";
         internal const string TargetHintName = "targetHint";
+        internal const string PlaceholderNoteName = "placeholderNote";
         internal const string ChipsName = "preferredTargets";
+        internal const string NewTargetName = "newTarget";
+        internal const string AddTargetName = "addTarget";
+        internal const string NewTargetProblemName = "newTargetProblem";
         internal const string ExampleName = "example";
         internal const string StandInName = "standIn";
         internal const string HiddenClass = "av-hidden";
@@ -48,8 +52,10 @@ namespace Agenerela.Editor
             DropdownField targetKind = view.Q<DropdownField>(TargetKindName);
             targetKind.choices = new List<string>(TargetKinds);
             targetKind.RegisterValueChangedCallback(_ => SetTargetKind(view, asset, targetKind.index));
-            view.Q<Button>("addTarget").clicked += () => AddTypedTarget(view, asset);
+            view.Q<Button>(AddTargetName).clicked += () => AddTypedTarget(view, asset);
             view.Q<Button>("suggestTargets").clicked += () => ShowTargetMenu(view, asset);
+            ShowProblem(view, NewTargetProblemName, null);
+            view.Q<TextField>(NewTargetName).RegisterValueChangedCallback(_ => ShowProblem(view, NewTargetProblemName, null));
 
             // Fill the fields from the asset, and redraw whenever it changes.
             view.Bind(asset);
@@ -58,17 +64,36 @@ namespace Agenerela.Editor
             return view;
         }
 
-        /// <summary>The ids of the open scene's Targetables this action can take and does not list yet.</summary>
-        internal static List<string> SuggestedTargets(ActionDefinition action)
+        /// <summary>
+        /// The ids of the open scene's Targetables this action can take and does not list yet, each marked
+        /// inactive when no active object has it: no agent is offered it until one wakes up.
+        /// </summary>
+        internal static List<(string Id, bool Inactive)> SuggestedTargets(ActionDefinition action)
         {
             string[] listed = action.PreferredExampleTargets ?? new string[0];
             return UnityEngine.Object.FindObjectsByType<Targetable>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None)
                 .Where(targetable => Targetable.ValidateId(targetable.Id, out _) && action.AcceptsCategory(targetable.Category))
-                .Select(targetable => targetable.Id)
-                .Where(id => !listed.Contains(id))
-                .Distinct()
-                .OrderBy(id => id)
+                .Where(targetable => !listed.Contains(targetable.Id))
+                .GroupBy(targetable => targetable.Id)
+                .Select(same => (Id: same.Key, Inactive: !same.Any(targetable => targetable.gameObject.activeInHierarchy)))
+                .OrderBy(suggestion => suggestion.Id)
                 .ToList();
+        }
+
+        /// <summary>Why a typed target cannot be added to this action, or null when it can.</summary>
+        internal static string TypedTargetProblem(ActionDefinition action, string target)
+        {
+            if (!Targetable.ValidateId(target, out string why))
+            {
+                return why + ", so no Targetable can have it.";
+            }
+
+            if ((action.PreferredExampleTargets ?? new string[0]).Contains(target))
+            {
+                return $"'{target}' is already listed.";
+            }
+
+            return null;
         }
 
         /// <summary>Why this action's target settings stop an agent being built, or null when they are fine.</summary>
@@ -106,6 +131,7 @@ namespace Agenerela.Editor
             view.Q<DropdownField>(TargetKindName).SetValueWithoutNotify(TargetKinds[kind]);
             ShowProblem(view, TargetProblemName, TargetProblem(action));
             Show(view.Q(TargetHintName), action.RequiresTarget);
+            ShowProblem(view, PlaceholderNoteName, PlaceholderProblem(action));
             ShowChips(view, asset, action);
             ShowExample(view, action);
         }
@@ -125,7 +151,22 @@ namespace Agenerela.Editor
             }
         }
 
-        // The line the model sees, using the stand-in target when the action needs one and lists none.
+        /// <summary>
+        /// Why a {0} in the example stimulus reaches the model as written, or null when it does not:
+        /// FewShotBuilder fills {0} only for an action that needs a target.
+        /// </summary>
+        internal static string PlaceholderProblem(ActionDefinition action)
+        {
+            if (action.RequiresTarget || action.ExampleStimulus == null || !action.ExampleStimulus.Contains("{0}"))
+            {
+                return null;
+            }
+
+            return "This action does not need a target, so the model sees {0} as written. Set Target to Needs one, or take {0} out.";
+        }
+
+        // The line the model sees. An action that needs a target and lists none gets no example at all
+        // (FewShotBuilder leaves it out), so the line is shown with a stand-in under a warning saying so.
         private static void ShowExample(VisualElement view, ActionDefinition action)
         {
             string preferred = action.PreferredExampleTargets?.FirstOrDefault(target => !string.IsNullOrWhiteSpace(target));
@@ -133,9 +174,9 @@ namespace Agenerela.Editor
             string line = FewShotBuilder.ExampleFor(action, usesStandIn ? StandInTarget : preferred);
 
             view.Q<Label>(ExampleName).text = line.Length > 0 ? line : "No example yet: write an Example Stimulus.";
-            Label standIn = view.Q<Label>(StandInName);
-            standIn.text = $"No preferred target yet, so '{StandInTarget}' stands in.";
-            Show(standIn, usesStandIn && line.Length > 0);
+            ShowProblem(view, StandInName, usesStandIn && line.Length > 0
+                ? $"No preferred target, so the model sees no example of this action. Add one the agent will be offered. Shown here with '{StandInTarget}'."
+                : null);
         }
 
         // Shows a problem box with this message, or hides it when there is none.
@@ -150,9 +191,9 @@ namespace Agenerela.Editor
         private static void ShowTargetMenu(VisualElement view, SerializedObject asset)
         {
             GenericMenu menu = new GenericMenu();
-            foreach (string id in SuggestedTargets(((ActionDefinitionAsset)asset.targetObject).Action))
+            foreach ((string id, bool inactive) in SuggestedTargets(((ActionDefinitionAsset)asset.targetObject).Action))
             {
-                menu.AddItem(new UnityEngine.GUIContent(id), false, () => AddTarget(view, asset, id));
+                menu.AddItem(new UnityEngine.GUIContent(inactive ? id + " (inactive)" : id), false, () => AddTarget(view, asset, id));
             }
 
             if (menu.GetItemCount() == 0)
@@ -173,11 +214,25 @@ namespace Agenerela.Editor
             Refresh(view, asset);
         }
 
-        // Adds the id typed beside Add, then clears the box.
+        // Adds the id typed beside Add and clears the box; an id no Targetable can have, or one already
+        // listed, stays in the box with the problem under it, since the example could never use it.
         private static void AddTypedTarget(VisualElement view, SerializedObject asset)
         {
-            TextField newTarget = view.Q<TextField>("newTarget");
-            AddTarget(view, asset, newTarget.value.Trim());
+            TextField newTarget = view.Q<TextField>(NewTargetName);
+            string target = newTarget.value.Trim();
+            if (target.Length == 0)
+            {
+                return;
+            }
+
+            string problem = TypedTargetProblem(((ActionDefinitionAsset)asset.targetObject).Action, target);
+            if (problem != null)
+            {
+                ShowProblem(view, NewTargetProblemName, problem);
+                return;
+            }
+
+            AddTarget(view, asset, target);
             newTarget.value = "";
         }
 

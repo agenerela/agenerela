@@ -70,6 +70,18 @@ namespace Agenerela.Editor
                 .ToList();
         }
 
+        /// <summary>The code note for these methods: up to three named, the rest counted.</summary>
+        internal static string CodeNote(string id, IReadOnlyList<string> methods)
+        {
+            const int named = 3;
+            string who = methods.Count <= named
+                ? string.Join(", ", methods)
+                : $"{string.Join(", ", methods.Take(named))} and {methods.Count - named} more";
+            string verb = methods.Count == 1 ? "has" : "have";
+            string runs = methods.Count == 1 ? "the method still runs the action" : "the methods still run the action";
+            return $"{who} also {verb} [AgentAction(\"{id}\")]. The words come from this asset, so edit them here; {runs}.";
+        }
+
         // Shows the note only while a method shares the action's id.
         private void RefreshCodeNote()
         {
@@ -81,8 +93,7 @@ namespace Agenerela.Editor
                 return;
             }
 
-            string names = string.Join(", ", methods.Select(method => $"{method.DeclaringType.Name}.{method.Name}"));
-            codeNote.text = $"{names} also has [AgentAction(\"{id}\")]. The words come from this asset, so edit them here; the method still runs the action.";
+            codeNote.text = CodeNote(id, methods.Select(method => $"{method.DeclaringType.Name}.{method.Name}").ToList());
             if (codeNote.parent == null)
             {
                 root.Insert(1, codeNote);
