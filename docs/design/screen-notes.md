@@ -118,6 +118,13 @@ list and rewrote the answer to `none` (build plan DR-016). Nothing was attacked,
 ④ asked vs. answered · ⑤ the guard pipeline · ⑥ telemetry. *(The data shown is made up for the
 mockup.)*
 
+**Redrawn as built (#172).** The figure now shows the window as it was built. A fifth outcome,
+*not executed yet* (⏱), marks a decision the game has not run. The guard list shows every guard
+the decision's pipeline held, built-in and the developer's own, as passed, stopped or not run. Its
+execution updates the same row rather than adding one. The telemetry says which of DR-013's places
+the provider config came from: here the Development profile's default. **Add to evaluation
+prompts** is left for a follow-up.
+
 ---
 
 ## Screen 4 — Evaluation Report

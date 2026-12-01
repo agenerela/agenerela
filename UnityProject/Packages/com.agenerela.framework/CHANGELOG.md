@@ -10,6 +10,17 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Added
 
+- **The Decision Log window** (#172, screen 3): **Window → Agenerela → Decision Log**. Every
+  decision any agent makes in Play mode is a row, newest first, with its outcome (executed, no
+  action, contained by a guard, error, or not executed yet), what it was asked and what came of it,
+  both values when a guard changed the move (`attack_target · training_dummy ⇒ none`). Filters by
+  outcome, agent and stimulus; the detail shows what was asked and offered, the raw reply, every
+  guard in order as passed, stopped or not run, the result, and the telemetry, the provider config
+  and where it came from included. Copy as JSON, Export .jsonl (the decision log format), Select
+  agent in scene, Clear, Clear on Play and Recording. It keeps 1,000 decisions across leaving Play
+  mode, and subscribes to the feed only while open and recording. `DecisionTelemetry.GuardOrder`
+  records every guard the pipeline held, in order, and decision log version 4 writes it as `guards`.
+  See `Documentation~/decision-log.md`.
 - **`GbnfSerializer`** (#126). Writes a `DecisionSchema` as a GBNF grammar for llama.cpp, with the same constraints `JsonSchemaSerializer` writes: fields in order and all required, enums as alternations, a paired schema (DR-020) as one complete object per pair, a pair's parameters before the statement or last (DR-023), a free text capped at its `MaxLength` (DR-030), and the same refusals. A field with `Required = false` may be left out of an answer. Whitespace and the string rule are llama.cpp's `json.gbnf`. Nothing calls it yet: the in-process provider (#127) will.
 - **The Action Inspector** (#168). Selecting an Action asset shows its id and description with problems beside them, a **Target** dropdown (Needs one, Optional, Never) in place of the two target boxes, preferred example targets as chips (a typed one is checked as a Targetable id, once) with a ▾ of the open scene's Targetables, the exact example line the model sees (with a warning when an action that needs a target lists none, since the model then sees no example of it), the profiles that use it, and a note when an `[AgentAction]` method shares its id. `FewShotBuilder.ExampleFor` (internal) writes the example line. See `Documentation~/actions.md`. Editor only; no API change.
 - **A scene's live agents, and where each one is** (#190, Living Vale #15 and G8a). `LiveAgent`, an opt-in component in `Runtime/Unity/`, puts an agent's GameObject on `LiveAgent.All` while it is enabled, with `Joined` and `Left` events and `Find` by agent or by id (the component's `Id`, else `Agent.Id`), so a compass, map or name tags read every agent's Transform without a scene search. Its `Agent` is one code assigns or a sibling `AgentBehaviour`'s, and reading it never builds one. `ZoneObservationSource` is a sample "where am I" source to copy: the line of the innermost zone its `Origin` stands in. Neither is added by default, so no prompt changes. See `Documentation~/agents-in-a-scene.md`.
