@@ -27,6 +27,13 @@
     width: 15%;
 }
 
+/* Takes the rest of the row and wraps, so "beyond its cap of 8" is never cut off. */
+.tg-seen #range {
+    flex-basis: 0;
+    flex-grow: 1;
+    white-space: normal;
+}
+
 .tg-hidden {
     display: none;
 }
