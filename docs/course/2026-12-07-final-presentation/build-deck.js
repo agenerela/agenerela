@@ -41,7 +41,7 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
 // Who presents each part (README "Who presents what"); TBD until the team decides.
-const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: TBD };
+const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -751,7 +751,7 @@ async function build() {
       "- A soft reset onto a moved test would have quietly undone two merged pull requests. Two diff checks before every push caught it.",
       "- And a test that couldn't fail: now every new test has to be seen failing once.",
       "",
-      "HAND-OFF: \"<next presenter> will cover how we managed the group.\"",
+      "HAND-OFF: \"Hero will cover how we managed the group.\"",
       "",
       "If asked 'What's in the 17 checks?': Missing or changed .meta files, broken JSON, generated files committed, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repo, attribution trailers and the changelog.",
     ]);
@@ -776,7 +776,7 @@ async function build() {
     });
     source(s, "Source: GitHub project \"Agenerela\" and milestones, 24 Nov 2026; course submission of 20 Oct (docs/course/2026-10-20-github-roadmap); AGENTS.md [4].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 40 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 40 seconds",
       "",
       "- We ran everything on GitHub, not Jira, so the plan sits next to the code.",
       "- One project board with dates and priorities; you saw its roadmap in our October submission.",
@@ -817,7 +817,7 @@ async function build() {
     });
     source(s, "Source: git log origin/test and the GitHub API through gh, 24 Nov 2026 (numbers.md). One commit by \"Claude\" is not in the table; 3 done issues had no assignee.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 45 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 45 seconds",
       "",
       "- Here is the work as GitHub records it, per member: commits, merged pull requests, issues done, and formal reviews.",
       "- The numbers are lopsided, and here's why: we used agentic AI a lot, for code, tests and reviews, and an agent's commits go under the name of whoever ran it. The lead ran the most agents, so his column is his work plus theirs.",
@@ -842,7 +842,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 3.85, 2.4], rowH: [0.4, 0.8, 0.8, 0.8, 0.8], size: S.table });
     source(s, "Source: risk management plan of 29 Oct 2026, risks R01, R05, R08, R12 (docs/course/2026-10-29-risk-management); build plan §6.6 [1]; GitHub review data (numbers.md); Demos/README.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 55 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 55 seconds",
       "",
       "- Four problems from our risk register, and what came of them.",
       "- The biggest: most of the core was built by one person, which you saw in the numbers. From 27 October each of us owns a research area with its own extension point: memory, targets, evaluation, observations, guards.",
@@ -867,7 +867,7 @@ async function build() {
     ], { x: 0.4, y: 1.2, w: 9.25, h: 3.5, size: S.body, gap: 14 });
     source(s, "Tool and model licences are listed in Demos/README.md and tools/comfyui/README.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part F) · about 15 seconds",
+      "Speaking notes · Presenter Hero Jaiyen (part F) · about 15 seconds",
       "",
       "- Thank you to our instructor and the department, to the people we interviewed, and to the open-source projects and AI tools this is built on. (Don't read the list.)",
       "",
