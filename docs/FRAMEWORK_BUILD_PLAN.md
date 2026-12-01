@@ -3353,6 +3353,12 @@ under a person's name. The first answer on the other side is the writer's, the s
   never as human agreement.
 - No expected answer changes because of this record until its splits are settled.
 
+**Rule 5, aligned with #148 (the tech lead, 1 December).** Phase 4 gate rule 5 (`Phase4GateTests`) used to ask
+one pair of annotators to share 60 prompts. The cohort's writers split it 58/18 by design, so no second pass
+of it could meet that. The rule now reads as #148 does: 60+ prompts with two answers, and every pair that
+shares prompts has a raw agreement and a Cohen's kappa, computed again from the answers. No single pair has to
+share 60. On our set, 73 prompts have two answers, and the pairs share 58 and 15, both with a kappa.
+
 **What would replace it.** A blind pass by someone who has seen neither the stored answers nor the AI
 suggestions, in the window's Label mode under their own name. Its agreement with the writers then becomes
 #148's figure, this record stays as a third annotator, and the `AI-Codex-reviewed` labels stay as they are,

@@ -5755,6 +5755,8 @@ reads only committed files, and its `--write-labels` writes the record as
 - **Phase 4 gate rule 5 still fails on our set** with these labels: 73 prompts have two answers, but its pair
   check wants one pair to share 60, and the largest, Maxim and the record, shares 58 (headless EditMode run,
   1 December). Its `[Ignore]` stays until #150 decides that check ([gate report draft](runs/2026-12-01-phase4-gate-report.md)).
+  *Later the same day:* the tech lead aligned rule 5 with #148's wording (DR-032, "Rule 5"). It now asks
+  for 60+ prompts with two answers and a kappa for every pair, and it passes on our set.
 
 **What it means.** The writers' answers and a reviewed AI reading of the same prompts agree on 70 of 73.
 The disagreements are all one question: does a reported situation call for the guard to move when nobody
