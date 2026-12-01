@@ -5632,3 +5632,42 @@ is wrong. It is one run a model.
 
 **What it suggests, for the tech lead to decide.** If the gate should compare every target guard against none,
 it needs an off arm that also turns the category guard off. No default was changed.
+
+### The Phase 4 gate with every target guard off: no score changes on either model, and every answer the guards stop is wrong (1 December 2026)
+
+**What changed.** The guards on (the defaults) against `guards-none`, #150's A/B as the gate means it. Request
+008 (30 November, above) found that `CheckTarget = false` leaves the target-category guard running. This run,
+request 008b, also turns the category guard off. There is no switch for it, so the change is in the evaluation
+harness only: the off arm gives every action empty `TargetCategories` through `EvalArm.Legality`. Its
+[results](../run-requests/008b-phase4-gate-no-guards/results.md) list every answer the guards changed.
+
+**Conditions.**
+- **Code and set:** test `4b5d6654`, the 209 set (`f699ed74`), `VillageGuard`, interleaved, temperature 0.
+- **Server and models:** the home server (RTX 4070 SUPER, Docker Ollama 0.40.14, gate `dfb6c79b3dfe`), with
+  `qwen3.5:4b` and `qwen3.5:2b`.
+- **Leases:** #13618 for the 4B and #14046 for the 2B, on 1 December. Each lease checked as ours at the start
+  and the end, on LAN and mains.
+- **Clean arms:** every prompt's token count was the same in both arms, so the prompts did not differ. No guard
+  fired in the `guards-none` arm.
+
+| | 4B on | 4B none | 2B on | 2B none |
+|---|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 184 | 184 | 149 | 149 |
+| Wrong but legal | 23 | 25 | 51 | 60 |
+| Contained by a guard | 2 | 0 | 3 | 0 |
+| Rejected when an action was expected | 0 | 0 | 6 | 0 |
+
+- **Within noise:** +0.0 points on both models, overall and in every category.
+- **The same answer to all 209 prompts in both arms**, on both models.
+- **The guards stopped 2 answers on the 4B and 9 on the 2B, and every one was wrong.**
+  - Impossible requests: 2 on the 4B and 3 on the 2B. With the guards on the agent does nothing; with them off
+    it attacks something it was never asked to attack ("attack the dragon!" becomes an attack on the wolf).
+  - The 2B's other 6 are attacks on a place where the label wanted the agent to go there.
+- **No correct answer was lost.** The score cannot move: a stopped wrong answer is still not a correct one.
+
+**What it means.** On today's defaults the gate's claim holds with every target guard off. The guards change
+no score, and what they stop never reaches a handler: 9 of the 2B's 60 wrong answers, and 2 of the 4B's 25. It
+is one run a model.
+
+**What it suggests, for the tech lead to decide.** Report the guards as safety, what never reaches a handler,
+rather than accuracy. No default and no framework code changed.
