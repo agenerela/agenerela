@@ -31,13 +31,14 @@ namespace Agenerela
 
             if (schema.Pairs != null)
             {
-                return SerializePairs(fields, schema.Pairs);
+                return SerializePairs(fields, schema.Pairs, schema.StatementName);
             }
 
             var grammar = new StringBuilder();
             AppendRule(grammar, "root", "ws flat-object ws");
-            AppendRule(grammar, "flat-object",
-                GbnfTerminal("{") + " ws fields-0 ws " + GbnfTerminal("}"));
+            AppendRule(grammar, "flat-object", fields.Count == 0
+                ? GbnfTerminal("{") + " ws " + GbnfTerminal("}")
+                : GbnfTerminal("{") + " ws " + FieldSequence(fields, string.Empty) + " ws " + GbnfTerminal("}"));
 
             for (int i = 0; i < fields.Count; i++)
             {
@@ -63,7 +64,7 @@ namespace Agenerela
 
             AppendFieldSequenceRules(grammar, fields, string.Empty);
             AppendJsonStringRules(grammar);
-            AppendRule(grammar, "ws", "[ \\t\\n]{0,20}");
+            AppendRule(grammar, "ws", "| \" \" | \"\\n\" [ \\t]{0,20}");
 
             return grammar.ToString();
         }
@@ -71,9 +72,9 @@ namespace Agenerela
         // A paired schema is a choice of complete objects. Each object's action and target
         // enums are narrowed to that pair, matching JsonSchemaSerializer's root anyOf branches.
         private static string SerializePairs(IReadOnlyList<SchemaField> fields,
-            IReadOnlyList<ActionTargets> pairs)
+            IReadOnlyList<ActionTargets> pairs, string statementName)
         {
-            ValidatePairs(fields, pairs);
+            ValidatePairs(fields, pairs, statementName);
 
             var grammar = new StringBuilder();
             var branches = new List<string>(pairs.Count);
@@ -85,34 +86,26 @@ namespace Agenerela
             AppendRule(grammar, "root", "ws (" + string.Join(" | ", branches) + ") ws");
             for (var i = 0; i < pairs.Count; i++)
             {
-                AppendPairObjectRules(grammar, fields, pairs[i], i);
+                AppendPairObjectRules(grammar, fields, pairs[i], i, statementName);
             }
 
             AppendJsonStringRules(grammar);
-            AppendRule(grammar, "ws", "[ \\t\\n]{0,20}");
+            AppendRule(grammar, "ws", "| \" \" | \"\\n\" [ \\t]{0,20}");
             return grammar.ToString();
         }
 
         private static void AppendPairObjectRules(StringBuilder grammar,
-            IReadOnlyList<SchemaField> fields, ActionTargets pair, int pairIndex)
+            IReadOnlyList<SchemaField> fields, ActionTargets pair, int pairIndex, string statementName)
         {
             var prefix = "pair-" + pairIndex + "-";
+            var branch = Branch(fields, pair, statementName);
             AppendRule(grammar, prefix + "object",
-                GbnfTerminal("{") + " ws " + prefix + "fields-0 ws " + GbnfTerminal("}"));
+                GbnfTerminal("{") + " ws " + FieldSequence(branch, prefix) + " ws " + GbnfTerminal("}"));
 
-            for (var i = 0; i < fields.Count; i++)
+            for (var i = 0; i < branch.Count; i++)
             {
-                var field = fields[i];
+                var field = branch[i];
                 var values = field.AllowedValues;
-                if (field.Name == DecisionSchema.ActionFieldName)
-                {
-                    values = pair.Actions;
-                }
-                else if (field.Name == DecisionSchema.TargetFieldName)
-                {
-                    values = pair.Targets;
-                }
-
                 AppendRule(grammar, prefix + "field-" + i,
                     GbnfTerminal(JsonQuote(field.Name)) + " ws " + GbnfTerminal(":") + " ws " + prefix + "value-" + i);
 
@@ -133,7 +126,36 @@ namespace Agenerela
                 }
             }
 
-            AppendFieldSequenceRules(grammar, fields, prefix);
+            AppendFieldSequenceRules(grammar, branch, prefix);
+        }
+
+        private static List<SchemaField> Branch(IReadOnlyList<SchemaField> fields,
+            ActionTargets pair, string statementName)
+        {
+            var branch = new List<SchemaField>(fields.Count + pair.Parameters.Count);
+            var parametersAdded = false;
+            foreach (var field in fields)
+            {
+                if (!parametersAdded && field.Name == statementName)
+                {
+                    branch.AddRange(pair.Parameters);
+                    parametersAdded = true;
+                }
+
+                var values = field.Name == DecisionSchema.ActionFieldName ? pair.Actions
+                    : field.Name == DecisionSchema.TargetFieldName ? pair.Targets
+                    : field.AllowedValues;
+                branch.Add(new SchemaField
+                {
+                    Name = field.Name,
+                    Description = field.Description,
+                    AllowedValues = values,
+                    Required = field.Required,
+                });
+            }
+
+            if (!parametersAdded) branch.AddRange(pair.Parameters);
+            return branch;
         }
 
         private static void AppendJsonStringRules(StringBuilder grammar)
@@ -141,11 +163,11 @@ namespace Agenerela
             AppendRule(grammar, "json-string",
                 GbnfTerminal("\"") + " json-char* " + GbnfTerminal("\""));
             AppendRule(grammar, "json-char",
-                @"[^""\\\x7F\x00-\x1F] | ""\\"" ([""\\/bfnrt] | ""u"" [0-9a-fA-F]{4})");
+                @"[^""\\\x7F\x00-\x1F] | ""\\"" ([""\\bfnrt] | ""u"" [0-9a-fA-F]{4})");
         }
 
         private static void ValidatePairs(IReadOnlyList<SchemaField> fields,
-            IReadOnlyList<ActionTargets> pairs)
+            IReadOnlyList<ActionTargets> pairs, string statementName)
         {
             SchemaField action = null;
             SchemaField target = null;
@@ -155,10 +177,10 @@ namespace Agenerela
                 if (field.Name == DecisionSchema.TargetFieldName) target = field;
             }
 
-            if (action?.AllowedValues == null || target?.AllowedValues == null)
+            if (action?.AllowedValues == null || (target != null && target.AllowedValues == null))
             {
                 throw new ArgumentException(
-                    "A schema with pairs needs an action field and a target field, each with allowed values.",
+                    "A schema with pairs needs an action field with allowed values, and its target field, if any, needs them too.",
                     "schema");
             }
 
@@ -172,7 +194,21 @@ namespace Agenerela
             for (var i = 0; i < pairs.Count; i++)
             {
                 ValidatePairValues(pairs[i].Actions, action.AllowedValues, $"Pair {i}'s actions");
-                ValidatePairValues(pairs[i].Targets, target.AllowedValues, $"Pair {i}'s targets");
+                if (target != null)
+                {
+                    ValidatePairValues(pairs[i].Targets, target.AllowedValues, $"Pair {i}'s targets");
+                }
+                else if (pairs[i].Targets.Count != 1 || pairs[i].Targets[0] != TargetRegistry.NoTarget)
+                {
+                    throw new ArgumentException($"Pair {i} names targets, but the schema has no target field.", "schema");
+                }
+
+                foreach (var parameter in pairs[i].Parameters)
+                {
+                    if (parameter.AllowedValues == null)
+                        throw new ArgumentException($"Pair {i}'s parameter '{parameter.Name}' has no allowed values. A parameter is a closed choice.", "schema");
+                }
+                Validate(Branch(fields, pairs[i], statementName));
 
                 foreach (var id in pairs[i].Actions)
                 {
@@ -236,6 +272,10 @@ namespace Agenerela
         private static void AppendFieldSequenceRules(StringBuilder grammar, IReadOnlyList<SchemaField> fields,
             string prefix)
         {
+            bool allRequired = true;
+            foreach (var field in fields) allRequired &= field.Required;
+            if (allRequired) return;
+
             var hasRequiredFieldAtOrAfter = new bool[fields.Count + 1];
             var requiredSeen = false;
 
@@ -245,10 +285,8 @@ namespace Agenerela
                 hasRequiredFieldAtOrAfter[i] = requiredSeen;
             }
 
-            AppendRule(grammar, prefix + "fields-" + fields.Count, GbnfTerminal(string.Empty));
-
-            // "nonempty-i" requires at least one field from i onward. "fields-i" also permits
-            // the empty sequence when every remaining field is optional.
+            // Build suffixes first. A comma can only precede a nonempty suffix, so it can
+            // never trail the last emitted property. Required fields cannot be skipped.
             for (var i = fields.Count - 1; i >= 0; i--)
             {
                 var field = prefix + "field-" + i;
@@ -262,10 +300,16 @@ namespace Agenerela
                 else
                 {
                     var suffix = prefix + "nonempty-" + (i + 1);
-                    expression = field + " (ws " + GbnfTerminal(",") + " ws " + suffix + ")?";
-                    if (!fields[i].Required)
+                    var separatorAndSuffix = " ws " + GbnfTerminal(",") + " ws " + suffix;
+                    if (hasRequiredFieldAtOrAfter[i + 1])
                     {
-                        expression += " | " + suffix;
+                        expression = field + separatorAndSuffix;
+                        if (!fields[i].Required) expression += " | " + suffix;
+                    }
+                    else
+                    {
+                        expression = field + " (" + separatorAndSuffix + ")?";
+                        if (!fields[i].Required) expression += " | " + suffix;
                     }
                 }
                 AppendRule(grammar, nonempty, "(" + expression + ")");
@@ -276,6 +320,20 @@ namespace Agenerela
 
                 AppendRule(grammar, prefix + "fields-" + i, fieldsExpression);
             }
+        }
+
+        private static string FieldSequence(IReadOnlyList<SchemaField> fields, string prefix)
+        {
+            bool allRequired = true;
+            foreach (var field in fields) allRequired &= field.Required;
+            if (allRequired)
+            {
+                var names = new List<string>(fields.Count);
+                for (var i = 0; i < fields.Count; i++) names.Add(prefix + "field-" + i);
+                return string.Join(" ws \",\" ws ", names.ToArray());
+            }
+
+            return prefix + "fields-0";
         }
         
         // Validate checks that the field and their allowed values are usable
