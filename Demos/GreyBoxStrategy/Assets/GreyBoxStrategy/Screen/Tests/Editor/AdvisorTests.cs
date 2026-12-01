@@ -219,6 +219,7 @@ namespace GreyBoxStrategy.Screen.Tests
         {
             var answers = new List<(string, string, string)>();
             var s = Session(true, answers, out _);
+            s.YourRuler = "An old sea-queen with a silver eye-patch";
             var run = s.RunAsync();
             var given = new List<(int turn, Advice advice, bool taken)>();
             for (int t = 1; t <= 3; t++)
@@ -236,12 +237,16 @@ namespace GreyBoxStrategy.Screen.Tests
             s.Stop();
 
             var rec = s.BuildRecording();
+            Assert.That(rec.You, Is.EqualTo(You));
+            Assert.That(rec.YourRuler, Is.EqualTo("An old sea-queen with a silver eye-patch"), "your ruler as described, kept for the replay's court");
+            Assert.That(rec.YourBanner, Is.Null);
             Assert.That(rec.Advice.Count, Is.EqualTo(given.Sum(g => g.advice.Items.Count)), "every turn's advice is kept, taken or not");
             Assert.That(rec.Advice.All(d => IsAdvisor(d.AgentId)), Is.True, "kept under the advisor's own agents");
             Assert.That(rec.Decisions.Any(d => d.AgentId != null && IsAdvisor(d.AgentId)), Is.False, "never among the moves");
 
             // Saved and loaded again, as the replay reads it.
             var loaded = Recording.Parse(rec.ToJson());
+            Assert.That((loaded.YourRuler, loaded.YourBanner), Is.EqualTo((rec.YourRuler, rec.YourBanner)));
             Assert.That(loaded.Advice.Select(d => (d.Turn, d.Moment, d.ArmyId, d.Action, d.Target)),
                 Is.EqualTo(rec.Advice.Select(d => (d.Turn, d.Moment, d.ArmyId, d.Action, d.Target))), "the advice survives a save");
 
@@ -279,7 +284,10 @@ namespace GreyBoxStrategy.Screen.Tests
             string json = File.ReadAllText(Path.Combine(Application.dataPath, "GreyBoxStrategy/Screen/Replays/seed-0123-live-4b.json"));
             var rec = Recording.Parse(json);
             Assert.That(rec.Advice, Is.Empty);
-            Assert.That(Newtonsoft.Json.Linq.JObject.Parse(rec.ToJson()).ContainsKey("advice"), Is.False, "no advice key is written when there is none");
+            var saved = Newtonsoft.Json.Linq.JObject.Parse(rec.ToJson());
+            Assert.That(saved.ContainsKey("advice"), Is.False, "no advice key is written when there is none");
+            Assert.That(saved.ContainsKey("yourRuler") || saved.ContainsKey("yourBanner"), Is.False, "nor a described ruler");
+            Assert.That(rec.You, Is.Null, "a watched game: nobody ruled");
             var replay = ReplayBuilder.Build(rec);
             Assert.That(replay.AllEvents.Count(), Is.GreaterThan(0));
             Assert.That(replay.AllEvents.All(e => e.Advice == null), Is.True);

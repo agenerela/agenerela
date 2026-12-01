@@ -153,6 +153,9 @@ namespace GreyBoxStrategy.Realm
         /// words are in your ruler's character; null keeps your country's own one-line personality. Set before the game.
         /// </summary>
         public Persona YourPersona { get; set; }
+        /// <summary>Your ruler and banner as you described them (cleaned), kept in the recording so its replay paints them; null when not described.</summary>
+        public string YourRuler { get; set; }
+        public string YourBanner { get; set; }
         /// <summary>This turn's advice, once it is in; null while the advisor thinks, when it is off, or when it failed.</summary>
         public Advice Advice { get; private set; }
         /// <summary>True while the advisor is deciding this turn's advice.</summary>
@@ -981,6 +984,7 @@ namespace GreyBoxStrategy.Realm
                 w.FreeOrders = Game.Rules.FreeOrders;
                 w.ArmyOrders.AddRange(armyOrders);
                 w.Advice.AddRange(adviceKept);
+                w.YourRuler = YourRuler; w.YourBanner = YourBanner;
                 w.Dev = Dev;
                 if (story != null) w.StoryArm = arm;
                 return w;

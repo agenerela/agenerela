@@ -34,6 +34,10 @@ namespace GreyBoxStrategy.Realm
 
         private ReplayDirector screen;
         private DemoScript script;
+        // The first step to run: past a load that reloaded the scene for a generated world.
+        private int startAt;
+        // A timeline waiting out a scene reload: its script and the step after its load.
+        private static (DemoScript script, int next)? resume;
         private DemoOverlay overlay;
         private DemoStep step;
         private float clock;
@@ -59,11 +63,39 @@ namespace GreyBoxStrategy.Realm
             DemoScript s;
             try { s = DemoScript.Parse(File.ReadAllText(path)); }
             catch (DemoScriptException e) { return Path.GetFileName(path) + ", " + e.Message; }
+            Play(on, s, 0);
+            return $"playing {Path.GetFileName(path)}: {s.Steps.Count} steps, {s.KnownSeconds:0.#} s of waits and titles";
+        }
+
+        private static void Play(ReplayDirector on, DemoScript s, int from)
+        {
             if (Active != null) Destroy(Active);
             var d = on.gameObject.AddComponent<DemoDirector>();
-            d.screen = on; d.script = s;
+            d.screen = on; d.script = s; d.startAt = from;
             Active = d;
-            return $"playing {Path.GetFileName(path)}: {s.Steps.Count} steps, {s.KnownSeconds:0.#} s of waits and titles";
+        }
+
+        /// <summary>After a scene reload a generated world's <c>load</c> asked for: the timeline goes on once its replay is up.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AfterReload()
+        {
+            if (resume == null) return;
+            new GameObject("demo-resume").AddComponent<DemoResumer>();
+        }
+
+        private sealed class DemoResumer : MonoBehaviour
+        {
+            private IEnumerator Start()
+            {
+                while (DevTools.Director == null || !DevTools.Director.Started || DevTools.Director.Ui == null || DevTools.Director.Game == null) yield return null;
+                yield return null;
+                var (s, next) = resume.Value;
+                resume = null;
+                DevTools.Director.PrepareForDemo();
+                Play(DevTools.Director, s, next);
+                Debug.Log($"[demo] the world is made: going on at step {next + 1} of {s.Steps.Count}");
+                Destroy(gameObject);
+            }
         }
 
         /// <summary>The <c>-demo &lt;timeline&gt;</c> flag: starts it once the screen is up.</summary>
@@ -99,7 +131,7 @@ namespace GreyBoxStrategy.Realm
             if (firstFade != null && firstFade.Arg(0) == "in") overlay.Black();
             bool hasRoll = script.Steps.Any(x => x.Verb == "roll");
             if (!hasRoll) Roll();
-            foreach (var s in script.Steps)
+            foreach (var s in script.Steps.Skip(startAt))
             {
                 step = s;
                 IEnumerator run;
@@ -211,7 +243,17 @@ namespace GreyBoxStrategy.Realm
             // The start menu builds its screen first.
             while (screen.Ui == null) yield return null;
             // A bare recording, or a game the library kept (its setup beside it): a writs game plays under its own rules.
-            string r = screen.LoadForDemo(DemoSource.Read(File.ReadAllText(full)));
+            var source = DemoSource.Read(File.ReadAllText(full));
+            if (source.NeedsReload)
+            {
+                // A generated world is made again in a fresh scene, as Load a replay makes it; this timeline goes on there.
+                resume = (script, script.Steps.IndexOf(step) + 1);
+                string why = screen.LoadWorldForDemo(source);
+                if (why != null) { resume = null; throw new InvalidOperationException(why); }
+                Debug.Log("[demo] making the world again: the timeline goes on once its replay is up");
+                while (true) yield return null; // this scene is about to go
+            }
+            string r = screen.LoadForDemo(source);
             if (r.StartsWith("A game", StringComparison.Ordinal)) throw new InvalidOperationException(r + " Start the demo from the start menu.");
             Debug.Log("[demo] " + r);
             yield return null;

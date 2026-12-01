@@ -156,6 +156,14 @@ namespace GreyBoxStrategy.Replay
         /// (<see cref="AdviceForYourMoves"/>). A recording from before has none, and replays as it always did.
         /// </summary>
         public List<RecordedDecision> Advice = new List<RecordedDecision>();
+        /// <summary>
+        /// Rule mode: the ruler and the banner you described in New game (cleaned and capped as the game used them), or
+        /// null. The replay paints your court from them as the game did, so a kept game shows your own ruler.
+        /// </summary>
+        public string YourRuler, YourBanner;
+
+        /// <summary>The country a person ruled in this game, or null for a watched one.</summary>
+        public string You => Players.FirstOrDefault(p => p.Value?.Model == YourModel).Key;
 
         /// <summary>
         /// The advice behind each move of yours: your k-th decision on a turn, moment and army takes the advisor's k-th
@@ -199,6 +207,8 @@ namespace GreyBoxStrategy.Replay
             rec.Dev = (bool?)root["dev"] ?? false;
             rec.FreeOrders = (bool?)root["freeOrders"] ?? false;
             rec.StoryArm = (string)root["storyArm"];
+            rec.YourRuler = (string)root["yourRuler"];
+            rec.YourBanner = (string)root["yourBanner"];
             if (root["advice"] is JArray advice)
                 foreach (var a in advice) rec.Advice.Add(ParseDecision((JObject)a));
             if (root["devEdits"] is JArray edits)
@@ -237,6 +247,8 @@ namespace GreyBoxStrategy.Replay
             root["devEdits"] = new JArray(DevEdits.Select(e => new JObject { ["turn"] = e.Turn, ["command"] = e.Command }));
             // Written only when there is some, so a game without an advisor saves exactly as before.
             if (Advice.Count > 0) root["advice"] = new JArray(Advice.Select(DecisionJson));
+            if (!string.IsNullOrEmpty(YourRuler)) root["yourRuler"] = YourRuler;
+            if (!string.IsNullOrEmpty(YourBanner)) root["yourBanner"] = YourBanner;
             // Written only when there are some, so a game without them saves exactly as before.
             if (ArmyOrders.Count > 0)
                 root["armyOrders"] = new JArray(ArmyOrders.Select(o => new JObject

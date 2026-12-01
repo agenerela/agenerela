@@ -12,8 +12,8 @@ namespace GreyBoxStrategy.Replay
     /// </summary>
     /// <remarks>
     /// A bare recording of a writs game carries no setup, so it plays on the Classic board under the writs turn's own
-    /// rules with the army switches on, as the game's defaults have them; only the Classic board loads without a scene
-    /// reload, so a generated world's game is refused with the reason.
+    /// rules with the army switches on, as the game's defaults have them. A generated world's game needs its kept setup
+    /// (with the world's lore), and is made again after a scene reload.
     /// </remarks>
     public sealed class DemoSource
     {
@@ -23,6 +23,8 @@ namespace GreyBoxStrategy.Replay
         public bool UnitTypes = true, Generals = true, Sieges = true, Supply = true;
 
         public bool Writs => Setup != null;
+        /// <summary>A generated world's game: its world is made again in a fresh scene, as Load a replay does.</summary>
+        public bool NeedsReload => Setup != null && Setup.Map == GameSetup.GeneratedMapId;
 
         public static DemoSource Read(string json)
         {
@@ -37,8 +39,6 @@ namespace GreyBoxStrategy.Replay
                     Setup = string.IsNullOrEmpty(saved.Setup) ? null : GameSetup.FromJson(saved.Setup),
                     UnitTypes = saved.UnitTypes, Generals = saved.Generals, Sieges = saved.Sieges, Supply = saved.Supply,
                 };
-                if (source.Setup != null && source.Setup.Map != GameSetup.ClassicMapId)
-                    throw new FormatException($"This game was played on a generated world ({saved.World}); a demo plays the Classic board only. Load it from the start menu's Load a replay instead.");
                 return source;
             }
             var rec = Recording.Parse(json);

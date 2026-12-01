@@ -50,7 +50,7 @@ namespace GreyBoxStrategy.Screen.Tests
         }
 
         [Test]
-        public void Load_reads_a_kept_game_with_its_setup_and_army_switches_and_refuses_a_generated_world()
+        public void Load_reads_a_kept_game_with_its_setup_and_army_switches_and_makes_a_generated_world_again()
         {
             var (setup, _, _, rec) = WritsGame(9);
             var saved = new SavedReplay { Title = "t", Turns = 3, Recording = rec.ToJson(), Setup = setup.ToJson(false), World = "Classic board, seed 9", UnitTypes = false, Generals = true, Sieges = false, Supply = true };
@@ -59,14 +59,16 @@ namespace GreyBoxStrategy.Screen.Tests
             Assert.That(src.Setup.Seed, Is.EqualTo(9));
             Assert.That((src.UnitTypes, src.Generals, src.Sieges, src.Supply), Is.EqualTo((false, true, false, true)));
             Assert.That(src.Recording.Decisions.Count, Is.EqualTo(rec.Decisions.Count));
+            Assert.That(src.NeedsReload, Is.False, "the Classic board plays where it is");
 
             var world = GameSetup.Writs(9, GameSetup.GeneratedMapId);
             world.Generator = new MapSettings();
             Assert.That(world.WhyInvalid(), Is.Null, "a world the game could start");
             saved.Setup = world.ToJson(false);
             saved.World = "Medium world";
-            var e = Assert.Throws<FormatException>(() => DemoSource.Read(Newtonsoft.Json.JsonConvert.SerializeObject(saved)));
-            Assert.That(e.Message, Does.Contain("Classic board only"));
+            var gen = DemoSource.Read(Newtonsoft.Json.JsonConvert.SerializeObject(saved));
+            Assert.That(gen.NeedsReload, Is.True, "a generated world is made again, after a reload");
+            Assert.That(gen.Setup.Generator, Is.Not.Null);
         }
 
         // ---- the timeline ----

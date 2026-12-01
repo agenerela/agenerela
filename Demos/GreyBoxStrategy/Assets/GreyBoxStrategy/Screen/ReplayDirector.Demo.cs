@@ -46,12 +46,34 @@ namespace GreyBoxStrategy.Realm
             }
             else game = ReplayBuilder.Build(rec);
             ui.Players = game.Players;
-            // A take shows the game, not its first-turn hints.
-            ui.HintSeen = _ => true;
-            ui.DismissHint = _ => { };
+            PrepareForDemo();
             Show(game.Initial, null);
             StartReplay();
             return $"replaying {rec.Title}, {game.Turns.Count} turns";
+        }
+
+        /// <summary>
+        /// A generated world's game for a demo, as Load a replay plays it: the scene reloads, the world is made again from
+        /// its setup (lore included) and the replay starts there. Null, or why not.
+        /// </summary>
+        public string LoadWorldForDemo(DemoSource source)
+        {
+            if (started) return "A game is running.";
+            if (!source.NeedsReload) return "Not a generated world's game.";
+            NextUnitTypes = source.UnitTypes; NextGenerals = source.Generals; NextSieges = source.Sieges; NextSupply = source.Supply;
+            pendingReplay = source.Recording;
+            pendingLiveModel = null; pendingRule = null;
+            pendingWorld = source.Setup;
+            playingSaved = true;
+            LeaveToMenu();
+            return null;
+        }
+
+        /// <summary>A take shows the game, not its first-turn hints.</summary>
+        public void PrepareForDemo()
+        {
+            ui.HintSeen = _ => true;
+            ui.DismissHint = _ => { };
         }
 
         private float demoUiScale = 1;
