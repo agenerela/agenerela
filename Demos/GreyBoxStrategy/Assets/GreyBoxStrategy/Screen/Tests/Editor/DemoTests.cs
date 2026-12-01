@@ -18,6 +18,57 @@ namespace GreyBoxStrategy.Screen.Tests
         private static string ProjectFolder => Path.GetDirectoryName(Application.dataPath);
         private static string Sample => File.ReadAllText(Path.Combine(ProjectFolder, DemoDirector.TimelineFolder, "sample.demo.txt"));
 
+        // ---- what load plays ----
+
+        [Test]
+        public void Load_reads_a_one_move_recording_as_before()
+        {
+            var src = DemoSource.Read(File.ReadAllText(Path.Combine(Application.dataPath, "GreyBoxStrategy/Screen/Replays/seed-0123-live-4b.json")));
+            Assert.That(src.Writs, Is.False, "the one-move game has no setup");
+            Assert.That(src.Recording.Seed, Is.EqualTo(123));
+        }
+
+        private static (GameSetup setup, MapDefinition map, GameRules rules, Recording rec) WritsGame(int seed)
+        {
+            var setup = GameSetup.Writs(seed, GameSetup.ClassicMapId);
+            var map = setup.BuildMap();
+            var rules = setup.BuildRules(map);
+            return (setup, map, rules, ScriptedWorldGame.Play(setup, map, rules));
+        }
+
+        [Test]
+        public void Load_plays_a_bare_writs_recording_on_the_Classic_board_under_the_writs_rules()
+        {
+            var (_, map, rules, rec) = WritsGame(7);
+            var src = DemoSource.Read(rec.ToJson());
+            Assert.That(src.Writs, Is.True, "a writs recording is known by its armies' orders");
+            Assert.That(src.Setup.Map, Is.EqualTo(GameSetup.ClassicMapId));
+            Assert.That(src.Setup.Seed, Is.EqualTo(7));
+            var built = ReplayBuilder.Build(src.Recording, src.Setup.BuildMap(), src.Setup.BuildRules(map), partial: true);
+            Assert.That(built.Writs, Is.True);
+            Assert.That(built.Turns.Count, Is.EqualTo(ReplayBuilder.Build(rec, map, rules, partial: true).Turns.Count), "the same game as built from its own setup");
+        }
+
+        [Test]
+        public void Load_reads_a_kept_game_with_its_setup_and_army_switches_and_refuses_a_generated_world()
+        {
+            var (setup, _, _, rec) = WritsGame(9);
+            var saved = new SavedReplay { Title = "t", Turns = 3, Recording = rec.ToJson(), Setup = setup.ToJson(false), World = "Classic board, seed 9", UnitTypes = false, Generals = true, Sieges = false, Supply = true };
+            var src = DemoSource.Read(Newtonsoft.Json.JsonConvert.SerializeObject(saved));
+            Assert.That(src.Writs, Is.True);
+            Assert.That(src.Setup.Seed, Is.EqualTo(9));
+            Assert.That((src.UnitTypes, src.Generals, src.Sieges, src.Supply), Is.EqualTo((false, true, false, true)));
+            Assert.That(src.Recording.Decisions.Count, Is.EqualTo(rec.Decisions.Count));
+
+            var world = GameSetup.Writs(9, GameSetup.GeneratedMapId);
+            world.Generator = new MapSettings();
+            Assert.That(world.WhyInvalid(), Is.Null, "a world the game could start");
+            saved.Setup = world.ToJson(false);
+            saved.World = "Medium world";
+            var e = Assert.Throws<FormatException>(() => DemoSource.Read(Newtonsoft.Json.JsonConvert.SerializeObject(saved)));
+            Assert.That(e.Message, Does.Contain("Classic board only"));
+        }
+
         // ---- the timeline ----
 
         [Test]

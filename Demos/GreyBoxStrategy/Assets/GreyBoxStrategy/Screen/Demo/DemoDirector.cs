@@ -210,7 +210,8 @@ namespace GreyBoxStrategy.Realm
             if (!File.Exists(full)) throw new FileNotFoundException("no recording at " + full);
             // The start menu builds its screen first.
             while (screen.Ui == null) yield return null;
-            string r = screen.LoadForDemo(Recording.Parse(File.ReadAllText(full)));
+            // A bare recording, or a game the library kept (its setup beside it): a writs game plays under its own rules.
+            string r = screen.LoadForDemo(DemoSource.Read(File.ReadAllText(full)));
             if (r.StartsWith("A game", StringComparison.Ordinal)) throw new InvalidOperationException(r + " Start the demo from the start menu.");
             Debug.Log("[demo] " + r);
             yield return null;

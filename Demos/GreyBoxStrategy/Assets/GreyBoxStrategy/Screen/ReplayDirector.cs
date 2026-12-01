@@ -146,7 +146,8 @@ namespace GreyBoxStrategy.Realm
             ui.ModePressed = SetMode;
             ui.FollowPressed = Follow;
             ui.DiplomacyPressed = ToggleDiplomacy;
-            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(DecisionCard.From(e)); };
+            // A move of yours opens the advice behind it, in a replay of a rule game that kept it.
+            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(IsYours(e) ? DecisionCard.FromAdvice(e.Advice, e.Country, e) : DecisionCard.From(e)); };
             // The showcase one click (or I) away: the newest decision you may read, in the inspector.
             ui.InspectPressed = () =>
             {
@@ -903,7 +904,9 @@ namespace GreyBoxStrategy.Realm
 
         /// <summary>Whether a decision opens in the inspector: always in watch mode; in rule mode, a model ruler's once the game is over (fog of war).</summary>
         private bool CanInspect(ReplayEvent e) =>
-            e?.Decision != null && e.Decision.ModelName != RuleSession.YourModel && ui.Fog.KnowsDecision(e.Decision.AgentId, ui.GameOver);
+            e?.Decision != null && (!IsYours(e) || e.Advice != null) && ui.Fog.KnowsDecision(e.Decision.AgentId, ui.GameOver);
+
+        private static bool IsYours(ReplayEvent e) => e?.Decision != null && e.Decision.ModelName == RuleSession.YourModel;
 
         /// <summary>A chronicle line, unless fog of war hides it. False when hidden.</summary>
         private bool AddLine(ReplayEvent e, ChronicleLine line)

@@ -75,6 +75,28 @@ namespace GreyBoxStrategy.Replay
         public float LatencySeconds, QueueWaitSeconds;
         public int QueuedAhead, PromptTokens, CompletionTokens;
 
+        /// <summary>
+        /// The advisor's decision behind a move of yours, as any ruler's card, marked as advice: <paramref name="you"/>'s
+        /// realm, its agent the advisor's. The live council's "Why?" and the replay's move of yours show the same card.
+        /// </summary>
+        public static DecisionCard FromAdvice(RecordedDecision advice, string you, ReplayEvent e = null)
+        {
+            if (advice == null) throw new ArgumentException("There is no advice behind this move.");
+            var card = From(new ReplayEvent
+            {
+                Turn = advice.Turn, Country = you, Decision = advice, Kind = advice.ArmyId != null ? ReplayEventKind.ArmyOrder : ReplayEventKind.Hold,
+                Text = "Your advisor's suggestion", After = e?.After,
+            });
+            // Your realm's card: the inspector looks the country up by its id.
+            card.Country = you;
+            card.Moment = "your advisor, as " + card.Moment + ": advice, not a move";
+            if (card.Model != null && !card.Model.EndsWith(AdviceModelMark, StringComparison.Ordinal)) card.Model += AdviceModelMark;
+            return card;
+        }
+
+        /// <summary>Added to the model's name on an advice card.</summary>
+        public const string AdviceModelMark = " · advice";
+
         public static DecisionCard From(ReplayEvent e)
         {
             var d = e.Decision ?? throw new ArgumentException("This event has no decision behind it.");

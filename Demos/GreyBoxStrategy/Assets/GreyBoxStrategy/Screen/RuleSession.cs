@@ -140,6 +140,8 @@ namespace GreyBoxStrategy.Realm
 
         private Advisor advisor;
         private CancellationTokenSource adviceCancel;
+        private readonly List<RecordedDecision> adviceKept = new List<RecordedDecision>();
+        private readonly HashSet<int> adviceKeptTurns = new HashSet<int>();
 
         /// <summary>
         /// Whether your advisor proposes each turn's plan, on the writs turn. Set before the game or during it; the
@@ -358,8 +360,22 @@ namespace GreyBoxStrategy.Realm
                 if (!WritLegality.ArmyMoves(w, You, kv.Key).Contains(kv.Value))
                     throw new ArgumentException($"{kv.Key} cannot {kv.Value}: {WritLegality.WhyNotArmy(w, You, kv.Key, kv.Value) ?? "not on the list"}.");
             }
+            KeepAdvice();
             var p = pendingPlan; pendingPlan = null;
             p.SetResult(plan);
+        }
+
+        // The advice as it stood when your orders were given, kept once a turn for the recording (taken or not).
+        private void KeepAdvice()
+        {
+            var advice = Advice;
+            if (advice == null || advice.Items.Count == 0 || adviceKeptTurns.Contains(advice.Turn)) return;
+            adviceKeptTurns.Add(advice.Turn);
+            foreach (var item in advice.Items)
+            {
+                var d = AdviceDecision(item);
+                if (d != null) adviceKept.Add(d);
+            }
         }
 
         // Merge and split (#20): while the writs turn waits for your orders, before they are given.
@@ -964,6 +980,7 @@ namespace GreyBoxStrategy.Realm
                 w.DevEdits.AddRange(devApplied);
                 w.FreeOrders = Game.Rules.FreeOrders;
                 w.ArmyOrders.AddRange(armyOrders);
+                w.Advice.AddRange(adviceKept);
                 w.Dev = Dev;
                 if (story != null) w.StoryArm = arm;
                 return w;

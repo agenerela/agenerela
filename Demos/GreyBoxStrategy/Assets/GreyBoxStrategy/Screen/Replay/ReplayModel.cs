@@ -237,6 +237,8 @@ namespace GreyBoxStrategy.Replay
         public string Statement = "";
         /// <summary>The decision behind it, or null for an upkeep event.</summary>
         public RecordedDecision Decision;
+        /// <summary>Rule mode: the advisor's decision behind a move of yours (<see cref="Recording.AdviceForYourMoves"/>), or null.</summary>
+        public RecordedDecision Advice;
         /// <summary>The state once this event has happened.</summary>
         public ReplayState After;
         /// <summary>An upkeep line that is a random table event (a harvest, bandits, unrest): its record, for its card and picture; else null.</summary>

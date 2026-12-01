@@ -213,5 +213,76 @@ namespace GreyBoxStrategy.Screen.Tests
             Assert.That(s.AdvisorCalls, Is.GreaterThan(0));
             s.Stop();
         }
+
+        [Test]
+        public async Task The_recording_keeps_the_advice_and_the_replay_opens_it_beside_your_moves()
+        {
+            var answers = new List<(string, string, string)>();
+            var s = Session(true, answers, out _);
+            var run = s.RunAsync();
+            var given = new List<(int turn, Advice advice, bool taken)>();
+            for (int t = 1; t <= 3; t++)
+            {
+                await NextOrders(s, t);
+                await Until(() => s.Advice != null || s.AdvisorError != null, $"turn {t}'s advice");
+                var advice = s.Advice;
+                // Taken on odd turns, ignored on even ones: kept either way, as it stood when the orders were given.
+                bool take = t % 2 == 1;
+                s.Plan(take ? RuleSession.WritsPlan.From(advice) : new RuleSession.WritsPlan());
+                given.Add((t, advice, take));
+                int turn = t;
+                await Until(() => s.Resolved == turn || s.Finished, $"turn {turn} to resolve");
+            }
+            s.Stop();
+
+            var rec = s.BuildRecording();
+            Assert.That(rec.Advice.Count, Is.EqualTo(given.Sum(g => g.advice.Items.Count)), "every turn's advice is kept, taken or not");
+            Assert.That(rec.Advice.All(d => IsAdvisor(d.AgentId)), Is.True, "kept under the advisor's own agents");
+            Assert.That(rec.Decisions.Any(d => d.AgentId != null && IsAdvisor(d.AgentId)), Is.False, "never among the moves");
+
+            // Saved and loaded again, as the replay reads it.
+            var loaded = Recording.Parse(rec.ToJson());
+            Assert.That(loaded.Advice.Select(d => (d.Turn, d.Moment, d.ArmyId, d.Action, d.Target)),
+                Is.EqualTo(rec.Advice.Select(d => (d.Turn, d.Moment, d.ArmyId, d.Action, d.Target))), "the advice survives a save");
+
+            var setup = GameSetup.Writs(5);
+            var map = setup.BuildMap();
+            var replay = ReplayBuilder.Build(loaded, map, setup.BuildRules(map), partial: true);
+            var yours = replay.AllEvents.Where(e => e.Decision != null && e.Decision.ModelName == RuleSession.YourModel).ToList();
+            Assert.That(yours, Is.Not.Empty);
+            // Every turn's first court order, and every army order, had advice; a second court order had none.
+            foreach (var g in given)
+            {
+                var court = yours.FirstOrDefault(e => e.Turn == g.turn && e.Decision.ArmyId == null && e.Decision.Moment == "council");
+                if (court != null) Assert.That(court.Advice, Is.Not.Null, $"turn {g.turn}: your court's order has the advice behind it");
+                foreach (var army in g.advice.Armies.Keys)
+                    foreach (var e in yours.Where(e => e.Turn == g.turn && e.Decision.ArmyId == army))
+                        Assert.That(e.Advice, Is.Not.Null, $"turn {g.turn}: {army}'s order has the advice behind it");
+            }
+            Assert.That(yours.Count(e => e.Advice != null), Is.EqualTo(rec.Advice.Count(a => yours.Any(e => (e.Turn, e.Decision.Moment, e.Decision.ArmyId) == (a.Turn, a.Moment, a.ArmyId)))),
+                "advice is shown only beside a move it advised");
+            foreach (var e in yours.Where(e => e.Advice != null))
+            {
+                Assert.That((e.Advice.Turn, e.Advice.Moment, e.Advice.ArmyId), Is.EqualTo((e.Decision.Turn, e.Decision.Moment, e.Decision.ArmyId)));
+                if (given.First(g => g.turn == e.Turn).taken)
+                    Assert.That((e.Advice.Action, e.Advice.Target), Is.EqualTo((e.Decision.Action, e.Decision.Target)), $"turn {e.Turn}: the advice taken is the move");
+                var card = DecisionCard.FromAdvice(e.Advice, You, e);
+                Assert.That(card.Country, Is.EqualTo(You));
+                Assert.That(card.Moment, Does.EndWith("advice, not a move"));
+                Assert.That(card.Model, Does.EndWith(DecisionCard.AdviceModelMark));
+            }
+        }
+
+        [Test]
+        public void A_recording_from_before_the_advice_loads_and_saves_as_it_was()
+        {
+            string json = File.ReadAllText(Path.Combine(Application.dataPath, "GreyBoxStrategy/Screen/Replays/seed-0123-live-4b.json"));
+            var rec = Recording.Parse(json);
+            Assert.That(rec.Advice, Is.Empty);
+            Assert.That(Newtonsoft.Json.Linq.JObject.Parse(rec.ToJson()).ContainsKey("advice"), Is.False, "no advice key is written when there is none");
+            var replay = ReplayBuilder.Build(rec);
+            Assert.That(replay.AllEvents.Count(), Is.GreaterThan(0));
+            Assert.That(replay.AllEvents.All(e => e.Advice == null), Is.True);
+        }
     }
 }
