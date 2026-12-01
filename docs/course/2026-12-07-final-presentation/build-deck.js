@@ -41,7 +41,7 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
 // Who presents each part (README "Who presents what"); TBD until the team decides.
-const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: "Hero Jaiyen" };
+const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -211,7 +211,7 @@ async function build() {
       { x: 0.4, y: 4.6, w: 9.2, h: 0.24, size: S.small, color: C.onDark, align: "center" });
     text(s, "Final presentation, December 2026", { x: 0.6, y: 4.88, w: 8.8, h: 0.24, size: S.small, color: C.onDark2, align: "center" });
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 15 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
       "",
       "- Hello, we're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim.",
       "- Today: what we built since our design presentation in October, a demo, and how we worked as a team.",
@@ -241,7 +241,7 @@ async function build() {
     });
     source(s, "About 16½ minutes in all, then 3 minutes of questions. Times are the speaker notes' estimates at about 140 words a minute.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 15 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
       "",
       "- Six parts, one each: what Agenerela is, how our requirements and design changed, a five-minute demo of our strategy game, how we used GitHub, and how we managed the group.",
       "- (Point at the cards; don't read them.)",
@@ -274,7 +274,7 @@ async function build() {
     }
     source(s, "A recap of our design presentation of 15 Oct 2026; build plan §0 [1].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 30 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 30 seconds",
       "",
       "- A quick reminder from our October presentation. (Read the blue box once.)",
       "- For a Unity developer that means three things: they register actions instead of writing prompts, only legal answers ever reach their code, and it runs on a local model beside the game.",
@@ -332,7 +332,7 @@ async function build() {
     });
     source(s, "Figure 1. One decision through Agenerela; our drawing of the build plan's architecture [1, §2]. The example is Painted Realm's court orders, shown in the demo.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 60 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 60 seconds",
       "",
       "- Here's one decision, in five steps. (Follow the numbers.)",
       "- One: the game asks an agent, whenever its own systems decide to. We never decide when or why an agent is asked; that stays the developer's.",
@@ -369,7 +369,7 @@ async function build() {
       { x: 0.6, y: 3.83, w: 8.9, h: 0.9, size: S.body, valign: "middle" });
     source(s, "Goals from our system design (24 Sep 2026) and October deck; status on test, 24 Nov 2026: 5 partly = Ollama only, 7 = Phase 4, 8 = Phase 5 [1, §3].");
     notes(s, [
-      "Speaking notes · Presenter TBD (part A) · about 45 seconds",
+      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 45 seconds",
       "",
       "- These are the eight goals we set in September. Six are built.",
       "- 'Any model' is partly there: Ollama works today; the in-process model a player could ship, and cloud providers, are 2027 phases.",
