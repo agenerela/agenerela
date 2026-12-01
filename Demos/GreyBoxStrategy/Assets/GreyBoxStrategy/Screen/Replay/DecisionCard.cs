@@ -89,7 +89,7 @@ namespace GreyBoxStrategy.Replay
             });
             // Your realm's card: the inspector looks the country up by its id.
             card.Country = you;
-            card.Moment = "your advisor, as " + card.Moment + ": advice, not a move";
+            card.Moment = card.Moment + ", as your advisor gave it: advice, not a move"; // "The ruler · the council, as your advisor gave it: …"
             if (card.Model != null && !card.Model.EndsWith(AdviceModelMark, StringComparison.Ordinal)) card.Model += AdviceModelMark;
             return card;
         }

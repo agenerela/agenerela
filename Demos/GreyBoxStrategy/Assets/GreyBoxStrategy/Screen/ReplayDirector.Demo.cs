@@ -72,9 +72,14 @@ namespace GreyBoxStrategy.Realm
         /// <summary>A take shows the game, not its first-turn hints.</summary>
         public void PrepareForDemo()
         {
+            // An event window closes by itself after its reading time, as it does when autoplay plays your seat: a take
+            // has nobody to dismiss it. The timeline opens one to dwell on from its chronicle line, and closes it.
+            demoTake = true;
             ui.HintSeen = _ => true;
             ui.DismissHint = _ => { };
         }
+
+        private bool demoTake;
 
         private float demoUiScale = 1;
 

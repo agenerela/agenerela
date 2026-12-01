@@ -1,0 +1,163 @@
+# Painted Realm, the demo video for the final presentation (slide 12): about five minutes.
+# The game is a rule game played live on 1 December 2026: a generated medium world (seed 7, "The Shattered
+# Coast"), five qwen3.5:4b rulers with personas, the storyteller on its Saga preset, and Vaelthorin ruled by its
+# advisor, whose plan was taken every turn (the dev menu's autoplay advice). Your ruler was described in New game:
+# an old sea-queen with a silver eye-patch. The game ran 150 turns; the replay keeps its first 24.
+# Replayed here, so no model is called and every take is the same. Steps: DemoScript.cs.
+
+load Assets/GreyBoxStrategy/Screen/Replays/seed-0007-vaelthorin-rule-4b.json
+ui-scale 1.2
+turn 1
+pause
+wait 1.5
+roll
+fade in time=0.8
+title "Painted Realm" "Six realms on a generated world. Five are ruled by qwen3.5:4b through Agenerela; the sixth is yours, and your advisor speaks for it. A recorded game, replayed." time=6
+
+# ---- 1: rulers with no body ----
+chapter "1 · RULERS" "Agents with no body"
+click ".tbtn'Realms'"
+wait 0.4
+click ".realm .row'Kharaz'"
+wait 0.6
+callout ".side .khead" "Each realm is an Agenerela agent" "A country has no GameObject and no Transform. The game registers the moves; the model picks one of them." side=right
+wait 5.5
+clear
+click ".side .ktab:has('Ruler')"
+wait 0.5
+callout ".side .kpage" "Each has a persona" "One line of character the prompt carries. Kharaz is the opportunist; the world's lore, written by the model at the start, named the realms and their rulers." side=right
+wait 6.5
+clear
+click ".side .tbtn'×'"
+wait 0.4
+click ".tbtn'Realms'"
+wait 0.4
+click ".realm .row'Vaelthorin'"
+wait 0.6
+callout ".side .khead-portrait" "Describe your ruler" "\"An old sea-queen with a silver eye-patch, patient and cunning, who trusts merchants more than generals.\" Her portrait is painted from those words, on this laptop's own card." side=right
+wait 7
+clear
+click ".side .tbtn'×'"
+wait 0.4
+map fit time=0.9
+
+# ---- 2: the advisor ----
+chapter "2 · YOUR ADVISOR" "A model on your own seat"
+speed 4
+after TakeNeutral vaelthorin
+wait 1.5
+pause
+click ".chronicle .lg'Vaelthorin: raises 20 pikes'"
+wait 0.4
+click ".chronicle .lg-item'Raises 20 pikes'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "Your advisor's plan, in her voice" "The advisor is asked with your realm's facts and your ruler's persona. Its answer is advice, not a move: nothing is sent until you press End turn." side=left
+wait 7
+clear
+click ".inspector .ktab:has('Told')"
+wait 0.4
+callout ".inspector .sec:nth(1)" "What it sees" "Observations: the realm's standing, its neighbours, this turn's news. The game writes them; the framework fits them to the prompt's budget." side=left
+wait 6.5
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.4
+
+# ---- 3: the storyteller ----
+chapter "3 · THE STORYTELLER" "Events, invented and checked"
+turn 3
+pause
+wait 0.6
+speed 1
+play
+wait 3
+callout ".event-card .story-picture" "The storyteller invents an event" "A model on the Saga preset picks one of the events the game registered and tells it; its picture is painted from its own words as the game runs." side=right
+wait 7.5
+clear
+callout ".event-card .story-struck" "A dilemma" "Ostariel's ruler chose between the options the event offered: defy the pretender. Its answer passed the same guards as any move." side=right
+wait 7
+clear
+click ".event-card .unity-button'So '"
+wait 0.6
+
+# ---- 4: a ruler's turn ----
+chapter "4 · A RULER'S TURN" "Mornath goes to war"
+speed 2
+turn 4
+pause
+wait 1
+click ".chronicle .lg'Mornath: declares war'"
+wait 0.4
+click ".chronicle .lg-item'Declares war on Ostariel'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "The model's reply, field by field" "Action first, then target, then the statement: the order measured to work best." side=left
+wait 6
+clear
+click ".inspector .ktab:has('Offered')"
+wait 0.4
+callout ".inspector .chips" "Only legal moves are offered" "The rules decide what Mornath may do this turn. Illegal moves are absent from the schema, not forbidden in prose." side=left
+wait 6.5
+clear
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+callout ".inspector .sec:nth(2)" "What it remembers" "Memory: the exchanges sent with this call, trimmed to the budget. Only moves that landed are remembered." side=left
+wait 6
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.4
+
+# ---- 5: war ----
+chapter "5 · WAR" "Kharaz turns on you"
+turn 14
+pause
+wait 0.6
+speed 2
+after WarDeclared kharaz
+pause
+wait 0.4
+callout ".outliner" "Kharaz declares war on you" "\"Peace is a pause; I strike Vaelthorin while Sylvaris holds our ashstead.\" Each marshal then orders one army; the battles are the game's own rules." side=right
+wait 6.5
+clear
+speed 4
+play
+until Battle vaelthorin
+speed 2
+wait 8
+speed 4
+turn 19
+pause
+wait 0.5
+speed 2
+after Battle vaelthorin
+wait 6
+pause
+
+# ---- 6: a guard ----
+chapter "6 · GUARDS" "A bad answer is stopped"
+click ".chronicle .lg'Kharaz: holds: a guard stopped'"
+wait 0.4
+click ".chronicle .lg-item'a guard stopped its move'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "Kharaz offered you peace" "Losing its armies, its court named white peace with Vaelthorin. Almost none of the model's own probability was on that target." side=left
+wait 6.5
+clear
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+dim ".inspector .sec:nth(1)" pad=8
+callout ".inspector .gline:has('TargetGroundingGuard')" "A guard stopped it" "The target grounding guard: under 1% of the probability stayed on the target list. The agent ran no action, and the game was never asked." side=left
+wait 7.5
+clear
+click ".inspector .panel-head .tbtn"
+map fit time=0.9
+
+# ---- close ----
+hide-cursor
+clear-chapter
+wait 0.6
+title "The model chooses. The framework checks." "Rulers, personas, your advisor, the storyteller, memory, observations and guards: all of it is Agenerela." time=6
+fade out time=1
