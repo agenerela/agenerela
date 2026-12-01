@@ -9,14 +9,14 @@ A draft for the tech lead to check and post on #150. It closes nothing by itself
 |---|---|---|
 | 200+ labelled prompts, each declaring its precondition state, covering game-triggered cases | **Done** | 209 prompts (#147), 118 of them game-triggered (56%); gate rules 1 and 2 pass on our set |
 | The runner executes an A/B and writes a classified report | **Done** | Gate rules 3 and 4 pass; requests 008 and 008b below are the live runs |
-| A second annotator labels a subset blind, and the agreement is reported | **Done in part, by DR-032** | The second pass is the AI-assisted review record, not blind. Figures below. Three splits are not settled yet, and gate rule 5 is still ignored |
+| A second annotator labels a subset blind, and the agreement is reported | **Done in part, by DR-032** | The second pass is the AI-assisted review record, not blind. Figures below. Three splits are not settled yet |
 | The methodology checklist is in the wiki | **Done** | `docs/llm-wiki/measuring.md`; gate rule 6 passes |
 
 ## #150's definition of done
 
 | Item | State | Evidence |
 |---|---|---|
-| `Phase4GateTests` passes with no model | **Not yet: rule 5** | Headless EditMode suite, 1 December, on this branch with rule 5's `[Ignore]` removed: 2,118 passed, 1 failed, 30 skipped. The one failure is rule 5's pair check: "no pair of annotators answered 60 prompts in common with a Cohen's kappa". 73 prompts have two answers, so the rule's first check (60+) passes, but the largest pair, Maxim and the AI record, shares 58 and Yevhen and the record share 15. The `[Ignore]` stays, with that reason |
+| `Phase4GateTests` passes with no model | **Done** | All ten tests pass in the headless EditMode suite of 1 December (2,121 passed, 0 failed, 30 skipped), rule 5 on our set included. Rule 5 first failed on its pair check: the largest pair, Maxim and the AI record, shares 58. The tech lead then aligned it with #148's wording (DR-032, "Rule 5"): 60+ prompts with two answers (73 here) and a kappa for every pair. Its new kappa check was switched off once and the fixture that guards it failed |
 | Prove the gate can fail | **Done** | #416: each of the six rules was switched off in turn on a throwaway worktree and failed with its own message |
 | One live A/B over the whole set, guards on against guards off, `qwen3.5:2b`, recorded in `findings.md` with its report | **Done** | First on 23 November (`runs/2026-11-23-phase4/gate/`). Requests 008 and 008b repeated it on today's defaults, on both models (below) |
 | AGENTS.md "Current state", the build plan's Phase 4 row and the root CHANGELOG say what it proved | **Not yet** | This is written when the phase closes, in the pull request that closes it |
@@ -62,9 +62,5 @@ n = 209 is 4.9 points.
 
 ## What #150 still lacks
 
-1. **Rule 5's pair check.** It asks one pair of annotators to share 60 prompts, and the cohort's writers split
-   58 / 18. #148 asks for 60+ prompts with two answers, which 73 meet. The choice is the tech lead's. Either
-   rule 5 counts the 73 and requires a kappa for each pair (the rule changes, then the `[Ignore]` goes), or
-   it stays as written and waits for something no pass of this cohort can give.
-2. **The three splits**, settled with Maxim by the 8 October procedure (#148's second item).
-3. **The closing paperwork:** AGENTS.md "Current state", the build plan's Phase 4 row, and the root CHANGELOG.
+1. **The three splits**, settled with Maxim by the 8 October procedure (#148's second item).
+2. **The closing paperwork:** AGENTS.md "Current state", the build plan's Phase 4 row, and the root CHANGELOG.
