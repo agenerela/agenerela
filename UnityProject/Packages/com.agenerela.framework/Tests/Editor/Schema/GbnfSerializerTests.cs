@@ -160,9 +160,9 @@ namespace Agenerela.Tests
                 });
 
             var grammar = Serialize(schema);
-            Assert.That(grammar, Does.Contain("pair-0-field-1"));
-            Assert.That(grammar, Does.Contain("amount"));
-            Assert.That(grammar, Does.Contain("statement"));
+            Assert.That(Rule(grammar, "pair-0-object"), Is.EqualTo(
+                "\"{\" ws pair-0-field-0 ws \",\" ws pair-0-field-1 ws \",\" ws pair-0-field-2 ws \"}\""));
+            Assert.That(Rule(grammar, "pair-0-field-1"), Does.StartWith("\"\\\"amount\\\"\""));
         }
 
         [Test]
@@ -249,11 +249,17 @@ namespace Agenerela.Tests
         [Test]
         public void PairedSchemaRejectsMissingActionOrTargetFields()
         {
-            var schema = new DecisionSchema(
-                new[] { Action("none"), Statement() },
+            var missingAction = new DecisionSchema(
+                new[] { Target(TargetRegistry.NoTarget), Statement() },
                 new[] { new ActionTargets(new[] { "none" }, new[] { TargetRegistry.NoTarget }) });
+            var actionError = Assert.Throws<ArgumentException>(() => Serialize(missingAction));
+            Assert.That(actionError.Message, Does.Contain("action field"));
 
-            Assert.Throws<ArgumentException>(() => Serialize(schema));
+            var missingTargetWithRealTarget = new DecisionSchema(
+                new[] { Action("move_to"), Statement() },
+                new[] { new ActionTargets(new[] { "move_to" }, new[] { "north" }) });
+            var targetError = Assert.Throws<ArgumentException>(() => Serialize(missingTargetWithRealTarget));
+            Assert.That(targetError.Message, Does.Contain("no target field"));
         }
 
         [Test]
