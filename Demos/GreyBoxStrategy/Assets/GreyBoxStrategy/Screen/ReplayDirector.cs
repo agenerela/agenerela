@@ -126,7 +126,7 @@ namespace GreyBoxStrategy.Realm
                     if (l.Event.Table != null) { OpenEvent(TableCard(l.Event)); return; } // a harvest, bandits, unrest: its card
                     if (l.Event.Kind == ReplayEventKind.Battle) { if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); ui.ShowBattle(l.Event); return; }
                     if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); else if (l.Country != null) PanTo(ui.CapitalIndex(l.Country));
-                    if (CanInspect(l.Event)) ui.ShowCard(DecisionCard.From(l.Event));
+                    if (CanInspect(l.Event)) ui.ShowCard(CardFor(l.Event));
                 },
                 CountryPressed = id => { OpenCountry(id); FrameCountry(id); },
                 ProvincePressed = p => { PanTo(p); OpenProvince(p); },
@@ -147,12 +147,12 @@ namespace GreyBoxStrategy.Realm
             ui.FollowPressed = Follow;
             ui.DiplomacyPressed = ToggleDiplomacy;
             // A move of yours opens the advice behind it, in a replay of a rule game that kept it.
-            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(IsYours(e) ? DecisionCard.FromAdvice(e.Advice, e.Country, e) : DecisionCard.From(e)); };
+            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(CardFor(e)); };
             // The showcase one click (or I) away: the newest decision you may read, in the inspector.
             ui.InspectPressed = () =>
             {
                 var e = played.LastOrDefault(x => x.Decision != null && CanInspect(x));
-                if (e != null) ui.ShowCard(DecisionCard.From(e)); else ui.ShowNotice("No decision to show yet.");
+                if (e != null) ui.ShowCard(CardFor(e)); else ui.ShowNotice("No decision to show yet.");
             };
             ui.AddMenuButton(OpenPause);
             ui.NextArmyPressed = NextArmyJump;
@@ -900,13 +900,20 @@ namespace GreyBoxStrategy.Realm
         }
 
         /// <summary>A banner's click: open the decision behind it.</summary>
-        private Action Why(ReplayEvent e) => !CanInspect(e) ? null : (Action)(() => ui.ShowCard(DecisionCard.From(e)));
+        private Action Why(ReplayEvent e) => !CanInspect(e) ? null : (Action)(() => ui.ShowCard(CardFor(e)));
 
         /// <summary>Whether a decision opens in the inspector: always in watch mode; in rule mode, a model ruler's once the game is over (fog of war).</summary>
         private bool CanInspect(ReplayEvent e) =>
             e?.Decision != null && (!IsYours(e) || e.Advice != null) && ui.Fog.KnowsDecision(e.Decision.AgentId, ui.GameOver);
 
         private static bool IsYours(ReplayEvent e) => e?.Decision != null && e.Decision.ModelName == RuleSession.YourModel;
+
+        /// <summary>
+        /// The inspector's card for a decision, however it was opened (its chronicle line, the map, the why link, the
+        /// CLI): a move of yours shows the advice behind it, as the advisor gave it; any other shows the model's answer.
+        /// </summary>
+        public static DecisionCard CardFor(ReplayEvent e) =>
+            IsYours(e) && e.Advice != null ? DecisionCard.FromAdvice(e.Advice, e.Country, e) : DecisionCard.From(e);
 
         /// <summary>A chronicle line, unless fog of war hides it. False when hidden.</summary>
         private bool AddLine(ReplayEvent e, ChronicleLine line)
@@ -923,7 +930,7 @@ namespace GreyBoxStrategy.Realm
         {
             var e = game.AllEvents.FirstOrDefault(x => x.Turn == turn && x.Country == country && x.Decision != null);
             if (e == null) return "no decision for " + country + " on turn " + turn;
-            ui.ShowCard(DecisionCard.From(e));
+            ui.ShowCard(CardFor(e));
             return e.Kind + ": " + e.Text;
         }
 

@@ -292,11 +292,14 @@ namespace GreyBoxStrategy.Screen.Tests
                 Assert.That((e.Advice.Turn, e.Advice.Moment, e.Advice.ArmyId), Is.EqualTo((e.Decision.Turn, e.Decision.Moment, e.Decision.ArmyId)));
                 if (given.First(g => g.turn == e.Turn).taken)
                     Assert.That((e.Advice.Action, e.Advice.Target), Is.EqualTo((e.Decision.Action, e.Decision.Target)), $"turn {e.Turn}: the advice taken is the move");
-                var card = DecisionCard.FromAdvice(e.Advice, You, e);
+                // However the inspector is opened (a chronicle line, the map, the why link), your move shows its advice.
+                var card = ReplayDirector.CardFor(e);
                 Assert.That(card.Country, Is.EqualTo(You));
                 Assert.That(card.Moment, Does.EndWith("advice, not a move"));
                 Assert.That(card.Model, Does.EndWith(DecisionCard.AdviceModelMark));
             }
+            var rival = replay.AllEvents.First(e => e.Decision != null && e.Decision.ModelName != RuleSession.YourModel && !e.Decision.IsStory);
+            Assert.That(ReplayDirector.CardFor(rival).Model, Does.Not.EndWith(DecisionCard.AdviceModelMark), "a ruler's own answer stays its own");
         }
 
         [Test]

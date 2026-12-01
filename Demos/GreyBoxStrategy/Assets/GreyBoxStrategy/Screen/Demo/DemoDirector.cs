@@ -75,10 +75,13 @@ namespace GreyBoxStrategy.Realm
             Active = d;
         }
 
-        /// <summary>After a scene reload a generated world's <c>load</c> asked for: the timeline goes on once its replay is up.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void AfterReload()
+        /// <summary>
+        /// After the scene reload a generated world's <c>load</c> asked for: the timeline goes on once its replay is up.
+        /// Hooked once per reload, as a <c>RuntimeInitializeOnLoadMethod</c> runs only for the scene Play mode starts in.
+        /// </summary>
+        private static void AfterReload(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
         {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload;
             if (resume == null) return;
             new GameObject("demo-resume").AddComponent<DemoResumer>();
         }
@@ -248,8 +251,10 @@ namespace GreyBoxStrategy.Realm
             {
                 // A generated world is made again in a fresh scene, as Load a replay makes it; this timeline goes on there.
                 resume = (script, script.Steps.IndexOf(step) + 1);
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload;
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded += AfterReload;
                 string why = screen.LoadWorldForDemo(source);
-                if (why != null) { resume = null; throw new InvalidOperationException(why); }
+                if (why != null) { resume = null; UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload; throw new InvalidOperationException(why); }
                 Debug.Log("[demo] making the world again: the timeline goes on once its replay is up");
                 while (true) yield return null; // this scene is about to go
             }
