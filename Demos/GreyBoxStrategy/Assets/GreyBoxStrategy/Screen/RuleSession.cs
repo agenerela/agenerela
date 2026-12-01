@@ -271,6 +271,8 @@ namespace GreyBoxStrategy.Realm
         public string Model { get; }
         public int Seed { get; }
         public string LogPath { get; }
+        /// <summary>The size past which the decision log would roll over, once the game has started; it never does.</summary>
+        public long LogFileCap => log?.MaxFileBytes ?? 0;
         public Game Game { get; }
         public Dictionary<string, RecordedPlayer> Players { get; } = new Dictionary<string, RecordedPlayer>(StringComparer.Ordinal);
 
@@ -456,6 +458,10 @@ namespace GreyBoxStrategy.Realm
             Started = true;
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             log = DecisionLog.Start(LogPath, includePrompt: true);
+            // The recording is built from this file, so it never rolls over: past the framework's 16 MiB cap (about
+            // turn 40 of a writs game, prompts included) the early turns went to the rollover file, out of the
+            // recording, and the replay could not rebuild the game.
+            log.MaxFileBytes = long.MaxValue;
             try
             {
                 var providers = new Dictionary<string, ILLMProvider>(StringComparer.Ordinal);

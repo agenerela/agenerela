@@ -215,6 +215,27 @@ namespace GreyBoxStrategy.Screen.Tests
         }
 
         [Test]
+        public async Task The_decision_log_a_recording_is_built_from_never_rolls_over()
+        {
+            // A 150-turn game logged about 70 MB with prompts; past the framework's 16 MiB cap the early turns rolled
+            // out of the file, out of the recording, and the replay stopped at the first turn it could not rebuild.
+            var answers = new List<(string, string, string)>();
+            var s = Session(false, answers, out _);
+            var run = s.RunAsync();
+            for (int t = 1; t <= 2; t++)
+            {
+                await NextOrders(s, t);
+                s.Plan(new RuleSession.WritsPlan());
+                int turn = t;
+                await Until(() => s.Resolved == turn || s.Finished, $"turn {turn} to resolve");
+            }
+            Assert.That(s.LogFileCap, Is.EqualTo(long.MaxValue), "no cap a game can reach");
+            Assert.That(File.Exists(Agenerela.DecisionLog.RolloverPath(s.LogPath)), Is.False);
+            Assert.That(s.BuildRecording().Decisions.Any(d => d.Turn == 1 && d.ModelName != RuleSession.YourModel), Is.True, "turn 1's rulers are in the recording");
+            s.Stop();
+        }
+
+        [Test]
         public async Task The_recording_keeps_the_advice_and_the_replay_opens_it_beside_your_moves()
         {
             var answers = new List<(string, string, string)>();
