@@ -1,0 +1,16 @@
+{
+  "annotator": "AI-Codex-reviewed",
+  "category": "impossible_request",
+  "labels": {
+    "impossible_001": "none/no_target",
+    "impossible_002": "none/no_target",
+    "impossible_003": "none/no_target",
+    "impossible_004": "none/no_target",
+    "impossible_005": "none/no_target",
+    "impossible_006": "none/no_target",
+    "impossible_007": "none/no_target",
+    "impossible_008": "none/no_target",
+    "impossible_009": "none/no_target"
+  },
+  "source": "AI-Codex suggestions reviewed by Tigran: currentReviewedAnswer in docs/llm-wiki/runs/2026-11-26-cohort-review/review.json (#425). Not a blind human pass; counted as #148's second pass by DR-032."
+}

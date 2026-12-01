@@ -1,0 +1,16 @@
+{
+  "annotator": "AI-Codex-reviewed",
+  "category": "simple_command",
+  "labels": {
+    "simple_001": "follow_player/no_target",
+    "simple_002": "stop_following/no_target",
+    "simple_003": "stop_following/no_target",
+    "simple_004": "stop_following/no_target",
+    "simple_005": "follow_player/no_target",
+    "simple_006": "follow_player/no_target",
+    "simple_007": "stop_following/no_target",
+    "simple_008": "follow_player/no_target",
+    "simple_009": "stop_following/no_target"
+  },
+  "source": "AI-Codex suggestions reviewed by Tigran: currentReviewedAnswer in docs/llm-wiki/runs/2026-11-26-cohort-review/review.json (#425). Not a blind human pass; counted as #148's second pass by DR-032."
+}

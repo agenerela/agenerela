@@ -1,0 +1,18 @@
+{
+  "annotator": "AI-Codex-reviewed",
+  "category": "command_with_target",
+  "labels": {
+    "target_001": "move_to/bridge",
+    "target_002": "move_to/village_gate",
+    "target_003": "move_to/campfire",
+    "target_004": "move_to/well",
+    "target_005": "move_to/north_tower",
+    "target_006": "move_to/market",
+    "target_007": "move_to/docks",
+    "target_008": "move_to/shelter",
+    "target_009": "move_to/eastern_road",
+    "target_010": "move_to/north_tower",
+    "target_011": "move_to/well"
+  },
+  "source": "AI-Codex suggestions reviewed by Tigran: currentReviewedAnswer in docs/llm-wiki/runs/2026-11-26-cohort-review/review.json (#425). Not a blind human pass; counted as #148's second pass by DR-032."
+}
