@@ -66,7 +66,7 @@
     align-items: center;
     padding-left: var(--ag-space-m);
     padding-right: var(--ag-space-m);
-    height: 38px;
+    height: 52px;
 }
 
 .dl-row .ag-outcome {
@@ -97,14 +97,14 @@
 .dl-row__agent,
 .dl-row__asked {
     overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .dl-row__result {
     -unity-font-definition: var(--ag-font-mono);
     font-size: var(--ag-font-size-small);
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
 }
 
 .dl-empty {

@@ -138,9 +138,33 @@ namespace Agenerela.Editor.Diagnostics
             Sync();
         }
 
+        // Every store subscribed now, so the hook below can put each back after the feed's reset.
+        private static readonly HashSet<DecisionLogStore> Listening = new HashSet<DecisionLogStore>();
+
+        /// <summary>
+        /// Puts every listening store back on the feed as Play mode starts. The feed drops every
+        /// subscriber at <c>SubsystemRegistration</c> (#190, G8); this runs right after, at
+        /// <c>AfterAssembliesLoaded</c>, before the scene loads, so a decision raised in an
+        /// <c>Awake</c> or <c>Start</c> is not lost (#397 review). Waiting for
+        /// <c>EnteredPlayMode</c> missed every entry until the first frames had run.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        internal static void ResubscribeAfterPlayReset()
+        {
+            PlayResets++;
+            foreach (var store in Listening)
+            {
+                store.Resubscribe();
+            }
+        }
+
+        /// <summary>How many times <see cref="ResubscribeAfterPlayReset"/> has run in this domain: a check that Unity calls it.</summary>
+        internal static int PlayResets { get; private set; }
+
         /// <summary>
         /// Subscribes again, after the feed dropped every subscriber as Play mode started (#190, G8).
-        /// The window calls it from <c>EditorApplication.playModeStateChanged</c>.
+        /// <see cref="ResubscribeAfterPlayReset"/> calls it, and the window again at
+        /// <c>EnteredPlayMode</c>, which costs nothing when it is already back.
         /// </summary>
         internal void Resubscribe()
         {
@@ -266,12 +290,14 @@ namespace Agenerela.Editor.Diagnostics
                 DecisionFeed.Recorded += OnEntry;
                 EditorApplication.update += Drain;
                 subscribed = true;
+                Listening.Add(this);
             }
             else if (!want && subscribed)
             {
                 DecisionFeed.Recorded -= OnEntry;
                 EditorApplication.update -= Drain;
                 subscribed = false;
+                Listening.Remove(this);
 
                 // Anything from another thread already copied still belongs to the session.
                 Drain();
@@ -367,7 +393,8 @@ namespace Agenerela.Editor.Diagnostics
         /// <summary>
         /// Which of DR-013's three places the line's provider config came from, as far as the window
         /// can tell when the entry arrives: the agent's own field, the project default, or neither,
-        /// which is code or a scene override.
+        /// which is code or a scene override. The project default is the active settings profile's
+        /// when it names one (DR-026), else the project's own.
         /// </summary>
         internal static string ProviderSourceOf(DecisionLogLine line, AgentBehaviour owner)
         {
@@ -379,6 +406,14 @@ namespace Agenerela.Editor.Diagnostics
             if (owner != null && owner.Provider != null && owner.Provider.name == line.ProviderConfig)
             {
                 return "the agent's own Provider field";
+            }
+
+            // What ProviderConfig.Resolve falls back to since DR-026: the active profile's default
+            // first, then the project's.
+            var profile = AgenerelaSettings.ActiveProfile;
+            if (profile != null && profile.DefaultProvider != null && profile.DefaultProvider.name == line.ProviderConfig)
+            {
+                return $"the {AgenerelaSettings.ActiveProfileKind} profile's default (Project Settings → Agenerela)";
             }
 
             var settings = AgenerelaSettings.Load();

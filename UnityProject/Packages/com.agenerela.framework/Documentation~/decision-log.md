@@ -7,6 +7,8 @@ model was offered and answered, what each guard did, what came of it, and the te
 
 It reads the [decision feed](agents-in-a-scene.md#watching-an-agent-from-a-tool), so it covers
 every agent, one on a GameObject or a plain `Agent` built in code, and the game passes it nothing.
+It is listening again before the scene loads, so a decision made in an `Awake` or `Start` is a row
+too.
 It listens only while the window is open and **Recording** is on: with the window closed the feed
 has no subscriber from it, and the game pays a null check.
 
@@ -55,13 +57,17 @@ They are one row: the second updates the first with what `Execute` did.
    `Agent.Guards`, each **Passed**, **New statement**, **Stopped** (with the verdict and its reason),
    **Threw** or **Not run** (a guard before it stopped the decision). The grounding guard shows the
    share of the model's choice that stayed on the target list (DR-016). A refusal by `Execute`'s
-   re-check comes last. Your own guards appear by their `Name` with no change to the window.
+   re-check comes last. Your own guards appear by their `Name` with no change to the window. Give
+   each guard its own name: the guard that stopped a decision is found by name, so of two guards
+   sharing one, the first is marked.
 5. **Result**: one sentence on what came of it, and the refusal line the agent said, if it said
    one (#109).
-6. **Telemetry**: latency, queue and backlog waits, tokens, prompt size and budget, the provider,
-   the **provider config** and which of DR-013's three places it came from (the agent's own field,
-   the project default, or code and scene overrides), the model, the framework version, memory
-   turns sent and dropped, and targets and observations left out.
+6. **Telemetry**: latency, queue and backlog waits, retries of a busy server and the time spent
+   waiting them out (never part of the latency), tokens, prompt size and budget, the provider, the
+   **provider config** and which of DR-013's three places it came from (the agent's own field, the
+   active settings profile's default or the project default, or code and scene overrides), the
+   model, the framework version, memory turns sent and dropped, and targets and observations left
+   out.
 
 ## The toolbar
 

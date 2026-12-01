@@ -26,7 +26,7 @@
                     <ui:Label text="Asked → result" class="ag-muted dl-col-what" />
                     <ui:Label text="Latency" class="ag-muted dl-col-latency" />
                 </ui:VisualElement>
-                <ui:ListView name="list" fixed-item-height="38" selection-type="Single" virtualization-method="FixedHeight" class="dl-list" />
+                <ui:ListView name="list" fixed-item-height="52" selection-type="Single" virtualization-method="FixedHeight" class="dl-list" />
                 <ui:Label name="empty" class="ag-muted dl-empty" />
                 <ui:Label name="status" class="ag-muted dl-status" />
             </ui:VisualElement>

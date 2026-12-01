@@ -230,6 +230,7 @@ namespace Agenerela.Editor.Diagnostics
         {
             ("Latency", r => Seconds(r.Line.LatencySeconds)),
             ("Queue wait", r => Seconds(r.Line.QueueWaitSeconds) + (r.Line.QueuedAhead > 0 ? $" · {r.Line.QueuedAhead} ahead" : "")),
+            ("Retries", r => r.Line.Retries.HasValue ? $"{r.Line.Retries} · {Seconds(r.Line.RetryWaitSeconds ?? 0f)} waiting, not in the latency" : null),
             ("Backlog wait", r => r.Line.BacklogWaitSeconds > 0 ? Seconds(r.Line.BacklogWaitSeconds) : null),
             ("Tokens", r => $"{r.Line.PromptTokens} in · {r.Line.CompletionTokens} out"),
             ("Prompt size", r => r.Line.PromptCharacters > 0 ? $"{r.Line.PromptCharacters} characters · about {r.Line.PromptTokensEstimated} tokens" : null),

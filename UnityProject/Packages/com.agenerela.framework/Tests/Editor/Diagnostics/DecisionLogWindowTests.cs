@@ -34,9 +34,14 @@ namespace Agenerela.Tests.Diagnostics
         private readonly List<Object> created = new List<Object>();
         private DecisionLogStore store;
 
+        private string savedProfileVariable;
+
         [SetUp]
         public void SetUp()
         {
+            // So the active profile is the Editor's own, Development, whatever this machine sets.
+            savedProfileVariable = Environment.GetEnvironmentVariable(AgenerelaSettings.ProfileVariable);
+            Environment.SetEnvironmentVariable(AgenerelaSettings.ProfileVariable, null);
             store = new DecisionLogStore();
             store.Attach(owner);
         }
@@ -45,6 +50,9 @@ namespace Agenerela.Tests.Diagnostics
         public void TearDown()
         {
             store.Detach(owner);
+            AgenerelaSettings.Override = null;
+            AgenerelaSettings.Forget();
+            Environment.SetEnvironmentVariable(AgenerelaSettings.ProfileVariable, savedProfileVariable);
             EditorUiFixtures.CloseAll();
             foreach (var obj in created)
             {
@@ -170,6 +178,28 @@ namespace Agenerela.Tests.Diagnostics
             Assert.That(row.Agent, Is.EqualTo("Guard (Gate)"));
             Assert.That(row.GameObject, Is.EqualTo(obj.GetInstanceID()));
             Assert.That(row.ProviderSource, Is.EqualTo("the agent's own Provider field"), "DR-013: which of the three places answered.");
+        }
+
+        [Test]
+        public void TheProviderConfigSourceNamesTheActiveProfilesDefault()
+        {
+            var development = Make<FakeProviderConfig>("VillageOllamaDevelopment");
+            var project = Make<FakeProviderConfig>("ProjectDefault");
+            var profile = Make<AgenerelaProfile>("Development");
+            profile.DefaultProvider = development;
+            var settings = Make<AgenerelaSettings>("AgenerelaSettings");
+            settings.DefaultProvider = project;
+            settings.Development = profile;
+            AgenerelaSettings.Override = settings;
+
+            Assert.That(DecisionLogStore.ProviderSourceOf(new DecisionLogLine { ProviderConfig = "VillageOllamaDevelopment" }, null),
+                Is.EqualTo("the Development profile's default (Project Settings → Agenerela)"),
+                "DR-026: Resolve takes the active profile's default before the project's.");
+            Assert.That(DecisionLogStore.ProviderSourceOf(new DecisionLogLine { ProviderConfig = "ProjectDefault" }, null),
+                Is.EqualTo("the project default (Project Settings → Agenerela)"));
+            Assert.That(DecisionLogStore.ProviderSourceOf(new DecisionLogLine { ProviderConfig = "Elsewhere" }, null),
+                Is.EqualTo("set in code or by a scene override"));
+            Assert.That(DecisionLogStore.ProviderSourceOf(new DecisionLogLine(), null), Does.Contain("built in code"));
         }
 
         // ---- ⑤ Guards -------------------------------------------------------------------------------
@@ -375,6 +405,48 @@ namespace Agenerela.Tests.Diagnostics
         }
 
         [Test]
+        public async Task ADecisionRaisedAsPlayModeStartsIsRecorded()
+        {
+            // As Play mode starts: the feed drops every subscriber, then Unity runs the
+            // AfterAssembliesLoaded hooks, then the scene's Awake and Start.
+            DecisionFeed.ResetForPlaySession();
+            Assert.That(DecisionFeed.IsSubscribed(store.OnEntry), Is.False, "The reset took the store off the feed.");
+
+            DecisionLogStore.ResubscribeAfterPlayReset();
+
+            Assert.That(DecisionFeed.IsSubscribed(store.OnEntry), Is.True);
+            var agent = Fixtures.VillageGuard(new FakeProvider(GoToTheTower) { Failure = new InvalidOperationException("no provider yet") });
+            LogAssert.Expect(LogType.Warning, new Regex("could not decide"));
+            await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower."));
+            Assert.That(store.Rows.Single().Outcome, Is.EqualTo(Outcome.Error), "An error from a Start, before EnteredPlayMode, is a row.");
+
+            var hook = typeof(DecisionLogStore).GetMethod(nameof(DecisionLogStore.ResubscribeAfterPlayReset),
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            var when = (RuntimeInitializeOnLoadMethodAttribute)Attribute.GetCustomAttribute(hook, typeof(RuntimeInitializeOnLoadMethodAttribute));
+            Assert.That(when?.loadType, Is.EqualTo(RuntimeInitializeLoadType.AfterAssembliesLoaded), "After the feed's reset, before the scene loads.");
+        }
+
+        [Test]
+        public async Task ExportWritesTheRowsShownOldestFirst()
+        {
+            var agent = Fixtures.VillageGuard(new FakeProvider(GoToTheTower));
+            for (int i = 1; i <= 3; i++)
+            {
+                await Fixtures.NotCancelled(agent.DecideAsync("Order " + i));
+            }
+
+            var filter = new DecisionLogFilter { Search = "Order" };
+            filter.Hidden.Add(Outcome.Executed);
+            Assert.That(filter.Apply(store.Rows)[0].Line.Stimulus, Is.EqualTo("Order 3"), "The list is newest first.");
+
+            var exported = DecisionLogWindow.ExportRows(filter, store.Rows);
+            Assert.That(exported.Select(r => r.Line.Stimulus), Is.EqualTo(new[] { "Order 1", "Order 2", "Order 3" }), "A log file is oldest first.");
+
+            filter.Search = "Order 2";
+            Assert.That(DecisionLogWindow.ExportRows(filter, store.Rows).Single().Line.Stimulus, Is.EqualTo("Order 2"), "Only what the filters show.");
+        }
+
+        [Test]
         public void ClosingTheWindowLeavesTheFeedAlone()
         {
             var own = new DecisionLogStore();
@@ -387,6 +459,14 @@ namespace Agenerela.Tests.Diagnostics
 
             Assert.That(DecisionFeed.IsSubscribed(own.OnEntry), Is.False, "Closed, it does not.");
             Assert.That(own.Subscribed, Is.False);
+        }
+
+        private T Make<T>(string name) where T : ScriptableObject
+        {
+            var made = ScriptableObject.CreateInstance<T>();
+            made.name = name;
+            created.Add(made);
+            return made;
         }
     }
 }

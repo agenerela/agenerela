@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Agenerela.Editor.UI;
 using UnityEditor;
@@ -29,7 +30,10 @@ namespace Agenerela.Editor.Diagnostics
         private const long RefreshMilliseconds = 100;
 
         private readonly DecisionLogFilter filter = new DecisionLogFilter();
-        private DecisionLogStore store;
+
+        // Never serialized with the window: Unity's reload would otherwise restore a copy of its own,
+        // and the window would show that rather than the session's store (#397 review).
+        [NonSerialized] private DecisionLogStore store;
         private DecisionLogUi ui;
         private DecisionLogRow selected;
         private bool dirty;
@@ -214,7 +218,7 @@ namespace Agenerela.Editor.Diagnostics
 
         private void Export()
         {
-            var rows = filter.Apply(Store.Rows);
+            var rows = ExportRows(filter, Store.Rows);
             if (rows.Count == 0)
             {
                 ShowNotification(new GUIContent("Nothing to export"), 1);
@@ -228,10 +232,19 @@ namespace Agenerela.Editor.Diagnostics
                 return;
             }
 
-            // Oldest first, as a DecisionLog file is.
-            rows.Reverse();
             File.WriteAllText(path, DecisionLogStore.ToJsonLines(rows), new System.Text.UTF8Encoding(false));
             ShowNotification(new GUIContent($"Exported {rows.Count} decision{(rows.Count == 1 ? "" : "s")}"), 2);
+        }
+
+        /// <summary>
+        /// What <b>Export .jsonl</b> writes: the rows <paramref name="filter"/> lets through, oldest
+        /// first, as a <see cref="DecisionLog"/> file is, though the list shows them newest first.
+        /// </summary>
+        internal static List<DecisionLogRow> ExportRows(DecisionLogFilter filter, IReadOnlyList<DecisionLogRow> rows)
+        {
+            var shown = filter.Apply(rows);
+            shown.Reverse();
+            return shown;
         }
 
         private void SelectAgent(DecisionLogRow row)
