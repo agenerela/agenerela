@@ -40,13 +40,14 @@ modules with one decision passing through them, drawn for the system-design prac
 locked `none` row of the action list, which expands like the other rows (build plan §2.7).
 The figure still draws the separate section.
 
-**Screen 3 is built** (#172), and differs from the figure in four ways. A fifth outcome, *not
-executed yet*, marks a decision nothing has run. The guard list names every guard the decision's
-pipeline held, built-in ones included, as passed, stopped or not run, rather than a fixed three.
-The telemetry also says which of DR-013's three places the provider config came from. **Add to
-evaluation prompts** is not there yet; it waits on the Prompt Set window (#160). The figure is not
-redrawn yet. [The package's guide](../../UnityProject/Packages/com.agenerela.framework/Documentation~/decision-log.md)
-describes the window as built.
+**Screen 3 is redrawn as built** (#172). Four things changed from the lab figure. A fifth
+outcome, *not executed yet*, marks a decision nothing has run. The guard list names every guard the
+decision's pipeline held, built-in and the developer's, as passed, stopped or not run, rather than a
+fixed three. The telemetry also says which of DR-013's three places the provider config came from.
+**Add to evaluation prompts** is not there yet; it waits on the Prompt Set window (#160).
+[The screen notes](screen-notes.md#screen-3--decision-log) list the changes, and
+[the package's guide](../../UnityProject/Packages/com.agenerela.framework/Documentation~/decision-log.md)
+describes the window.
 
 **Screen 4 is redrawn as built** (#146, #179). The window stacks the lab figure's six numbered
 parts in one column, takes the model from each arm's provider config instead of a Model field,
