@@ -41,7 +41,7 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
 // Who presents each part (README "Who presents what"); TBD until the team decides.
-const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: TBD, F: TBD };
+const PRESENTER = { A: TBD, B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: TBD };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -642,7 +642,7 @@ async function build() {
       "",
       "TEAM NOTE: placeholder. The demo video is being made by another session; insert it here and paste its chapter list and narration into these notes. Also export a backup .mp4 in case the classroom can't play it from Slides.",
       "",
-      "HAND-OFF: \"<next presenter> will show how we kept six people's work in one repository.\"",
+      "HAND-OFF: \"Tim will show how we kept six people's work in one repository.\"",
       "",
       "If asked 'Can I play it?': Yes, from the repository: open Demos/GreyBoxStrategy in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable.",
     ]);
@@ -683,7 +683,7 @@ async function build() {
     ], { x: 0.55, y: 4.2, w: 9.0, h: 0.8, size: S.small, gap: 3 });
     source(s, "Figure 5. Our branch model (own drawing). Source: GitHub branch protection and tags, 24 Nov 2026; AGENTS.md \"Working conventions\" [4]; docs/RELEASING.md.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 50 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 50 seconds",
       "",
       "- Three kinds of branch. Every piece of work starts on a feature branch named after its issue, and every one comes back through a pull request.",
       "- 'test' is our default branch, where everything integrates. To merge into it, a pull request has to pass our Hygiene checks; nobody can force-push to it or delete it.",
@@ -719,7 +719,7 @@ async function build() {
       { x: 7.3, y: 3.0, w: 2.35, h: 0.9, size: S.small, color: C.ink2 });
     source(s, "Source: GitHub API through gh, and git on origin/test, both 24 Nov 2026; first pull request 3 Sep 2026 (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 25 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 25 seconds",
       "",
       "- In numbers: 299 merged pull requests, 878 commits on test not counting merges, 92 issues of which 54 are done, and four releases.",
       "- Most pull requests go into test; 26 went into the demo integration branches first; six went into main: the first set it up, the next brought phases 0 and 1, and four are our releases.",
@@ -743,7 +743,7 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.65, 3.4, 2.2], rowH: [0.4, 0.7, 0.7, 0.7, 0.7, 0.7], size: S.table });
     source(s, "Source: AGENTS.md \"Lessons\" and \"Before opening a pull request\" [4]; tools/ci/hygiene.py; pull requests #37, #38, #41, #61, #62, #342 and commit c9d6160.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part E) · about 55 seconds",
+      "Speaking notes · Presenter Timothy Brustinov (part E) · about 55 seconds",
       "",
       "- Five problems, and what each taught us.",
       "- Unity's .meta files: if one is missing, or regenerated with a new ID, every reference to that asset breaks. So CI checks every pull request for it, and the same script runs as a pre-commit hook. Nothing merges with it red.",

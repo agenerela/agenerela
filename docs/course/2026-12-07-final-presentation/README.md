@@ -116,7 +116,7 @@ a minute; the "If asked" lines under them are for questions, not for the talk.
 | B | 6–7 | Requirements: then and now | ≈ 1:25 | Hunter Hudson |
 | C | 8–10 | Design updates | ≈ 1:55 | Maxim Goloubitsky |
 | D | 11–12 | Demo: about 35 s of speaking plus the 5-minute video | ≈ 5:35 | TBD |
-| E | 13–15 | GitHub repository | ≈ 2:10 | TBD |
+| E | 13–15 | GitHub repository | ≈ 2:10 | Timothy Brustinov |
 | F | 16–19 | Group management, acknowledgement | ≈ 2:35 | TBD |
 | Everyone | 21 | Questions | 3:00 | |
 
