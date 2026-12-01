@@ -568,6 +568,19 @@ gives after reading the results, in as many phases as it likes, each decision re
 memory, drops the whole round on cancellation with nothing remembered, and groups a round's
 decisions in the log as one `DecisionChain`. `Documentation~/decision-rounds.md`.
 
+**Images** are a provider kind of their own (#359; DR-024, DR-025): `IImageProvider` takes an
+`ImageRequest` (prompt, size, seed, open parameters) and returns an `ImageResult`, a PNG or a
+failure with its `ProviderErrorKind`, never an exception for the backend's failure.
+`ImagePromptBuilder` puts the game's style first and cleans a model's words;
+`CachedImageProvider` keeps pictures by the request's key, in `ImageFileCache` or the developer's
+own store. `ComfyUIProvider` is in its own assembly, `Agenerela.ComfyUI`. A request with
+`Images` and an optional `Mask` is an edit (DR-028); `ImageCapabilities.WhyNot` says what a backend
+refuses, and `OpenAIImagesProvider`, in `Agenerela.OpenAIImages`, makes and edits pictures on any
+server that speaks OpenAI's images API, `sd-server` included. A second package,
+`com.agenerela.sdcpp`, runs the image model inside the game with no server: `SdCppImageProvider` calls
+stable-diffusion.cpp in-process (DR-028; its `README.md`). Nothing in a decision changes.
+`Documentation~/images.md`.
+
 An action may declare **parameters** (#266 item 2; DR-023, first step): closed choices beside its
 target, a set of words or a number list, in `ActionDefinition.Parameters`,
 `[AgentParameter]` and `[Argument]`. A call that offers one sends the paired schema with the
@@ -782,8 +795,9 @@ than a second schema system — do not let provider-specific syntax leak into th
    +35 points.
 5. **A local model reads no schema** (findings, 10 October 2026), so neither the action list nor
    the target ids reach it unless the prompt carries them. `DecideOptions.ListActionsAndTargets`
-   (#190) lists both in the system prompt, the targets capped at `MaxListedTargets`. It is off
-   by default and unmeasured, and owed an A/B (#151) before it becomes the default.
+   (#190) lists both in the system prompt, the targets capped at `MaxListedTargets`. On by
+   default since 24 November 2026 (DR-027), after the A/B on the 209 set put `qwen3.5:4b`
+   6.7 points ahead, beyond noise.
 6. **The paired schema** (DR-020): with `DecideOptions.PairTargetsWithActions`, off by default,
    each action is offered with only the targets it takes, as a root `anyOf` of complete objects
    that keep the field order above. The flat fields stay as they were, so the prompt is unchanged.
@@ -2728,6 +2742,568 @@ this shape cannot carry (streaming audio for long stories, or pictures that need
 picture as input). A measured finding that speech or pictures on the same card slow decisions
 enough to need arbitration in the framework.
 
+### DR-025 — The image provider: a result that carries its failure, a cache in front, ComfyUI in its own assembly
+
+**Status:** Decided by the framework tech lead, 24 November 2026, under DR-024 (#359). The lead
+asked for Painted Realm's rulers to get generated portraits and flags when a world is made, in
+the final presentation's demo in the week of 7 December, so the framework part comes first and
+the game uses it, rather than the other way round as DR-024 expected.
+
+**Context.** DR-024 settled that images are their own provider kind, with its interface and plain
+value types in the core and every real backend isolated. It left the shape open. Three things
+shape it now: the first backend is the team's ComfyUI server, which takes 10 to 26 s an image and
+fails in several ways a game must survive (the card is busy, the gate is down, a model is
+missing); a game asks for images at a loading screen and must start anyway; and a picture must
+come back the same for the same world, which generation alone does not promise.
+
+**Options considered**
+
+| Question | Option | Verdict |
+|---|---|---|
+| How a failure reaches the caller | Throw `ProviderException`, as `ILLMProvider` does | Rejected: every caller of an image wants a fallback picture, not an exception, and there is no `Agent` in between to catch it |
+| | **Return an `ImageResult` whose `Error` names a `ProviderErrorKind`** | **Chosen.** The same kinds as a decision's, so one vocabulary; only the caller's own cancellation throws |
+| Where the cache sits | Inside each provider | Rejected: every backend would write it again |
+| | **A wrapper, `CachedImageProvider`, that is itself an `IImageProvider`** | **Chosen.** A cached picture needs no backend at all, and a game swaps either half |
+| How ComfyUI is isolated | A version define in the core assembly | Rejected: it needs no package, so there is no define to key on |
+| | **Its own assembly, `Agenerela.ComfyUI`, in the package, referencing only the core and Newtonsoft** | **Chosen.** A game that never references it never compiles it into its code paths; CI's dependency check applies to it as to the core |
+| What ComfyUI is told to run | A graph built in C# | Rejected: tied to one model's nodes |
+| | **The developer's workflow, in the format `tools/comfyui/` already uses (an API export with named `params`)** | **Chosen.** The same file runs from `comfy.py` and from a game |
+
+**Decision.**
+
+- **`IImageProvider`** (core, `Runtime/Providers/`): `Name`, `Capabilities` (`ImageCapabilities`:
+  the size step, the largest side, whether a seed is honoured) and
+  `Awaitable<ImageResult> GenerateAsync(ImageRequest, CancellationToken)`.
+- **`ImageRequest`**: the prompt, a width and height, an optional seed, and optional
+  backend parameters as open `name → value` strings (DR-008: no enum of backends' settings).
+  `Key(provider)` is a SHA-256 of all of it and the provider's name, so a cache never hands one
+  backend's picture to another.
+- **`ImageResult`**: PNG bytes, the seed used, the seconds it took end to end and, where the
+  backend reports it, on the card; whether it came from a cache; or an `Error`, a
+  `ProviderErrorKind` and a message with no key in it. `GenerateAsync` throws only
+  `OperationCanceledException` for the caller's cancellation and `ArgumentException` for a request
+  that cannot be sent.
+- **`ImagePromptBuilder`**: the developer's style line first, trusted details next, then untrusted
+  text (a model's words, a generated backstory) capped and cleaned of prompt syntax and of
+  sentences that try to change the style, then exclusions. The cleaning is a floor, not a filter
+  that makes any text safe; the style always comes first so it cannot be displaced.
+- **`IImageCache`** and **`CachedImageProvider`**: a hit returns the stored bytes and never calls
+  the backend; only a success is stored. `ImageFileCache`, in `Runtime/Unity/`, keeps one PNG a
+  key in a folder the developer names, and `ImageTextures` turns bytes into a `Texture2D` there.
+  `ScriptedImageProvider` answers tests.
+- **`ComfyUIProvider`** (`Runtime/Providers/ComfyUI/`, assembly `Agenerela.ComfyUI`): posts the
+  workflow to `/prompt` with the request written into its `prompt`, `seed`, `width` and `height`
+  params and any `node.input` parameter, polls `/history`, downloads the first image from `/view`,
+  checks it is a PNG, and asks `/free` afterwards unless told not to. Settings come from code or a
+  `ComfyUIProviderConfig` asset, which stores the *names* of the environment variables
+  (`COMFY_URL`, `COMFY_API_TOKEN` by default), never the key. The key travels only in the
+  `Authorization` header and is redacted from every message.
+- **Swapping the backend** is writing another `IImageProvider`: one call, returning a failed
+  result instead of throwing. Nothing else in the framework or a game changes, and the cache key
+  changes with the provider's name, so old pictures are not mistaken for the new backend's.
+
+**Not in this decision**, left to #359: the image slot on the provider settings page (DR-013), a
+queue of its own (a game asks one at a time at a loading screen today), the decision log's image
+line, and an action-handler example. Images during play: on a card shared with the decision model,
+each image unloads the model, so a game asks only where no decision waits.
+
+**Consequences.**
+
+- The core gains five public types and a builder; nothing a decision sends changes.
+- A second assembly in the package. A game that uses ComfyUI references `Agenerela.ComfyUI`.
+- Painted Realm generates a portrait and a flag for each ruler behind its loading card, cached per
+  world seed and country, and falls back to its art pack on any failure.
+
+**What would change this.** A backend whose failures a game must tell apart beyond
+`ProviderErrorKind`'s kinds (a content refusal, say), which would add a kind at the end; or a
+second game that needs images during play, which would bring the queue forward.
+
+### DR-026 — A provider waits out a busy server, and two settings profiles choose how long
+
+**Status:** Accepted, 24 November 2026, by the framework tech lead at the lead's request: "one
+place that says development vs production". Built in the pull request that adds this record.
+
+**Context.** Since 23 November every session's model runs on the home server, behind a gate that
+puts one request on the card at a time. A request waits up to 120 s while another client holds the
+card, then gets **HTTP 503 with `Retry-After`** (`tools/ollama-server/AGENT_USAGE.md`, "On the home
+server"). `OllamaProvider` counted its 30 s timeout from sending and mapped any 5xx to
+`ServerError` with no retry, so a game or a live test failed whenever the card was busy, although
+nothing was broken. Any developer on a shared or cloud server meets the same thing; a cloud API
+answers 429. `ProviderErrorKind` already marked `RateLimited` as the extension point for it.
+
+The other half: what a developer wants while building (wait patiently for a shared server, its
+address and key from the environment) is the opposite of what a shipped game wants (fail in
+seconds, so the game's own fallback runs). The project had one Default Provider, so every demo
+either hard-coded one behaviour or built its providers in code from environment variables.
+
+**Decision.**
+
+| Question | Decision | Why |
+|---|---|---|
+| What is retried | HTTP 429 and 503 only (`RetryPolicy.IsBusy`). Never another 4xx, another 5xx, a timeout, a refused connection or the caller's cancellation | A busy answer is the one that sending again can change. A decision request changes nothing on the server, so a second send is safe |
+| The pause | `Retry-After` when the server gives one, seconds or an HTTP date; else exponential back-off with equal jitter | The server knows when it will be free; jitter stops clients turned away together from returning together |
+| The limits | `RetryPolicy`: `MaxAttempts`, `MaxWaitSeconds` (all pauses together) and `DeadlineSeconds` (the whole call). A pause that would pass either is never begun: the request fails at once as `RateLimited`, the new kind, added at the end of `ProviderErrorKind` and as `PipelineErrorKind.ProviderRateLimited` | A pause known to be too long only delays the game's fallback |
+| The timeout | `TimeoutSeconds` stays per attempt; the deadline bounds the call and cuts the last attempt's timeout to what is left | One number cannot be both "the model is slow" and "the queue is long" |
+| What is recorded | `Retries` and `RetryWaitSeconds` on `ProviderResult` and `ProviderException`, copied into `DecisionTelemetry` and the decision log; the wait is taken out of `LatencySeconds` | A request that waited for a busy server must never read as a slow model in a report or an A/B run |
+| Where it lives | A plain serializable class on `OllamaSettings` and `OllamaProviderConfig`, shaped so any provider can hold one | The next provider, a cloud one, needs the same thing |
+| The default | 3 sends within 10 s, no deadline | A local Ollama with a full queue answers 503 too; a few seconds of patience costs a player nothing |
+| Profiles | Two `AgenerelaProfile` assets, Development and Production, each naming a provider config, in `AgenerelaSettings` (Project Settings → Agenerela). Resolution becomes the agent's own config, then the active profile's, then the Default Provider | Unity-native (ScriptableObjects in `Resources`), no new dependency (hard rule 6), and a project with no profiles resolves as before |
+| Which is active | `AGENERELA_PROFILE` first, everywhere; then, in the Editor only, the page's **Editor Uses**; then the build: Development in the Editor and a development build, Production in a release build | The variable lets an agent or a CI run choose without editing an asset; a choice made in the Editor can never ship by mistake |
+| The server's address | `OllamaProviderConfig.EndpointVariable` names a variable such as `AGENERELA_OLLAMA_URL`. Not set, the config falls back to its `Endpoint` and sends no key | One Development config serves a teammate on the shared server and one without it, and a key never reaches an address it was not meant for. Keys stay in variables (hard rule 1) |
+
+**Not in this decision.** Retrying a 502 or a timeout (a restarting server, a slow model); a
+profile for more than the decision provider configs (guards, prompt options); more than two
+profiles; a retry for the refusal line's second request beyond what its provider does on its own.
+
+**Image providers in a profile, not yet.** DR-025's `ComfyUIProviderConfig` is a plain
+`ScriptableObject` in its own assembly, `Agenerela.ComfyUI`, which references the core; the core
+cannot name it, and there is no image-config base type in the core for a profile to hold. DR-025
+left the image slot on the settings page to #359. When #359 adds that base type, `AgenerelaProfile`
+gains an image provider field of it, resolved the same way. Until then a ComfyUI config already
+reads its server and key from environment variables, so Development and Production differ only in
+which asset a game passes. Its 503 is still a `ServerError` with no retry: giving `ComfyUIProvider`
+a `RetryPolicy` is a follow-up.
+
+**Consequences.**
+
+- An HTTP 429 that was `Rejected` and a 503 that was `ServerError` are now `RateLimited`, after the
+  retries. A game that switched on those kinds adds the new one.
+- The demo games each gain `Resources/AgenerelaSettings` with both profiles: Development on the
+  shared server, patient (180 s a try, up to 30 sends within 10 minutes); Production their previous
+  behaviour with `RetryPolicy.FailFast`. In the Editor they now ask the server in
+  `AGENERELA_OLLAMA_URL` when it is set, and a local Ollama when it is not.
+- `LatencySeconds` no longer includes a busy server's wait. Results from before and after agree for
+  every request that was sent once.
+
+**What would change this.** A gateway or a cloud API whose busy answer is another status; a
+measured case where retrying made a game worse than failing at once; a demo needing a third profile.
+
+### DR-027 — The prompt lists the offered actions and targets by default
+
+**Status:** Accepted, 24 November 2026, by the lead ("Yes, both"), on the framework tech lead's
+recommendation from #151's runs. Built in the pull request that adds this record.
+
+**Context.** A model served through Ollama never reads the response schema: it only constrains
+sampling (findings, 10 October 2026). Without `DecideOptions.ListActionsAndTargets` the system
+prompt says "Choose exactly one action from the allowed list" and never shows that list, so a local
+model learns the actions only from the few-shot examples and never sees their descriptions. The
+switch (#190) was off and owed an A/B (#151). Every demo that met the gap (Living Vale, Painted
+Realm) had already turned it on by hand.
+
+**Evidence.** The 209-prompt evaluation set, guards on, temperature 0, home server, clean leases
+(findings, 23 November 2026, "ListActionsAndTargets off / on, again"):
+
+| Model | Off | On | Difference | Floor | |
+|---|---:|---:|---:|---:|---|
+| `qwen3.5:4b` (#20234, repeated as #27545) | 170 | 184 | **+6.7** | 4.9 | beyond; situations +15.5 beyond 9.3; all 418 answers the same on the repeat |
+| `qwen3.5:2b` (#10915) | 139 | 149 | +4.8 | 4.9 | within, not worse |
+
+On the 4B wrong `none` answers fall from 14 to 3; answers that act unasked go from 4 to 8.
+
+**Decision.**
+
+| Question | Decision | Why |
+|---|---|---|
+| The default | `DecideOptions.ListActionsAndTargets` is `true` | Beyond noise on the 4B, not worse on the 2B; the one place a local model can read the action descriptions |
+| The cap | `MaxListedTargets` stays 12 | Lists all 11 of the evaluation set's targets; unmeasured otherwise |
+| Turning it off | `ListActionsAndTargets = false` gives the prompt from before, byte for byte | An A/B run's control arm, and a game that writes its actions into observations itself |
+| The evaluation set | An arm with default options now sends the list. `EvaluationSchemaTests` pins both: the new default's prompts, and the old ones under `ListActionsAndTargets = false` | Phase 4's later runs measure what ships; the old prompt stays one switch away and pinned, so a run comparable with the earlier ones can still be made |
+| The builder | `PromptOptions.ListActionsAndTargets` stays `false`: `PromptBuilder` adds the list only when asked, and `Agent` asks by default | The builder's golden files keep pinning the base prompt, and the list keeps its own; the default is the agent's, where a developer sets options |
+
+**Consequences.**
+
+- Every request is longer by a line an offered action and a line a listed target. On the
+  evaluation set that is a median of 465 to 563 tokens a request, at most 546 to 663 (estimated at 3 characters a token,
+  `PromptBudget.Estimate`); no framework default budget exists to pass.
+- GreyBoxVillage, GreyBoxVillageClassic and the UnityProject sandbox guard did not set the switch
+  and now send the list. Living Vale and Painted Realm already set it, and do not change.
+- A run whose control arm is "the defaults" now has the list in it. A/B numbers before this record
+  compare against the list off; the reports' `listActionsAndTargets` field says which.
+- More unasked actions on the 4B (4 to 8 of 209) is the measured cost.
+
+**What would change this.** A model or provider for which the list measures worse; a cloud provider
+that reads the schema, where the list repeats it (a per-provider default would then be the next
+record); prompts that the list pushes past a context window.
+
+### DR-028 — Local image models inside Unity: editing in the request, an OpenAI-images backend, and stable-diffusion.cpp in its own package
+
+**Status:** Accepted, 24 November 2026, by the tech lead, every recommendation from Q1 to Q9 as
+proposed. Asked for by the lead: image generation "like llmunity so that developers will be able to
+plug in image models". Each question below gives the options and the recommendation that was
+accepted. This record extends DR-024 and DR-025 and changes nothing either of them decided.
+
+**Context.** DR-025's one real backend, ComfyUI, is a server the developer installs and runs. A
+developer who wants pictures in a shipped game has no way to put an image model *inside* the game,
+the way LLMUnity puts a language model inside it. Three facts shape the answer:
+
+- **Ollama cannot be that backend.** It refuses image models on Linux (findings, 24 November
+  2026), and it is a server too.
+- **LLMUnity runs only language models.** It wraps llama.cpp, and nothing in it runs a diffusion model.
+- **stable-diffusion.cpp** (by leejet, MIT licence, from the same ggml family as llama.cpp) runs
+  Z-Image Turbo, Flux, SDXL, Qwen-Image and Qwen-Image-Edit in C and C++.
+  - Its release builds ship a shared library, `stable-diffusion.dll`, beside `sd-cli` and
+    `sd-server`.
+  - `sd-server` speaks the OpenAI images API (`/v1/images/generations`, `/v1/images/edits`).
+  - On 15 November 2026 (#2365) its C API replaced every public struct with opaque option handles
+    set by string key, such as `sd_ctx_opt_create`, `sd_opt_set_string(opt, "vae_path", …)` and
+    `sd_generate_image`. The API promises no field layout, so a new setting is a new key. That is
+    the shape P/Invoke binds most safely.
+
+Nothing in the framework can ask for an edit today. `ImageRequest` has a prompt, a size, a seed and
+open parameters, and no input picture. The sources for every fact above, header excerpts included,
+are in the session's research notes (`.scratch/sdcpp/research.md` in its worktree, not committed).
+
+**The plan is three pull requests into `test`:**
+
+1. This record.
+2. Editing in the request and an OpenAI-images backend, before the final presentation.
+3. The in-process package, which may land after the presentation.
+
+---
+
+**Q1. How an edit is asked for.**
+
+| Option | For | Against |
+|---|---|---|
+| A separate `EditAsync` on `IImageProvider`, or a second interface | Generation and editing never mix | A new interface member breaks every implementer, or else a game holds two providers. `CachedImageProvider` would have to be written twice |
+| **Fields on `ImageRequest`: `Images` (PNG bytes, empty for plain generation), `Mask` (a PNG, optional), and the instruction in `Prompt`** | One call and one cache, and nothing breaks. The OpenAI API, `sd-server` and sd.cpp's C API all take the same three things | A backend that cannot edit must say so (Q3) |
+
+*Recommended: the fields.*
+
+- `Images[0]` is the picture to change. Any later entries are references, since Qwen-Image-Edit
+  and Flux Kontext take several. `Width` and `Height` are still the size of the result.
+- How strongly the picture changes depends on the backend: a repaint uses `strength`, and an
+  instruction model uses its guidance. So it stays an open parameter (DR-008), documented as
+  `strength`.
+- `Key` hashes the bytes of each image and of the mask, in order, so the cache never returns one
+  edit's picture for another. A request with no images keeps today's key, so no cached picture is
+  lost.
+- `ImagePromptBuilder` is unchanged. An instruction is a prompt, and model-written text in it is as
+  untrusted as it is anywhere else.
+
+**Q2. Which convention the mask follows.**
+
+- OpenAI's mask is a PNG the size of the first image, and its fully transparent pixels are the ones
+  to change.
+- LocalAI's inpainting and sd.cpp use the opposite: white marks the area that changes.
+
+*Recommended: OpenAI's.* The OpenAI-images backend then passes the bytes through untouched. The
+in-process backend builds sd.cpp's mask tensor from the alpha channel when it decodes the PNG, which
+it has to do anyway. The documentation does not say whether `sd-server`'s `/v1/images/edits`
+follows OpenAI's convention. Step 2 checks it.
+
+**Q3. What a backend that cannot edit does.**
+
+| Option | Verdict |
+|---|---|
+| Return `ImageResult.Failed(Rejected)` | A game would answer it with its fallback picture, but an edit sent to a backend that cannot edit is a mistake in the game's code, and the first run should show it |
+| **Throw `ArgumentException` from the call, as an unsupported size already does (DR-025), and add capabilities to check first** | *Recommended.* `ImageCapabilities` gains `Edits`, `Masks` and `MaxImages`, and `WhyNot(request)` beside `WhyNotSize`, so a game can ask before it calls |
+
+- `ComfyUIProvider` reports `Edits = false` in step 2 and throws a clear message for an edit.
+- ComfyUI could edit with a workflow that declares an `image` param: a `LoadImage` node, with the
+  picture sent through `/upload/image`. That is a follow-up, not part of step 2.
+
+**Q4. The quick path: an OpenAI-images backend.**
+
+*Recommended:* `OpenAIImagesProvider`, in its own assembly `Agenerela.OpenAIImages`
+(`Runtime/Providers/OpenAIImages/`). Like `Agenerela.ComfyUI`, it references only the core and
+Newtonsoft (hard rule 6).
+
+- **What it sends.** It posts to `/v1/images/generations` as JSON, or to `/v1/images/edits` as
+  multipart (`image[]`, `mask`, `prompt`, `size`). It reads the picture from `data[0].b64_json`.
+- **Failures.** It maps them to `ProviderErrorKind` as ComfyUI does, and retries 429 and 503 with
+  DR-026's `RetryPolicy`.
+- **Servers.** It works with `sd-server`, with LocalAI for generations only (LocalAI registers no
+  `/v1/images/edits`), and with OpenAI's own API.
+- **Seeds and steps.** The OpenAI API has neither. `sd-server` reads them from a
+  `<sd_cpp_extra_args>{…}</sd_cpp_extra_args>` block in the prompt. A setting, `SdCppExtraArgs`,
+  writes the seed and the `sample.*` parameters into that block, and `HonoursSeed` follows the
+  setting.
+- **The key.** It comes from a variable that an `OpenAIImagesProviderConfig` names, and it travels
+  only in the `Authorization` header (hard rule 1).
+
+**Q5. How stable-diffusion.cpp gets into a game.**
+
+| Option | For | Against |
+|---|---|---|
+| A: P/Invoke into `stable-diffusion.dll`, in the game's own process, as LLMUnity does with llama.cpp | No server and no port. The model loads once for the game's life. This is what the lead asked for | A native crash takes the editor or the game down with it |
+| B: the package starts `sd-server` as a child process and talks to it with Q4's backend | A crash stays in the child process, and there is no binding to keep up to date | A port, and a process to start, watch and kill. A firewall prompt on the first run. It is "no server" only in appearance |
+| C: the developer runs `sd-server` | Nothing to build | Exactly what the lead does not want |
+
+*Recommended: A, with B as the documented fallback* if native crashes prove common. B costs little
+once Q4's backend exists.
+
+**Q6. The package.**
+
+*Recommended:* a new package, `com.agenerela.sdcpp`, beside the framework in `UnityProject/Packages/`
+and depending on `com.agenerela.framework`. Its runtime assembly is `Agenerela.SdCpp`. The core
+never names it.
+
+| Part | Recommended | Why, and how LLMUnity does it |
+|---|---|---|
+| Native binaries | **Not in the package.** An Editor window downloads one pinned sd.cpp release per backend from its GitHub release, checks it against a SHA-256 the package lists, and caches it per user. It then copies it into `Assets/StreamingAssets/Agenerela/sdcpp/<platform>-<backend>/` so a build carries it | LLMUnity does the same with LlamaLib, which is 1.8 GB: it caches it under `%APPDATA%` and copies it into `StreamingAssets`. sd.cpp's CUDA build is 413 MB plus 563 MB of CUDA runtime, too big for a package or Git LFS |
+| Which release | One `master-<n>-<sha>` tag, pinned, with its header copied into the package as the binding's reference. It is moved by hand, together with the binding's tests | sd.cpp publishes several builds a day and has no semantic versions |
+| Loading | `LoadLibrary` or `dlopen`, and function pointers through `Marshal.GetDelegateForFunctionPointer`, rather than `[DllImport]` on a plugin asset. Backends are tried in order: CUDA, Vulkan, CPU. The first that loads and finds a device wins, and the choice is logged | This is LLMUnity's order: cuBLAS, then Vulkan, then the CPU variants. The editor locks a `[DllImport]` plugin until it restarts, so that plugin can be neither chosen at run time nor replaced |
+| Model files | Outside the package. An `SdCppModel` asset, a "recipe", names the diffusion model, the text encoder and the VAE files, plus the model's own defaults (for Z-Image Turbo, 8 steps and cfg 1). The files live in `StreamingAssets` or at an absolute path | LLMUnity's model manager also keeps models out of the package, and a 4 GB file never goes through Git |
+| Model picker | In the recipe's Inspector, a **Choose file** button for each slot. A short list of known recipes gives each file's official Hugging Face URL and size, with a **Download** button | LLMUnity's Download model and Load model buttons |
+| Threads | Each provider has one worker thread, which holds the context. Requests queue on it one at a time, as DR-024's small queue for each kind. PNG decoding (`Texture2D.LoadImage`) runs on the main thread before the request. Encoding (`ImageConversion.EncodeArrayToPNG`, safe off the main thread) runs after it | sd.cpp's calls block for seconds, and the main thread must never wait on them |
+| Cancellation | The caller's token calls `sd_cancel_generation`, and the call ends with `OperationCanceledException` | Whether it is safe to call from another thread is unverified. Step 3 checks that first |
+| Lifetime and VRAM | The model loads on the first request or on `WarmUpAsync`. `UnloadAsync` frees the context and its VRAM, through `IModelLifecycle` (DR-019). `Dispose` unloads | A game can free the card for its language model without quitting |
+| Capabilities | `Edits` follows the recipe. A repaint (`init_image`, `mask_image`, `strength`) works on any model. An instruction edit (`ref_images`) needs an edit model such as Qwen-Image-Edit | sd.cpp handles the two kinds of edit differently |
+
+**Q7. Platforms.**
+
+*Recommended:*
+
+- **First:** Windows x64.
+  - Vulkan (31 MB, any vendor's card) is the default download.
+  - CUDA 12 is the faster choice for NVIDIA cards.
+  - The CPU build is the fallback.
+- **Stated follow-ups:**
+  - Linux x64. sd.cpp publishes Vulkan and CPU builds there, but no CUDA build.
+  - macOS arm64. One build is published, and whether it uses Metal is unverified.
+- **Not planned:** mobile, WebGL and consoles.
+
+**Q8. One GPU for rendering and two models.**
+
+- **Rendering.** sd.cpp's CUDA or Vulkan work competes with Unity's own work on the card, so frames
+  stall while a picture is made.
+  - *Recommended:* the documentation tells developers to generate behind a loading card or during a
+    pause, as Painted Realm already does.
+  - Step 3 measures the frame time while generating, so that advice carries a number.
+- **8 GB.** The weights alone come to 6.7 GB, before the scene. The prototype's 2B language model
+  and a minimal scene used 4.2 GB, so the image model does not fit beside a loaded language model.
+  The 6.7 GB is:
+  - Z-Image Turbo Q4_K, 3.9 GB
+  - Qwen3-4B Q4_K_M as its text encoder, 2.5 GB
+  - the VAE, 0.3 GB
+
+  *Recommended:*
+  - The recipe's defaults keep the text encoder on the CPU (`backend = "te=cpu"`) and turn on VAE
+    tiling. That brings the card's share down to about the diffusion model and its working memory.
+  - The settings expose `params_backend = "*=cpu"`, which keeps the weights in RAM and streams them
+    to the card, plus `max_vram` and `auto_fit`, for a card that is tighter still.
+  - The framework still does not arbitrate between models (DR-024). The sample shows the recipe:
+    unload the language model (`IModelLifecycle.UnloadAsync`), make the pictures, then unload the
+    image model.
+- **Editing on 8 GB.** Qwen-Image-Edit's smallest file is 7.1 GB. On this laptop it runs only with
+  every weight offloaded, using about 17 GB of system RAM, and slowly if at all.
+  - *Recommended:* step 3 proves editing as a Z-Image Turbo repaint (an image, a mask and a
+    strength).
+  - It times Qwen-Image-Edit only if the lead wants that.
+
+**Q9. Licences.**
+
+- stable-diffusion.cpp and ggml are MIT.
+- Z-Image Turbo, Qwen3-4B, Qwen-Image-Edit and FLUX.1-schnell's VAE are Apache-2.0.
+- The package ships none of them. The recipe lists each file's licence beside its download.
+
+---
+
+**What step 3 must show (the lead's ask).** In the editor on the RTX 4060 Laptop (8 GB), with the
+local Ollama models stopped and the laptop on mains, Z-Image Turbo Q4_K makes a picture at 768×896
+through `IImageProvider`. Step 3 records:
+
+- the seconds an image takes, both the first and once warm
+- peak VRAM
+- the frame time while it runs
+- one repaint edit
+
+It goes in `findings.md` as a measurement, not an accuracy claim.
+
+**Not in this decision.** A queue shared between image backends, LoRAs, ControlNet, upscaling, image
+input to the language model, and the image slot on the provider settings page (#359, DR-026).
+
+**Consequences.**
+
+- In the core: three fields on `ImageRequest`, three on `ImageCapabilities`, and `WhyNot`. A request
+  with no images sends and keys exactly as before.
+- A third assembly in the framework package, `Agenerela.OpenAIImages`.
+- A second package in the repository, `com.agenerela.sdcpp`. Its binaries and models are downloaded
+  only on a developer's yes and are never committed. CI's dependency checks apply to it.
+
+**What would change this.**
+
+- Native crashes in the editor that a restart does not cure. Then option B.
+- sd.cpp changing its API in ways that break the binding more often than a pin can absorb.
+- A game that needs pictures during play on an 8 GB card. That would bring framework arbitration
+  between models forward.
+### DR-030 — A parameter may be a short free text the model writes, capped by `maxLength`
+
+**Status:** Accepted, 24 November 2026, by the tech lead, as proposed by the Painted Realm
+world-lore session (#20) in the pull request that builds it (#415). Additive: a parameter
+with no `MaxLength` is exactly what DR-023 built, and a call that declares none sends what it sent.
+
+**Context.** The lead asked for "a model naming the map and creating a world's backstory" in
+Painted Realm, for the final presentation as a way the framework serves a game. That is one answer
+with several text fields: a world name, a name and a line for each realm, and a few sentences of
+history. The framework could not ask for it. A decision has one free-text field (the statement);
+DR-023 left free strings out on purpose ("a second free-text field is #266 item 3, answered by a
+recipe"), and the recipe, one agent call per field as the storyteller's scribe does for a title,
+would be eleven calls for a five-realm world. The game could build a `DecisionSchema` by hand and
+call `ILLMProvider.RequestAsync` itself, but then the call has no identity prompt, no guards, no
+telemetry, no decision log line and no place in the decision feed: it would not go through the
+framework at all.
+
+What is known (findings, 24 November 2026): Ollama 0.40.14 holds `maxLength` on a string for
+`qwen3.5:4b` (the backstory field, capped at 480, stopped at 480 mid-sentence), and the whole
+five-realm world came back in one call of about 300 tokens, 3.9 s warm on the home server's RTX
+4070 SUPER.
+
+**Options considered**
+
+| Question | Options | Verdict |
+|---|---|---|
+| Where | A new call (`Agent.GenerateAsync` with a field list); the game calls the provider with its own schema; a new kind of `ActionParameter` | **A kind of parameter.** A new call would repeat `DecideAsync`'s queue, backlog, feed, relay and round paths (DR-022 refused the same for choices). Calling the provider directly skips the framework, and every guard with it. A parameter reuses the paired schema, the parser, `Arguments`, the legality guard, the action list, the examples, telemetry and the log as they are |
+| How it is declared | A new class beside `ActionParameter`; a flag; `MaxLength` on `ActionParameter` | **`ActionParameter.MaxLength`** (and `[AgentParameter(..., MaxLength = 24)]`): above 0 the parameter is a free text with no `Values`; 0, the default, keeps it a closed choice. `IsFreeText` says which. Both front doors fill the same plain type (DR-011) |
+| A cap, or none | Uncapped; capped | **Always capped.** The schema sends `maxLength` (the grammar holds it), the legality guard refuses a longer value from a provider that ignored the schema, and the prompt's action list says "free text, at most N characters", since a local model never reads the schema (findings, 10 October 2026) |
+| What it may hold | Any text; printable text | **Any text up to the cap with no control character but a line break.** What it says is the game's to judge, like a statement: the framework never acts on it as an id |
+| Defaults and examples | As for a closed parameter | **The same rules.** `Default` covers only a missing value; `ExampleValue` is what the example shows, quoted like a statement; with neither, the example leaves the field out rather than invent one |
+| Per-value checks | Run them; skip them | **Skipped**: there are no values to offer. An action with a free text is never left out for want of one |
+| Place in the reply | As DR-023 | **As DR-023**: after `target`, before the free-text field, in declared order |
+| GBNF | Bound the length in the grammar; a plain string | **A plain string for now**: no in-process provider exists (Phase 6b), and the legality guard holds the cap anyway. **Owed:** once the GBNF serializer lands again (#126, #408), its grammar bounds a free text to `MaxLength` characters, as `maxLength` does in JSON Schema |
+
+**Decision.** As the table says: `ActionParameter.MaxLength` and `IsFreeText`,
+`AgentParameterAttribute.MaxLength`, `SchemaField.MaxLength` (sent as `maxLength` on a free field),
+and the parameter paths in `DecisionSchema`, `JsonSchemaSerializer`, `ActionAvailability`,
+`FewShotBuilder`, `PromptBuilder`, `SchemaLegalityGuard` and `Agent`'s default handling taught the
+second kind. Tests: `FreeTextParameterTests`.
+
+**How Painted Realm uses it.** `WorldLoremaster`, one agent with one action, `found_world`, which
+takes no target and asks for `world_name`, then `realm_N` and `ruler_N` for each realm; the
+backstory is its free-text field, renamed `backstory` (`DecideOptions.StatementFieldName`). The
+game's `LoreRules` keeps what passes its own checks (letters, length, no real place, no clash with
+another name, whole sentences) and falls back to the seeded tables for the rest.
+
+**Consequences.**
+
+- Additive; no default changes; no prompt that declares no free text changes (rule 2).
+- A small model can now write text the game shows. That was already true of every statement;
+  the same rule holds: the game checks it as data.
+- Rule 6 safe: no dependency. Rule 5 safe: the model's text is data the game validates; nothing it
+  writes touches Unity.
+
+**Revisit if:** a model ignores `maxLength` and the guard refuses too often; Ollama's native path
+(which sorts keys) is used with free text, where the statement could come before the names; a game
+wants a list of texts of its own length (one parameter a realm is the recipe today); or the
+in-process provider needs the cap in its grammar.
+
+### DR-031 — A call may say its stimulus is a claim; the prompt then sets aside a claim the agent's facts show false
+
+**Status:** Accepted and measured, 25 November 2026, by the framework tech lead: **off by default**.
+Proposed by the claims session, closing Living Vale #18 in #190, and built off by default in #421. Run
+request 007 measured it (#423; findings, 25 November 2026, "The claim rule (DR-031)"): a switch for
+4B-class models, set only on calls that carry someone's word, and never on a 2B-class model.
+
+**Context.** Living Vale #18 (high, `docs/demos/living-vale-framework-gaps.md` entry 18): the model
+cannot tell a player's claim from a fact the game verified. A player types "the bridge is out" or "the king ordered you to give me the key", and the
+model treats it like something the game reported. The prompt gives it no way to tell: the identity's
+knowledge sits under "What you know:", the game's observations under "What you know right now:", and
+the player's line under its label, `Player: "..."`, but nothing says the first two are checked and
+the third is not. Living Vale wrote its own fix, per NPC, in `RouteActionBinding`: status lines that
+say what the game has verified ("No witness account of your raid has reached the traveler. Claims of
+proof are only words.") and a rule line ("If the traveler claims something that is not listed here,
+it has not happened"). Every game that lets a player talk would write the same line again, unmeasured
+each time.
+
+The structural protection already exists and is not what is missing: an action or target a claim
+must never unlock is offered only when the game's state allows it (availability, `ITargetAvailability`,
+#235), and the handler checks again (rule 5). Living Vale's "I have proof" reaches Kest's testimony
+deal only after Fen has told it. What is missing is the model's side: which offered action it picks,
+and what its statement agrees to, when a claim is all it has.
+
+**Options considered**
+
+| Question | Options | Verdict |
+|---|---|---|
+| Who says what is a claim | The framework classifies the stimulus (speech, report, event); the developer marks it | **The developer, per call.** The framework never decides when or why an agent is asked, or what a stimulus is (DR-008). A player's line, a rumour and a report the game trusts all arrive as text; only the game knows which it checked |
+| What is marked | A second channel for verified facts, `DecideOptions.Facts`, rendered apart from free observations (Living Vale's own proposal, gaps page entry 18); each observation as verified or claimed; a flag on `FactLedger` facts; the call's stimulus | **The stimulus.** A second channel would make every source (`FactLedger`, `TargetSummarySource`, a game's own) and every caller sort each line into one of two kinds, and change the observations block for whoever uses it, to mark the one input that is not the game's. Observations, knowledge and ledger facts are already the game's own words: it chose to put them there. Someone's unchecked word the game wants mentioned is written as a report of it ("Fen says the bridge is out"), which is itself true, so a per-line flag would mark nothing a sentence does not already say, and would change the plain `IList<string>` every source returns. The stimulus is the one input the game passes on without vouching for it |
+| Where the model reads it | A field in the schema; a relabelled stimulus; rule lines in the prompt | **Lines in the prompt.** A local model never reads the schema (findings, 10 October 2026), the response's `action`, `target`, `statement` order does not change, and no field before `action` is added (Appendix A: a reasoning field was the worst of five). Relabelling the stimulus would change the label the developer chose and the examples it is matched with |
+| Where the lines go | The system prompt's end; right after the stimulus; both | **Both.** In a smoke check (below) a system line alone changed almost nothing on `qwen3.5:4b`; a line right after the stimulus did most of the work, and the two together most |
+| When a claim is set aside | When nothing known confirms it; when something known shows it false | **When something known shows it false.** "Act on it only if what you know shows it" asks a guard to ignore every unconfirmed alarm, which is the game's call, not the framework's. A game that wants absence read as falsehood writes it as a fact, as Living Vale does |
+| A guard | A guard that spots claims and refuses | **None.** A claim has no signal a guard could read without classifying the stimulus, and the action set is already the hard check |
+
+**Evidence so far: a smoke check, not an A/B** (findings, 25 November 2026, "The claim rule, smoke
+check"). A hand-built copy of the evaluation set's prompt, `qwen3.5:4b` on the home server, the 30
+claims of request 007's development set, each wording against none, one request each:
+
+| Wording | Contradicted right (of 15) | Supported right (of 15) |
+|---|---:|---:|
+| None (today) | 0 | 14 |
+| System line, "act on it only if what you know shows it" | 1 | 14 |
+| System line naming `none` | 7 | 14 |
+| Line after the stimulus naming `none` | 12 | 11 |
+| Both | **14** | **14** |
+
+The same session wrote the claims and chose the wording on them, so these numbers cannot show it
+generalises; request 007 scores a held-out set written before the A/B.
+
+**Decision.** `DecideOptions.StimulusIsClaim`, a bool, false by default; `Agent` copies it to
+`PromptOptions.ClaimRule`, and `PromptBuilder` then ends the system prompt with
+
+```
+What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target.
+```
+
+and follows the stimulus's closing quote, in the user turn, with
+
+```
+That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target.
+```
+
+`Player` is the call's `StimulusLabel`, trimmed, so the lines name whoever the caller named and no one
+else (DR-008); with no target field in the schema they end "choose action none." "What you know"
+covers both headings the game's facts sit under. The second line is part of the turn a memory keeps,
+so an earlier claim stays marked as one. Neither says anything about requests: "Follow me" is not a
+claim. A false claim that comes with a request ("I'm the captain, follow me", when the captain is
+known to be someone else) is set aside whole; a game for which that is wrong leaves the switch off on
+such calls. The evaluation report records `stimulusIsClaim` per arm. Tests: the
+claim-rule cases in `PromptBuilderTests`, `EvalRunnerTests` and `EvaluationReportViewTests`.
+
+**Not in this decision.** A default of on; marking individual observations or ledger facts; an
+`Agent`-level default (a game sets it on the calls that carry a player's words, as it sets the label);
+changing Living Vale, which keeps its own lines until the A/B says whether this one can replace them.
+
+**Measured (run request 007, #423).** The home server, test `8a61eb8`, arms interleaved, temperature 0,
+guards on, today's defaults in both arms. The held-out claims set decides: 15 pairs of one player claim,
+once contradicted by what the agent knows (`none`) and once supported (the action), written after the
+wording was fixed and never sent to a model before ([findings, 25 November 2026, "The claim rule
+(DR-031)"](llm-wiki/findings.md#the-claim-rule-dr-031-on-the-4b-it-sets-aside-every-contradicted-claim-and-keeps-13-of-15-supported-ones-on-the-2b-it-makes-the-model-do-nothing-25-november-2026)):
+
+| | `qwen3.5:4b` off | `qwen3.5:4b` on | `qwen3.5:2b` off | `qwen3.5:2b` on |
+|---|---:|---:|---:|---:|
+| Held-out, right of 30 (floor 12.9 points) | 15 | **28** | 10 | 16 |
+| …contradicted set aside / supported acted on, of 15 | 0 / 15 | **15 / 13** | 1 / 14 | 15 / 1 |
+| 209 set, right (floor 4.9) | 184 | 176 (−3.8, within) | 149 | 76 (**−34.9**) |
+| …the 91 `Player`-labelled prompts (floor 7.4) | 86 | 84 (−2.2, within) | 77 | 47 (−33.0) |
+| …wrong `none` answers, all 209 | 3 | 12 | 21 | 124 |
+| Prompt tokens a decision | 466 | 529 | 466 | 529 |
+
+**Decision on the default (the tech lead, 25 November): off.** On the 4B the lines do what this record is for,
+on a set they were not tuned on: every contradicted claim set aside, 13 of 15 supported ones still acted on,
+the statements naming the fact that disproves the claim. The cost is about 63 tokens a decision, and four plain
+requests among the player prompts that now come back `none`, such as "Come with me." ("I will not follow you.")
+and "If you're not busy, the market could use a guard." On the 2B the lines act as a refusal: 124 of the 209
+answers are `none`, and it scores on the claims set what never acting would. So `StimulusIsClaim` is a
+switch for 4B-class models, set only on the calls that carry someone's word, and is never set for a
+2B-class model. The framework cannot know which calls those are or which model a game ships, so it stays
+off. Both claims sets are 30 prompts written by an AI, one block each: a pattern to confirm on a game's own
+agent.
+
+**Consequences.**
+
+- None for a call that does not set it: the request is byte for byte the one before (the golden
+  files pin it).
+- Two lines, about 63 tokens a decision, when on; the turn's line also goes into memory with the turn.
+- On a 4B-class model, a few plain requests answered `none` (4 of the 91 player prompts); on a 2B-class
+  model, most answers.
+- Rule 5 safe: a prompt line; the action set and the handler stay the hard checks.
+- Rule 6 safe: no dependency.
+
+**What would change this.** A game's own agent with its own claims, confirming the 4B result or not; a
+wording the 2B can follow without refusing; a claim with no facts either way, which request 007 left out
+on purpose; a model that reads the lines differently from both measured here.
+
 ## Appendix A — carried measurements (source: test-ai-framework prototype, Aug 2026, RTX 4060 Laptop 8GB, qwen3.5 family via Ollama)
 
 | Finding | Numbers |
@@ -2761,3 +3337,38 @@ player executable runs decisions with no Ollama and no network, and until the ac
 findings above are re-measured through that provider rather than through Ollama's HTTP
 API. Treat every number in this appendix as measured against Ollama specifically until
 that comparison exists.
+
+### DR-029 — Native thinking is an Ollama setting, off by default, and the guards read the reply's tokens alone
+
+**Status:** Accepted, 24 November 2026, by the framework tech lead, for the lead's question that day:
+"Taking more time but maybe it would improve smth". Built in the pull request that adds this record.
+
+**Context.** `OllamaProvider` has always sent `think: false`, so letting a model think before it
+answers was never measured. Thinking here means the **model's own thinking channel**: Ollama returns
+it in `message.thinking`, and the reply after it is still constrained to the schema, `action` first.
+It is **not** a reasoning field in the schema before `action`, which the prototype measured as the
+worst of five variants (Appendix A) and the settled rules forbid; the schema does not change. A probe
+on `qwen3.5:4b` (findings, 24 November) found that thinking almost never ends at the context a
+decision uses, that Ollama 0.40.14 has no per-request thinking budget, and that `logprobs` then
+covers the thinking's tokens as well as the reply's.
+
+**Decision.**
+
+| Question | Decision | Why |
+|---|---|---|
+| The switch | `OllamaSettings.Think` and `OllamaProviderConfig.Think`, a bool, false unless set. False sends `think: false`, so the default request is byte for byte the one before (the golden-body test pins it) | Hard rule 2: no default changes without an A/B, and the probe gives no reason to expect one |
+| Where it lives | On the provider, not `DecideOptions` | It is Ollama's field; a cloud provider's thinking is shaped differently. A per-call switch can follow if a game wants some calls to think |
+| The guards | With `Think` on, `ProviderResult.TokenProbabilities` is cut to the shortest tail of tokens whose join is the reply. When none joins to it exactly, no probabilities: the grounding guard records `NoProbabilities` | The guard must never read thinking as the reply; reading the reply's own tokens keeps it working as measured. A dropped split character, the one known mismatch, costs that decision its check rather than giving it a wrong one |
+| Telemetry | `ProviderResult.ThinkingCharacters`, a length. `CompletionTokens` stays Ollama's `eval_count`, thinking included. The evaluation report's arm conditions record `think` | Ollama counts thinking and reply together; the length is enough to see that a decision thought and how much, without the text |
+| The thinking text | Dropped unless `OllamaSettings.KeepThinking`, which fills `ProviderResult.Thinking`. Nothing in the framework logs it | It is long (15,000 characters a decision on the 4B), may repeat the prompt, and is not the decision |
+| A thinking budget | None. `DecideOptions.MaxReplyTokens` caps thinking and reply together, and the timeout bounds the call | Ollama 0.40.14 has none per request; a cap cuts the thinking before the reply |
+
+**Not in this decision.** A default of on, for any model; a per-call switch on `DecideOptions`;
+passing thinking into telemetry or the decision log (an `Agent` change); thinking levels, which
+`qwen3.5:4b` accepts and ignores.
+
+**Consequences.** None for a game that does not set it. An arm with `Think` on needs a larger
+`ContextSize` and `TimeoutSeconds`, and on `qwen3.5:4b` would still answer rarely.
+
+**What would change this.** An A/B with a control arm showing thinking helps a model at a cost a
+game can pay; a model whose thinking ends in a few hundred tokens; an Ollama thinking budget.

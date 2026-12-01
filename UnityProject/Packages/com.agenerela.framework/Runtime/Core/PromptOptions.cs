@@ -62,8 +62,10 @@ namespace Agenerela
 
         /// <summary>
         /// Whether the system prompt lists the actions offered, each with its description, and the
-        /// targets offered, each with its own line when it has one (#190, Living Vale #1). Off by
-        /// default. <c>Agent</c> copies it from <see cref="DecideOptions.ListActionsAndTargets"/>.
+        /// targets offered, each with its own line when it has one (#190, Living Vale #1). Off here,
+        /// so the builder adds the list only when asked; <c>Agent</c> copies it from
+        /// <see cref="DecideOptions.ListActionsAndTargets"/>, which is on by default since 24 November
+        /// 2026 (DR-027), so every agent's request carries it unless the call turns it off.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -93,9 +95,13 @@ namespace Agenerela
         /// listed by id. With no target field in the schema there is no target list.
         /// </para>
         /// <para>
-        /// <b>Unmeasured.</b> Its form follows the "Around you" list of the probe DR-016 measured, which
-        /// listed targets the same way, but no actions, and was never measured on its own. It stays
-        /// off until the evaluation A/B shows it helps (#151, hard rule 2).
+        /// <b>Measured.</b> Its form follows the "Around you" list of the probe DR-016 measured. On the
+        /// 209-prompt evaluation set (findings, 23 November 2026, "ListActionsAndTargets off / on,
+        /// again") <c>qwen3.5:4b</c> went from 170 to 184 right, +6.7 points against a floor of 4.9,
+        /// the same answers on a repeat; almost all of it in situations (+15.5), with wrong
+        /// <c>none</c> answers falling from 14 to 3. <c>qwen3.5:2b</c> gained 4.8, within noise. So it
+        /// is on by default for an agent's calls (DR-027); with it off the prompt is the one from
+        /// before it, byte for byte.
         /// </para>
         /// </remarks>
         public bool ListActionsAndTargets;
@@ -137,6 +143,43 @@ namespace Agenerela
         /// <see cref="DecideOptions.StatementRulesWording"/>. With no rules there is no line to word.
         /// </summary>
         public StatementRulesWording StatementRulesWording = StatementRulesWording.YourStatement;
+
+        /// <summary>
+        /// Whether the request carries the claim rule (#190, Living Vale #18, DR-031): the stimulus is
+        /// someone's word, and a claim what the agent knows shows false is not acted on. Off by
+        /// default, which leaves the prompt exactly as it was. <c>Agent</c> copies it from
+        /// <see cref="DecideOptions.StimulusIsClaim"/>.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <see cref="PromptBuilder.Build"/> adds two lines, naming the stimulus by
+        /// <see cref="StimulusLabel"/>, trimmed. The system prompt's last line, after the target rule
+        /// when that is sent too:
+        /// </para>
+        /// <code>
+        /// What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target.
+        /// </code>
+        /// <para>
+        /// and, in the user turn, right after the stimulus's closing quote and before any of the call's
+        /// own observations placed there (<see cref="Agenerela.ObservationPlacement.WithStimulus"/>):
+        /// </para>
+        /// <code>
+        /// Player: "The bridge is out." That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target.
+        /// </code>
+        /// <para>
+        /// With no target field in the schema, both end "choose action none." "What you know" is what
+        /// sits under the identity's "What you know:" and the observations' "What you know right now:".
+        /// The second line is part of <see cref="Providers.DecisionRequest.Stimulus"/>, so a memory
+        /// that keeps that turn keeps it too; <see cref="Providers.DecisionRequest.StimulusText"/> is
+        /// the stimulus alone.
+        /// </para>
+        /// <para>
+        /// <b>Measured, off by default</b> (DR-031, run request 007): on <c>qwen3.5:4b</c> it sets aside
+        /// claims the facts contradict at a cost within noise; on <c>qwen3.5:2b</c> it turns most answers
+        /// into <c>none</c>. <see cref="DecideOptions.StimulusIsClaim"/> gives the numbers.
+        /// </para>
+        /// </remarks>
+        public bool ClaimRule;
 
         /// <summary>
         /// Whether the few-shot block shows each action's

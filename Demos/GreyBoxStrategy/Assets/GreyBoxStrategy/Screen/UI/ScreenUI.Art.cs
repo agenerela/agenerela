@@ -22,6 +22,13 @@ namespace GreyBoxStrategy.Realm
             set => PlayerPrefs.SetInt(YourFaceKey, ((value % ArtCatalogue.PlayerFaces) + ArtCatalogue.PlayerFaces) % ArtCatalogue.PlayerFaces);
         }
 
+        // Set when you click your own portrait: you chose a face from the pack, so a generated one no longer shows for you.
+        private bool chosePackFace;
+
+        /// <summary>The ruler's generated portrait this game (DR-025), or null: none was made, or you picked a pack face for yours.</summary>
+        private Texture2D GeneratedFace(string country) =>
+            chosePackFace && country == You ? null : RulerArtServer.PortraitOf(country);
+
         private Dictionary<string, string> rulerFaces;
         private string rulerFacesFor;
 
@@ -48,7 +55,7 @@ namespace GreyBoxStrategy.Realm
         private Image RulerFace(string country)
         {
             var look = CountryLook.Of(country);
-            var tex = ArtCatalogue.Portrait(FaceOf(country));
+            var tex = GeneratedFace(country) ?? ArtCatalogue.Portrait(FaceOf(country));
             if (tex != null) return new Image { image = tex, uv = HeadCrop, scaleMode = ScaleMode.ScaleAndCrop };
             return new Image { image = portraits, uv = Faces.Uv(Players?.GetValueOrDefault(country)?.Persona, (look?.Slot ?? 0) % 2), scaleMode = ScaleMode.ScaleAndCrop };
         }
@@ -59,7 +66,7 @@ namespace GreyBoxStrategy.Realm
         /// </summary>
         private VisualElement RulerPortrait(string country, float width, float height, string tip = null)
         {
-            var tex = ArtCatalogue.Portrait(FaceOf(country), small: height <= 80);
+            var tex = GeneratedFace(country) ?? ArtCatalogue.Portrait(FaceOf(country), small: height <= 80);
             if (tex != null) return Framed(tex, new Rect(0, 0, 1, 1), width, height, tip);
             string persona = Players?.GetValueOrDefault(country)?.Persona;
             if (portraits != null && persona != null)
@@ -87,7 +94,9 @@ namespace GreyBoxStrategy.Realm
             if (mine && e is Image img)
                 img.RegisterCallback<ClickEvent>(_ =>
                 {
-                    YourFace = YourFace + 1;
+                    // The first click leaves the generated face for the pack's face you last chose; later ones step on.
+                    if (!chosePackFace && RulerArtServer.PortraitOf(country) != null) chosePackFace = true;
+                    else YourFace = YourFace + 1;
                     if (ArtCatalogue.Portrait(FaceOf(country)) is Texture2D next) img.image = next;
                 });
             return e;
@@ -107,5 +116,46 @@ namespace GreyBoxStrategy.Realm
         /// <c>picture.image = ui.EventPicture(e.TemplateId)</c>.
         /// </summary>
         public Texture2D EventPicture(string templateId) => ArtCatalogue.Event(templateId);
+
+        // The open event card's picture, so one painted while it is open hangs in it at once.
+        private (string Key, Image Picture) shownPicture;
+        private bool listening;
+
+        /// <summary>What the open event card's picture shows: "painted", "painting", "pack" or "empty"; null with no card.</summary>
+        public string EventPictureState { get; private set; }
+
+        /// <summary>
+        /// The event card's picture: the one painted for this event's story (<see cref="EventArt"/>) when it is here,
+        /// else the art pack's for its kind with a small "Painting" mark while its own is being painted, else the empty
+        /// frame. A picture that arrives while the card is open replaces the pack's in place.
+        /// </summary>
+        private VisualElement EventPictureFrame(EventRecord r)
+        {
+            var picture = new Image { scaleMode = ScaleMode.ScaleAndCrop, name = "story-picture" }; picture.AddToClassList("story-picture");
+            var own = EventArt.PictureFor(r);
+            picture.image = own ?? EventPicture(r.Template);
+            if (picture.image == null) { var hint = new Label("A picture of the event will hang here"); hint.AddToClassList("story-picture-hint"); picture.Add(hint); }
+            bool painting = own == null && EventArt.Painting(r);
+            if (painting)
+            {
+                var mark = new Label("Painting this event's own picture...") { name = "story-picture-painting" }; mark.AddToClassList("story-picture-painting");
+                picture.Add(mark);
+            }
+            EventPictureState = own != null ? "painted" : painting ? "painting" : picture.image != null ? "pack" : "empty";
+            shownPicture = (EventArt.KeyOf(r), picture);
+            if (!listening) { EventArt.Arrived += PictureArrived; listening = true; }
+            return picture;
+        }
+
+        private void PictureArrived(string key)
+        {
+            var (shownKey, picture) = shownPicture;
+            if (picture == null || eventCard == null || shownKey != key || picture.panel == null) return;
+            var tex = EventArt.PictureFor(key);
+            if (tex == null) return;
+            picture.image = tex;
+            picture.Clear(); // the hint and the painting mark
+            EventPictureState = "painted";
+        }
     }
 }

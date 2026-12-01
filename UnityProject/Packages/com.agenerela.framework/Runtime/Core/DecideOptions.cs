@@ -81,16 +81,19 @@ namespace Agenerela
 
         /// <summary>
         /// Whether this call's system prompt lists the actions offered with their descriptions, and
-        /// the targets offered with their own lines (#190). Off by default: unmeasured, and owed an
-        /// A/B run before it becomes the default (#151). <see cref="PromptOptions.ListActionsAndTargets"/>
-        /// says what it adds.
+        /// the targets offered with their own lines (#190). On by default since 24 November 2026
+        /// (DR-027): on the evaluation set it made <c>qwen3.5:4b</c> 6.7 points more accurate, beyond
+        /// the noise floor, and cost <c>qwen3.5:2b</c> nothing. False sends the prompt every call sent
+        /// before, byte for byte, as an A/B run's control arm does.
+        /// <see cref="PromptOptions.ListActionsAndTargets"/> says what it adds.
         /// </summary>
         /// <remarks>
         /// For a provider that never reads the schema, such as Ollama, where a model otherwise learns
-        /// the actions only from the few-shot examples. A target object says what it is by
-        /// implementing <see cref="IDescribedTarget"/>.
+        /// the actions only from the few-shot examples, and so never sees their descriptions. A target
+        /// object says what it is by implementing <see cref="IDescribedTarget"/>. The list makes every
+        /// prompt longer by a line an action and a line a target, up to <see cref="MaxListedTargets"/>.
         /// </remarks>
-        public bool ListActionsAndTargets;
+        public bool ListActionsAndTargets = true;
 
         /// <summary>
         /// The most targets <see cref="ListActionsAndTargets"/> lists, 12 by default
@@ -134,6 +137,54 @@ namespace Agenerela
         /// decision record says otherwise. An identity without rules is not changed by any value.
         /// </remarks>
         public StatementRulesWording StatementRulesWording = StatementRulesWording.YourStatement;
+
+        /// <summary>
+        /// The caller's word that this call's stimulus is someone's say-so, not something the game
+        /// has checked (#190, Living Vale #18, DR-031). On, the request carries the claim rule: a line
+        /// ending the system prompt and one after the stimulus, saying that what the stimulus's speaker
+        /// says is a claim, and that when what the agent knows shows it false the agent chooses
+        /// <c>none</c> (<see cref="PromptOptions.ClaimRule"/> quotes both). Off by default, and with it
+        /// off every request is byte-identical to one sent before it existed. Measured: a switch for
+        /// 4B-class models, set only on calls that carry someone's word; never set it for a 2B-class
+        /// model.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <b>Measured</b> (run request 007, findings, 25 November 2026, "The claim rule (DR-031)"). On
+        /// <c>qwen3.5:4b</c> a held-out set of player claims went from 15 to 28 of 30 right: every claim
+        /// the agent's facts contradicted was set aside, and 13 of 15 its facts supported were still
+        /// acted on. On the 209-prompt set it cost 3.8 points, within noise, at about 63 tokens a
+        /// decision, and four plain requests (of the 91 player prompts) came back <c>none</c>, such as
+        /// "Come with me.". On <c>qwen3.5:2b</c> it acts as a refusal: 124 of the 209 answers were
+        /// <c>none</c>, 34.9 points lost. So the default stays off (DR-031).
+        /// </para>
+        /// <para>
+        /// The framework never decides whether a stimulus is a claim (DR-008): a player's line, a
+        /// rumour and a report the game trusts all arrive as text. The caller sets this on the calls
+        /// whose stimulus it has not checked, typically a player's chat, and leaves it off for an
+        /// event the game raised itself.
+        /// </para>
+        /// <para>
+        /// A claim is set aside only when a fact shows it false, never for want of one: a guard told
+        /// "the bridge is on fire" with nothing known about the bridge still goes. A game that wants
+        /// an unconfirmed claim treated as false says so in a fact, as Living Vale does ("No witness
+        /// account of your raid has reached the traveler").
+        /// </para>
+        /// <para>
+        /// What counts as known is what the game put there: the identity's
+        /// <see cref="AgentIdentity.Knowledge"/>, the observation sources (a <see cref="FactLedger"/>
+        /// included) and <see cref="Observations"/>. So put only what the game has verified there.
+        /// Someone's unchecked word that the game wants mentioned goes in as a report of it ("Fen
+        /// says the bridge is out"), which is itself true. Earlier turns in memory carry the same
+        /// label, so the rule covers what was claimed in them too.
+        /// </para>
+        /// <para>
+        /// The rule is a prompt line, not a guard: the action set is still the protection. A target
+        /// or action that a claim must never unlock is offered only once the game's state allows it
+        /// (<see cref="ITargetAvailability"/>, availability), and the handler checks again.
+        /// </para>
+        /// </remarks>
+        public bool StimulusIsClaim;
 
         /// <summary>
         /// Whether this call asks for the free-text <c>statement</c> at all (#266). On by default,

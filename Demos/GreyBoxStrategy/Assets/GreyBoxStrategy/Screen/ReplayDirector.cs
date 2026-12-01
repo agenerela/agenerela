@@ -76,6 +76,7 @@ namespace GreyBoxStrategy.Realm
             cam = Camera.main;
             // A generated world is made, played and drawn behind a loading card, off the main thread
             // where it can be, so the screen never freezes while it waits.
+            if (pendingWorld == null) RulerArtServer.Clear(); // the court art is a generated world's alone
             if (pendingWorld != null) yield return LoadGeneratedWorld();
             else if (pendingClassic != null) yield return LoadClassicWrits();
             StartScreen();
@@ -122,6 +123,7 @@ namespace GreyBoxStrategy.Realm
                 LinePressed = l =>
                 {
                     if (l.Event.Kind == ReplayEventKind.Story) { OpenEvent(l.Event); return; }
+                    if (l.Event.Table != null) { OpenEvent(TableCard(l.Event)); return; } // a harvest, bandits, unrest: its card
                     if (l.Event.Kind == ReplayEventKind.Battle) { if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); ui.ShowBattle(l.Event); return; }
                     if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); else if (l.Country != null) PanTo(ui.CapitalIndex(l.Country));
                     if (CanInspect(l.Event)) ui.ShowCard(DecisionCard.From(l.Event));
@@ -139,6 +141,8 @@ namespace GreyBoxStrategy.Realm
             if (world != null) ui.ProvinceLabelSize = i => labelSizes[i];
             ui.Land = world?.Geometry != null ? world : null;
             ui.BuildPanels();
+            // The world's name and story at the head of the chronicle, when the loremaster gave any (#20, world lore).
+            if (world != null && worldLore != null && worldLore.Any) ui.SetWorld(world.Name, world.Backstory);
             ui.ModePressed = SetMode;
             ui.FollowPressed = Follow;
             ui.DiplomacyPressed = ToggleDiplomacy;
@@ -661,7 +665,9 @@ namespace GreyBoxStrategy.Realm
 
         private IEnumerator Gate()
         {
+            AtGate = true;
             while (!playing && !stepOnce) yield return null;
+            AtGate = false;
             stepOnce = false;
         }
 
@@ -727,6 +733,8 @@ namespace GreyBoxStrategy.Realm
                     yield return Wait(0.9f);
                     ui.SetThinking(false);
                 }
+                // Each event's own picture, asked for as the turn begins to land, painted while it plays (EventArt).
+                if (turn.Turn >= skipUntilTurn) PaintEvents(turn.Events);
                 for (eventIndex = 0; eventIndex < turn.Events.Count; eventIndex++)
                 {
                     var e = turn.Events[eventIndex];
@@ -744,10 +752,12 @@ namespace GreyBoxStrategy.Realm
                         continue;
                     }
                     if (pauseBefore != null && e.Kind.ToString() == pauseBefore) { pauseBefore = null; playing = false; ui.SetPlaying(false, speed); }
+                    if (DemoHoldBefore != null && DemoHoldBefore(e)) { DemoHoldBefore = null; playing = false; ui.SetPlaying(false, speed); }
                     yield return Gate();
                     Current = e.Kind.ToString();
                     yield return Land(e);
                     Current = "";
+                    if (DemoHoldAfter != null && DemoHoldAfter(e)) { DemoHoldAfter = null; playing = false; ui.SetPlaying(false, speed); }
                 }
                 // The turn strip: what each realm did, once the turn has landed (ScreenUI.TurnStrip.cs).
                 ui.ShowTurnStrip(turn.Turn, turn.Events, turn.End);

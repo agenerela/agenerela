@@ -72,7 +72,9 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
   schema rather than forbidden in prose.
 - A model served through Ollama never reads the response schema: it only constrains
   sampling, so field and action descriptions in it reach no local model (findings,
-  10 October 2026). Anything a local model must read goes in the prompt. Re-run
+  10 October 2026). Anything a local model must read goes in the prompt, which is why the
+  prompt lists the offered actions and targets by default (`DecideOptions.ListActionsAndTargets`,
+  DR-027: +6.7 points on `qwen3.5:4b`, beyond noise). Re-run
   `tools/benchmarks/schema_visibility_probe.py` after an Ollama upgrade.
 
 ## Repo layout
@@ -80,6 +82,7 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
 | Path | Contents |
 |---|---|
 | `UnityProject/Packages/com.agenerela.framework/` | The package — everything shippable |
+| `UnityProject/Packages/com.agenerela.sdcpp/` | A second package, local image models: stable-diffusion.cpp in-process behind `IImageProvider` (DR-028). Its native builds and model files are downloaded into `StreamingAssets` and never committed |
 | `UnityProject/Assets/Evaluation/` | The labelled prompt set, its 76 prompts so far (#13, #85), and `agent.json`, the agent they are measured against; its `README.md` documents the format. The package's `EvalRunner` (#145) scores it in an A/B run, and the Prompt Set window (#134) writes and labels it. `Interim/` beside it is a 389-prompt set written and labelled by AI models, used until #147's curated set exists |
 | `Demos/<Game>/` | Demo games — one full Unity project each, loading the package by relative path (DR-010). So far `GreyBoxVillage/` (#153), `GreyBoxVillageClassic/` (the pre-v2 village, kept for comparison), `LivingVale/` (#69) and `GreyBoxStrategy/` (#20, headless so far, with a model seat); `Demos/README.md` lists the rest planned |
 | `docs/` | Build plan, llm-wiki, screen designs and course materials — [`docs/README.md`](docs/README.md) maps them |

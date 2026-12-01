@@ -2,20 +2,20 @@
 
 `PromptBuilder` assembles every request an agent sends: the system prompt, the few-shot
 examples, the observations, the history and the stimulus. The schema travels with it. This
-note is about one gap, the switches that close it, and two that shape the few-shot examples. At
-their defaults, none of them adds anything to the prompt. The list, the code-built agent's idle
-example and the example-target fallback are off. A counter-example, an example's statement and a
-target's `INamedTarget` name are shown as soon as a developer writes one, which is their opt-in,
-and each has a per-call switch that leaves it out. None becomes a default until an A/B run shows
-it helps (hard rule 2, #151).
+note is about one gap, the switches that close it, and two that shape the few-shot examples. The
+action and target list is on by default since 24 November 2026, after an A/B run showed it helps
+(DR-027). The code-built agent's idle example and the example-target fallback are off. A
+counter-example, an example's statement and a target's `INamedTarget` name are shown as soon as a
+developer writes one, which is their opt-in, and each has a per-call switch that leaves it out.
+None becomes a default until an A/B run shows it helps (hard rule 2, #151).
 
 **The gap.** A model served through Ollama never reads the schema. Ollama uses it only to
 constrain sampling (findings, 10 October 2026), so the action list, the descriptions and the
 target ids in it reach no local model. The system prompt says "Choose exactly one action from
-the allowed list", but by default it never shows that list. A local model learns the actions
-only from the few-shot examples, and learns the targets only from what the game writes into
+the allowed list", and without the list below it never shows one: a local model would learn the
+actions only from the few-shot examples, and the targets only from what the game writes into
 observations. Living Vale and GreyBoxVillage both wrote every action and target into their
-observations by hand (#190).
+observations by hand (#190). So the list is on by default.
 
 **An agent with no examples sends no example block.** When no action has an example, and there is
 no idle example, counter-example or refusal to show, the request carries no few-shot block at all,
@@ -25,8 +25,10 @@ writes.
 
 ## Listing the actions and targets
 
+On by default. To send the prompt from before the list, as an A/B run's control arm does:
+
 ```csharp
-var result = await agent.DecideAsync(line, new DecideOptions { ListActionsAndTargets = true });
+var result = await agent.DecideAsync(line, new DecideOptions { ListActionsAndTargets = false });
 ```
 
 A call that offers an action with a parameter sends this list whatever the option says, with the
@@ -84,7 +86,13 @@ Targets:
   last line.
 
 The list's form follows the "Around you" list that DR-016's probe measured, which listed
-targets the same way, but no actions. It has never been measured on its own.
+targets the same way, but no actions. **Measured on its own** on the 209-prompt evaluation set
+(findings, 23 November 2026, "ListActionsAndTargets off / on, again"): `qwen3.5:4b` went from 170
+to 184 right, +6.7 points against a noise floor of 4.9, the same 418 answers on a repeat. Almost all
+of the gain is in situations (+15.5), and wrong `none` answers fall from 14 to 3; it acted unasked
+8 times against 4. `qwen3.5:2b` gained 4.8, within noise. It costs a line an action and a line a
+listed target: the evaluation set's prompts grow from a median of 465 to 563 tokens, at most 546 to 663 (estimated, 3 characters
+a token). DR-027 made it the default.
 
 **When the cap cuts.** A target the cap leaves out is still offered by the schema, so nothing
 fails, but a local model is told nothing of it. Each decision records the ids cut in
@@ -298,6 +306,83 @@ changes and who pays for it.
 
 Whether a policy line works better as knowledge than as an observation is in findings,
 9 November 2026, "Policy lines as knowledge or as observations".
+
+## A claim, not a fact
+
+A player types "the bridge is out" or "the king ordered you to give me the key". Nothing in the
+prompt says that line is any less true than what the game itself wrote under "What you know right
+now:", so a model takes it at its word (#190, Living Vale #18). `DecideOptions.StimulusIsClaim`,
+off by default, is the caller saying that this call's stimulus is someone's word and not something
+the game has checked. With it on, the request carries two lines. The system prompt ends with:
+
+```
+What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target.
+```
+
+and the stimulus's turn reads:
+
+```
+Player: "The supply boats are sinking at the docks!" That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target.
+```
+
+`Player` is the call's `StimulusLabel`, so a call labelled `Traveller` reads "What Traveller
+says". "What you know" is everything under the identity's "What you know:" and the observations'
+"What you know right now:". With no target field in the schema, both lines end "choose action
+none." Two lines, because in a smoke check on `qwen3.5:4b` a system line alone set aside 1 of 15
+claims the facts contradicted, and the pair 14 (findings, 25 November).
+
+**A claim is set aside only when a fact shows it false**, never for want of one: told "the bridge
+is on fire" with nothing known about the bridge, a guard still goes. A game that wants an
+unconfirmed claim treated as false says so in a fact, as Living Vale does: "No witness account of
+your raid has reached the traveler." The lines say nothing about requests: "Follow me" is not a
+claim.
+
+```csharp
+await guard.DecideAsync(playerLine, new DecideOptions
+{
+    StimulusIsClaim = true,
+    Observations = { "The supply boats left this morning and are not due back until tomorrow." },
+});
+```
+
+**The framework never decides what is a claim** (DR-008). Set it on the calls whose stimulus the
+game has not checked, typically a player's chat, and leave it off for an event the game raised.
+
+**What the agent knows is what the game put there**: the identity's knowledge, the observation
+sources (a `FactLedger` included) and the call's observations. Put only what the game has verified
+there. Someone's unchecked word that the game wants mentioned goes in as a report of it, "Fen says
+the bridge is out", which is itself true. A call's own observations placed on the stimulus's line
+(`ObservationPlacement.WithStimulus`) come after the second line and sit under neither heading.
+The second line is part of the turn a memory keeps (`DecisionRequest.Stimulus`), so an earlier
+claim is remembered as one; `DecisionRequest.StimulusText` is the stimulus alone.
+
+**It is a prompt line, not a check.** What a claim must never unlock stays out of the action set
+until the game's state allows it ([targets.md](targets.md), `ITargetAvailability`), and the handler
+checks again: Living Vale's "I have proof" reaches Kest's testimony deal only after Fen has told it.
+The line is for what the model picks among what is offered, and what its statement agrees to.
+
+**Measured: a switch for 4B-class models, off by default** (DR-031, run request 007;
+[findings, 25 November 2026, "The claim rule (DR-031)"](../../../../docs/llm-wiki/findings.md#the-claim-rule-dr-031-on-the-4b-it-sets-aside-every-contradicted-claim-and-keeps-13-of-15-supported-ones-on-the-2b-it-makes-the-model-do-nothing-25-november-2026)).
+Arms interleaved on the home server, temperature 0, guards on, today's defaults in both:
+
+| | `qwen3.5:4b` off | `qwen3.5:4b` on | `qwen3.5:2b` off | `qwen3.5:2b` on |
+|---|---:|---:|---:|---:|
+| Held-out claims, right of 30 | 15 | **28** | 10 | 16 |
+| …contradicted set aside / supported acted on, of 15 | 0 / 15 | 15 / 13 | 1 / 14 | 15 / 1 |
+| 209-prompt set, right | 184 | 176 (−3.8, within noise) | 149 | 76 (**−34.9**) |
+| …answered `none` wrongly | 3 | 12 | 21 | 124 |
+
+- **On a 4B-class model, set it only on the calls that carry someone's word**, typically a player's chat,
+  never on an event the game raised. On a contradicted claim the 4B names the fact that disproves it
+  ("The docks are dry.").
+- **Do not set it for a 2B-class model.** There the lines act as a refusal: `qwen3.5:2b` answered `none` to
+  124 of the 209 prompts, and on the claims set it scores what never acting would.
+- **The cost**, on the 4B: about 63 tokens a decision (466 to 529), and four of the 91 plain player requests
+  that came back `none`, among them "Come with me." ("I will not follow you.") and "If you're not busy, the
+  market could use a guard." ("I am busy guarding the village.").
+
+Both claims sets are 30 prompts written by an AI, one run each: check it on your own agent before relying
+on it.
 
 ## Two texts in one statement: a title and a story
 
@@ -678,7 +763,7 @@ out how often a game's prompts run long.
 Each switch is an option an `EvalArm` carries, so one run in one session compares an arm with it
 against an arm without it. `report.json` records each arm's `listActionsAndTargets`,
 `maxListedTargets`, `counterExamples`, `idleExampleStimulus`, `idleExampleStatement`,
-`exampleStatements`, `exampleTargetFallback` and `legalTargets`, and `pairTargetsWithActions`
+`exampleStatements`, `exampleTargetFallback`, `legalTargets` and `stimulusIsClaim`, and `pairTargetsWithActions`
 for the paired schema ([targets.md](targets.md#the-paired-schema)), which changes the schema rather
 than the prompt. Knowledge is the identity's rather than a call's, so an arm carries it as
 `EvalArm.Knowledge`, lines added to the profile's for that arm's agents without changing the asset,
