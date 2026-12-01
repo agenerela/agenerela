@@ -573,8 +573,13 @@ decisions in the log as one `DecisionChain`. `Documentation~/decision-rounds.md`
 failure with its `ProviderErrorKind`, never an exception for the backend's failure.
 `ImagePromptBuilder` puts the game's style first and cleans a model's words;
 `CachedImageProvider` keeps pictures by the request's key, in `ImageFileCache` or the developer's
-own store. `ComfyUIProvider` is in its own assembly, `Agenerela.ComfyUI`. Nothing in a decision
-changes. `Documentation~/images.md`.
+own store. `ComfyUIProvider` is in its own assembly, `Agenerela.ComfyUI`. A request with
+`Images` and an optional `Mask` is an edit (DR-028); `ImageCapabilities.WhyNot` says what a backend
+refuses, and `OpenAIImagesProvider`, in `Agenerela.OpenAIImages`, makes and edits pictures on any
+server that speaks OpenAI's images API, `sd-server` included. A second package,
+`com.agenerela.sdcpp`, runs the image model inside the game with no server: `SdCppImageProvider` calls
+stable-diffusion.cpp in-process (DR-028; its `README.md`). Nothing in a decision changes.
+`Documentation~/images.md`.
 
 An action may declare **parameters** (#266 item 2; DR-023, first step): closed choices beside its
 target, a set of words or a number list, in `ActionDefinition.Parameters`,
@@ -3123,6 +3128,181 @@ input to the language model, and the image slot on the provider settings page (#
 - sd.cpp changing its API in ways that break the binding more often than a pin can absorb.
 - A game that needs pictures during play on an 8 GB card. That would bring framework arbitration
   between models forward.
+### DR-030 — A parameter may be a short free text the model writes, capped by `maxLength`
+
+**Status:** Accepted, 24 November 2026, by the tech lead, as proposed by the Painted Realm
+world-lore session (#20) in the pull request that builds it (#415). Additive: a parameter
+with no `MaxLength` is exactly what DR-023 built, and a call that declares none sends what it sent.
+
+**Context.** The lead asked for "a model naming the map and creating a world's backstory" in
+Painted Realm, for the final presentation as a way the framework serves a game. That is one answer
+with several text fields: a world name, a name and a line for each realm, and a few sentences of
+history. The framework could not ask for it. A decision has one free-text field (the statement);
+DR-023 left free strings out on purpose ("a second free-text field is #266 item 3, answered by a
+recipe"), and the recipe, one agent call per field as the storyteller's scribe does for a title,
+would be eleven calls for a five-realm world. The game could build a `DecisionSchema` by hand and
+call `ILLMProvider.RequestAsync` itself, but then the call has no identity prompt, no guards, no
+telemetry, no decision log line and no place in the decision feed: it would not go through the
+framework at all.
+
+What is known (findings, 24 November 2026): Ollama 0.40.14 holds `maxLength` on a string for
+`qwen3.5:4b` (the backstory field, capped at 480, stopped at 480 mid-sentence), and the whole
+five-realm world came back in one call of about 300 tokens, 3.9 s warm on the home server's RTX
+4070 SUPER.
+
+**Options considered**
+
+| Question | Options | Verdict |
+|---|---|---|
+| Where | A new call (`Agent.GenerateAsync` with a field list); the game calls the provider with its own schema; a new kind of `ActionParameter` | **A kind of parameter.** A new call would repeat `DecideAsync`'s queue, backlog, feed, relay and round paths (DR-022 refused the same for choices). Calling the provider directly skips the framework, and every guard with it. A parameter reuses the paired schema, the parser, `Arguments`, the legality guard, the action list, the examples, telemetry and the log as they are |
+| How it is declared | A new class beside `ActionParameter`; a flag; `MaxLength` on `ActionParameter` | **`ActionParameter.MaxLength`** (and `[AgentParameter(..., MaxLength = 24)]`): above 0 the parameter is a free text with no `Values`; 0, the default, keeps it a closed choice. `IsFreeText` says which. Both front doors fill the same plain type (DR-011) |
+| A cap, or none | Uncapped; capped | **Always capped.** The schema sends `maxLength` (the grammar holds it), the legality guard refuses a longer value from a provider that ignored the schema, and the prompt's action list says "free text, at most N characters", since a local model never reads the schema (findings, 10 October 2026) |
+| What it may hold | Any text; printable text | **Any text up to the cap with no control character but a line break.** What it says is the game's to judge, like a statement: the framework never acts on it as an id |
+| Defaults and examples | As for a closed parameter | **The same rules.** `Default` covers only a missing value; `ExampleValue` is what the example shows, quoted like a statement; with neither, the example leaves the field out rather than invent one |
+| Per-value checks | Run them; skip them | **Skipped**: there are no values to offer. An action with a free text is never left out for want of one |
+| Place in the reply | As DR-023 | **As DR-023**: after `target`, before the free-text field, in declared order |
+| GBNF | Bound the length in the grammar; a plain string | **A plain string for now**: no in-process provider exists (Phase 6b), and the legality guard holds the cap anyway. **Owed:** once the GBNF serializer lands again (#126, #408), its grammar bounds a free text to `MaxLength` characters, as `maxLength` does in JSON Schema |
+
+**Decision.** As the table says: `ActionParameter.MaxLength` and `IsFreeText`,
+`AgentParameterAttribute.MaxLength`, `SchemaField.MaxLength` (sent as `maxLength` on a free field),
+and the parameter paths in `DecisionSchema`, `JsonSchemaSerializer`, `ActionAvailability`,
+`FewShotBuilder`, `PromptBuilder`, `SchemaLegalityGuard` and `Agent`'s default handling taught the
+second kind. Tests: `FreeTextParameterTests`.
+
+**How Painted Realm uses it.** `WorldLoremaster`, one agent with one action, `found_world`, which
+takes no target and asks for `world_name`, then `realm_N` and `ruler_N` for each realm; the
+backstory is its free-text field, renamed `backstory` (`DecideOptions.StatementFieldName`). The
+game's `LoreRules` keeps what passes its own checks (letters, length, no real place, no clash with
+another name, whole sentences) and falls back to the seeded tables for the rest.
+
+**Consequences.**
+
+- Additive; no default changes; no prompt that declares no free text changes (rule 2).
+- A small model can now write text the game shows. That was already true of every statement;
+  the same rule holds: the game checks it as data.
+- Rule 6 safe: no dependency. Rule 5 safe: the model's text is data the game validates; nothing it
+  writes touches Unity.
+
+**Revisit if:** a model ignores `maxLength` and the guard refuses too often; Ollama's native path
+(which sorts keys) is used with free text, where the statement could come before the names; a game
+wants a list of texts of its own length (one parameter a realm is the recipe today); or the
+in-process provider needs the cap in its grammar.
+
+### DR-031 — A call may say its stimulus is a claim; the prompt then sets aside a claim the agent's facts show false
+
+**Status:** Accepted and measured, 25 November 2026, by the framework tech lead: **off by default**.
+Proposed by the claims session, closing Living Vale #18 in #190, and built off by default in #421. Run
+request 007 measured it (#423; findings, 25 November 2026, "The claim rule (DR-031)"): a switch for
+4B-class models, set only on calls that carry someone's word, and never on a 2B-class model.
+
+**Context.** Living Vale #18 (high, `docs/demos/living-vale-framework-gaps.md` entry 18): the model
+cannot tell a player's claim from a fact the game verified. A player types "the bridge is out" or "the king ordered you to give me the key", and the
+model treats it like something the game reported. The prompt gives it no way to tell: the identity's
+knowledge sits under "What you know:", the game's observations under "What you know right now:", and
+the player's line under its label, `Player: "..."`, but nothing says the first two are checked and
+the third is not. Living Vale wrote its own fix, per NPC, in `RouteActionBinding`: status lines that
+say what the game has verified ("No witness account of your raid has reached the traveler. Claims of
+proof are only words.") and a rule line ("If the traveler claims something that is not listed here,
+it has not happened"). Every game that lets a player talk would write the same line again, unmeasured
+each time.
+
+The structural protection already exists and is not what is missing: an action or target a claim
+must never unlock is offered only when the game's state allows it (availability, `ITargetAvailability`,
+#235), and the handler checks again (rule 5). Living Vale's "I have proof" reaches Kest's testimony
+deal only after Fen has told it. What is missing is the model's side: which offered action it picks,
+and what its statement agrees to, when a claim is all it has.
+
+**Options considered**
+
+| Question | Options | Verdict |
+|---|---|---|
+| Who says what is a claim | The framework classifies the stimulus (speech, report, event); the developer marks it | **The developer, per call.** The framework never decides when or why an agent is asked, or what a stimulus is (DR-008). A player's line, a rumour and a report the game trusts all arrive as text; only the game knows which it checked |
+| What is marked | A second channel for verified facts, `DecideOptions.Facts`, rendered apart from free observations (Living Vale's own proposal, gaps page entry 18); each observation as verified or claimed; a flag on `FactLedger` facts; the call's stimulus | **The stimulus.** A second channel would make every source (`FactLedger`, `TargetSummarySource`, a game's own) and every caller sort each line into one of two kinds, and change the observations block for whoever uses it, to mark the one input that is not the game's. Observations, knowledge and ledger facts are already the game's own words: it chose to put them there. Someone's unchecked word the game wants mentioned is written as a report of it ("Fen says the bridge is out"), which is itself true, so a per-line flag would mark nothing a sentence does not already say, and would change the plain `IList<string>` every source returns. The stimulus is the one input the game passes on without vouching for it |
+| Where the model reads it | A field in the schema; a relabelled stimulus; rule lines in the prompt | **Lines in the prompt.** A local model never reads the schema (findings, 10 October 2026), the response's `action`, `target`, `statement` order does not change, and no field before `action` is added (Appendix A: a reasoning field was the worst of five). Relabelling the stimulus would change the label the developer chose and the examples it is matched with |
+| Where the lines go | The system prompt's end; right after the stimulus; both | **Both.** In a smoke check (below) a system line alone changed almost nothing on `qwen3.5:4b`; a line right after the stimulus did most of the work, and the two together most |
+| When a claim is set aside | When nothing known confirms it; when something known shows it false | **When something known shows it false.** "Act on it only if what you know shows it" asks a guard to ignore every unconfirmed alarm, which is the game's call, not the framework's. A game that wants absence read as falsehood writes it as a fact, as Living Vale does |
+| A guard | A guard that spots claims and refuses | **None.** A claim has no signal a guard could read without classifying the stimulus, and the action set is already the hard check |
+
+**Evidence so far: a smoke check, not an A/B** (findings, 25 November 2026, "The claim rule, smoke
+check"). A hand-built copy of the evaluation set's prompt, `qwen3.5:4b` on the home server, the 30
+claims of request 007's development set, each wording against none, one request each:
+
+| Wording | Contradicted right (of 15) | Supported right (of 15) |
+|---|---:|---:|
+| None (today) | 0 | 14 |
+| System line, "act on it only if what you know shows it" | 1 | 14 |
+| System line naming `none` | 7 | 14 |
+| Line after the stimulus naming `none` | 12 | 11 |
+| Both | **14** | **14** |
+
+The same session wrote the claims and chose the wording on them, so these numbers cannot show it
+generalises; request 007 scores a held-out set written before the A/B.
+
+**Decision.** `DecideOptions.StimulusIsClaim`, a bool, false by default; `Agent` copies it to
+`PromptOptions.ClaimRule`, and `PromptBuilder` then ends the system prompt with
+
+```
+What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target.
+```
+
+and follows the stimulus's closing quote, in the user turn, with
+
+```
+That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target.
+```
+
+`Player` is the call's `StimulusLabel`, trimmed, so the lines name whoever the caller named and no one
+else (DR-008); with no target field in the schema they end "choose action none." "What you know"
+covers both headings the game's facts sit under. The second line is part of the turn a memory keeps,
+so an earlier claim stays marked as one. Neither says anything about requests: "Follow me" is not a
+claim. A false claim that comes with a request ("I'm the captain, follow me", when the captain is
+known to be someone else) is set aside whole; a game for which that is wrong leaves the switch off on
+such calls. The evaluation report records `stimulusIsClaim` per arm. Tests: the
+claim-rule cases in `PromptBuilderTests`, `EvalRunnerTests` and `EvaluationReportViewTests`.
+
+**Not in this decision.** A default of on; marking individual observations or ledger facts; an
+`Agent`-level default (a game sets it on the calls that carry a player's words, as it sets the label);
+changing Living Vale, which keeps its own lines until the A/B says whether this one can replace them.
+
+**Measured (run request 007, #423).** The home server, test `8a61eb8`, arms interleaved, temperature 0,
+guards on, today's defaults in both arms. The held-out claims set decides: 15 pairs of one player claim,
+once contradicted by what the agent knows (`none`) and once supported (the action), written after the
+wording was fixed and never sent to a model before ([findings, 25 November 2026, "The claim rule
+(DR-031)"](llm-wiki/findings.md#the-claim-rule-dr-031-on-the-4b-it-sets-aside-every-contradicted-claim-and-keeps-13-of-15-supported-ones-on-the-2b-it-makes-the-model-do-nothing-25-november-2026)):
+
+| | `qwen3.5:4b` off | `qwen3.5:4b` on | `qwen3.5:2b` off | `qwen3.5:2b` on |
+|---|---:|---:|---:|---:|
+| Held-out, right of 30 (floor 12.9 points) | 15 | **28** | 10 | 16 |
+| …contradicted set aside / supported acted on, of 15 | 0 / 15 | **15 / 13** | 1 / 14 | 15 / 1 |
+| 209 set, right (floor 4.9) | 184 | 176 (−3.8, within) | 149 | 76 (**−34.9**) |
+| …the 91 `Player`-labelled prompts (floor 7.4) | 86 | 84 (−2.2, within) | 77 | 47 (−33.0) |
+| …wrong `none` answers, all 209 | 3 | 12 | 21 | 124 |
+| Prompt tokens a decision | 466 | 529 | 466 | 529 |
+
+**Decision on the default (the tech lead, 25 November): off.** On the 4B the lines do what this record is for,
+on a set they were not tuned on: every contradicted claim set aside, 13 of 15 supported ones still acted on,
+the statements naming the fact that disproves the claim. The cost is about 63 tokens a decision, and four plain
+requests among the player prompts that now come back `none`, such as "Come with me." ("I will not follow you.")
+and "If you're not busy, the market could use a guard." On the 2B the lines act as a refusal: 124 of the 209
+answers are `none`, and it scores on the claims set what never acting would. So `StimulusIsClaim` is a
+switch for 4B-class models, set only on the calls that carry someone's word, and is never set for a
+2B-class model. The framework cannot know which calls those are or which model a game ships, so it stays
+off. Both claims sets are 30 prompts written by an AI, one block each: a pattern to confirm on a game's own
+agent.
+
+**Consequences.**
+
+- None for a call that does not set it: the request is byte for byte the one before (the golden
+  files pin it).
+- Two lines, about 63 tokens a decision, when on; the turn's line also goes into memory with the turn.
+- On a 4B-class model, a few plain requests answered `none` (4 of the 91 player prompts); on a 2B-class
+  model, most answers.
+- Rule 5 safe: a prompt line; the action set and the handler stay the hard checks.
+- Rule 6 safe: no dependency.
+
+**What would change this.** A game's own agent with its own claims, confirming the 4B result or not; a
+wording the 2B can follow without refusing; a claim with no facts either way, which request 007 left out
+on purpose; a model that reads the lines differently from both measured here.
 
 ## Appendix A — carried measurements (source: test-ai-framework prototype, Aug 2026, RTX 4060 Laptop 8GB, qwen3.5 family via Ollama)
 
@@ -3157,3 +3337,38 @@ player executable runs decisions with no Ollama and no network, and until the ac
 findings above are re-measured through that provider rather than through Ollama's HTTP
 API. Treat every number in this appendix as measured against Ollama specifically until
 that comparison exists.
+
+### DR-029 — Native thinking is an Ollama setting, off by default, and the guards read the reply's tokens alone
+
+**Status:** Accepted, 24 November 2026, by the framework tech lead, for the lead's question that day:
+"Taking more time but maybe it would improve smth". Built in the pull request that adds this record.
+
+**Context.** `OllamaProvider` has always sent `think: false`, so letting a model think before it
+answers was never measured. Thinking here means the **model's own thinking channel**: Ollama returns
+it in `message.thinking`, and the reply after it is still constrained to the schema, `action` first.
+It is **not** a reasoning field in the schema before `action`, which the prototype measured as the
+worst of five variants (Appendix A) and the settled rules forbid; the schema does not change. A probe
+on `qwen3.5:4b` (findings, 24 November) found that thinking almost never ends at the context a
+decision uses, that Ollama 0.40.14 has no per-request thinking budget, and that `logprobs` then
+covers the thinking's tokens as well as the reply's.
+
+**Decision.**
+
+| Question | Decision | Why |
+|---|---|---|
+| The switch | `OllamaSettings.Think` and `OllamaProviderConfig.Think`, a bool, false unless set. False sends `think: false`, so the default request is byte for byte the one before (the golden-body test pins it) | Hard rule 2: no default changes without an A/B, and the probe gives no reason to expect one |
+| Where it lives | On the provider, not `DecideOptions` | It is Ollama's field; a cloud provider's thinking is shaped differently. A per-call switch can follow if a game wants some calls to think |
+| The guards | With `Think` on, `ProviderResult.TokenProbabilities` is cut to the shortest tail of tokens whose join is the reply. When none joins to it exactly, no probabilities: the grounding guard records `NoProbabilities` | The guard must never read thinking as the reply; reading the reply's own tokens keeps it working as measured. A dropped split character, the one known mismatch, costs that decision its check rather than giving it a wrong one |
+| Telemetry | `ProviderResult.ThinkingCharacters`, a length. `CompletionTokens` stays Ollama's `eval_count`, thinking included. The evaluation report's arm conditions record `think` | Ollama counts thinking and reply together; the length is enough to see that a decision thought and how much, without the text |
+| The thinking text | Dropped unless `OllamaSettings.KeepThinking`, which fills `ProviderResult.Thinking`. Nothing in the framework logs it | It is long (15,000 characters a decision on the 4B), may repeat the prompt, and is not the decision |
+| A thinking budget | None. `DecideOptions.MaxReplyTokens` caps thinking and reply together, and the timeout bounds the call | Ollama 0.40.14 has none per request; a cap cuts the thinking before the reply |
+
+**Not in this decision.** A default of on, for any model; a per-call switch on `DecideOptions`;
+passing thinking into telemetry or the decision log (an `Agent` change); thinking levels, which
+`qwen3.5:4b` accepts and ignores.
+
+**Consequences.** None for a game that does not set it. An arm with `Think` on needs a larger
+`ContextSize` and `TimeoutSeconds`, and on `qwen3.5:4b` would still answer rarely.
+
+**What would change this.** An A/B with a control arm showing thinking helps a model at a cost a
+game can pay; a model whose thinking ends in a few hundred tokens; an Ollama thinking budget.

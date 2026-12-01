@@ -44,6 +44,13 @@ namespace Agenerela.Evaluation
         /// the target rule and the grounding guard read nothing.
         /// </summary>
         [JsonProperty("tokenProbabilities", NullValueHandling = NullValueHandling.Ignore)] public bool? TokenProbabilities;
+        /// <summary>
+        /// Whether an Ollama arm let its model think before answering
+        /// (<see cref="Agenerela.Providers.OllamaSettings.Think"/>, DR-029); null for another provider,
+        /// and in a report written before it existed, which never thought. With it on, each answer's
+        /// completion tokens include the thinking.
+        /// </summary>
+        [JsonProperty("think", NullValueHandling = NullValueHandling.Ignore)] public bool? Think;
         [JsonProperty("askForRefusalLine")] public bool AskForRefusalLine;
         [JsonProperty("idleExampleStimulus")] public string IdleExampleStimulus;
         [JsonProperty("listActionsAndTargets")] public bool ListActionsAndTargets;
@@ -68,6 +75,12 @@ namespace Agenerela.Evaluation
         /// before it existed, which used <c>YourStatement</c>.
         /// </summary>
         [JsonProperty("statementRulesWording")] public string StatementRulesWording;
+        /// <summary>
+        /// The arm's <see cref="DecideOptions.StimulusIsClaim"/>, whether its prompts carried the
+        /// claim rule (#190, Living Vale #18, DR-031); false in a report written before it existed,
+        /// which sent none.
+        /// </summary>
+        [JsonProperty("stimulusIsClaim")] public bool StimulusIsClaim;
         /// <summary>
         /// What the arm named the free-text field (<see cref="DecideOptions.StatementFieldName"/>,
         /// DR-008); null in a report written before it existed, which named it <c>statement</c>.

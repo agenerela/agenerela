@@ -1529,6 +1529,7 @@ namespace Agenerela
                 MaxListedTargets = call.MaxListedTargets,
                 LegalTargets = call.LegalTargets,
                 StatementRulesWording = call.StatementRulesWording,
+                ClaimRule = call.StimulusIsClaim,
                 CounterExamples = call.CounterExamples,
                 AddedExamples = call.AddedExamples == null ? null : new List<FewShotExample>(call.AddedExamples),
                 IdleExampleStatement = call.IdleExampleStatement,
@@ -1834,7 +1835,7 @@ namespace Agenerela
             {
                 bool has = decision.TryGetArgument(field.Name, out string value);
                 var parameter = definition.ParameterNamed(field.Name);
-                if (!has && parameter != null && parameter.HasDefault && Contains(field.AllowedValues, parameter.Default))
+                if (!has && parameter != null && parameter.HasDefault && (field.AllowedValues == null || Contains(field.AllowedValues, parameter.Default)))
                 {
                     value = parameter.Default;
                     has = true;

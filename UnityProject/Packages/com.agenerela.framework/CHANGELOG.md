@@ -10,6 +10,12 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Added
 
+- **The New Agent wizard** (#175). **Assets → Create → Agenerela → New Agent** writes a script with an `[AgentAction]` method, `[Example]` and `[Available]` check for each action, and a profile with the name and role filled in; optionally an Action asset per action, listed on the profile. When the project has no AI model, it also writes `Assets/Agenerela/OllamaLocal.asset` and makes it the default. Once the script compiles, it adds the script and `AgentBehaviour` to the selected GameObject or a new one. It never overwrites a file. `Documentation~/getting-started.md` goes from an empty scene to a decision, with the wizard or by hand.
+- **The claim rule, off by default** (DR-031, #190 Living Vale #18). `DecideOptions.StimulusIsClaim` says a call's stimulus is someone's word, not something the game checked; the request then carries two lines, one ending the system prompt and one after the stimulus, saying that a claim what the agent knows shows false is not acted on (`none`), naming the call's `StimulusLabel` (`PromptOptions.ClaimRule`). Off, every request is byte-identical to before. Evaluation reports record each arm's `stimulusIsClaim`. Unmeasured: run request 007 asks for the A/B.
+- **Free-text action parameters** (DR-030, #415). `ActionParameter.MaxLength` / `AgentParameterAttribute.MaxLength` above 0 makes a parameter a short free text the model writes (`IsFreeText`), sent as `maxLength` through `SchemaField.MaxLength`, listed as "free text, at most N characters" in the action list, and refused by `SchemaLegalityGuard` when longer or holding a control character. A parameter without `MaxLength` is unchanged.
+- **Image editing in the request** (DR-028, #411). `ImageRequest.Images` and `Mask` (OpenAI's convention), with `ImageCapabilities.Edits`, `Masks`, `MaxImages` and `WhyNot` saying what a backend takes; a refused request throws at the call. A plain request keeps its cache key.
+- **`OpenAIImagesProvider`**, in assembly `Agenerela.OpenAIImages` (DR-028, #411): makes and edits pictures on any server that speaks OpenAI's images API, stable-diffusion.cpp's `sd-server` included, with its seed and steps through `<sd_cpp_extra_args>`; DR-026's retry on 429 and 503; the key only in the `Authorization` header.
+- **Native thinking for Ollama, off by default** (DR-029, #409). `OllamaSettings.Think` and `OllamaProviderConfig.Think` let the model think in its own channel before the schema-constrained reply. With it on, `ProviderResult.TokenProbabilities` holds the reply's tokens alone, `ProviderResult.ThinkingCharacters` reports the thinking's length, and `KeepThinking` keeps its text in `ProviderResult.Thinking`. Evaluation reports record each arm's `think`.
 - **Providers wait out a busy server** (DR-026, #395). `RetryPolicy` on `OllamaSettings` and
   `OllamaProviderConfig`: HTTP 429 and 503 are sent again after `Retry-After` or a jittered
   back-off, within attempts, a total pause and a deadline. `ProviderErrorKind.RateLimited` and
@@ -125,6 +131,8 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Changed
 
+- **`DecideOptions.StimulusIsClaim` is measured and stays off by default** (DR-031, run request 007, #423). Its docs now say: a switch for 4B-class models, set only on calls that carry someone's word (`qwen3.5:4b`: 15 → 28 of 30 held-out claims, −3.8 on the 209 set, within noise, about 63 tokens a decision, four plain requests turned into `none`); never set it for a 2B-class model (`qwen3.5:2b`: 124 of 209 answers `none`, −34.9).
+- `ComfyUIProvider` and `ScriptedImageProvider` check a request with `ImageCapabilities.WhyNot`; ComfyUI refuses an edit at the call (DR-028, #411).
 - **`DecideOptions.ListActionsAndTargets` is on by default** (DR-027, #404): every call's system prompt lists the offered actions with their descriptions and the offered targets (+6.7 points on `qwen3.5:4b` on the evaluation set, beyond noise). Set it to `false` for the prompt from before.
 - An HTTP 429 (was `Rejected`) and 503 (was `ServerError`) are `RateLimited` once the retries run
   out, and `ProviderConfig.Resolve` reads the active profile's config before the Default Provider
