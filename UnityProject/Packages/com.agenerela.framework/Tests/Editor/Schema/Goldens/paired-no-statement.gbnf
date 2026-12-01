@@ -1,0 +1,16 @@
+root ::= ws (pair-0-object | pair-1-object) ws
+pair-0-object ::= "{" ws pair-0-field-0 ws "," ws pair-0-field-1 ws "," ws pair-0-field-2 ws "}"
+pair-0-field-0 ::= "\"action\"" ws ":" ws pair-0-value-0
+pair-0-value-0 ::= ("\"move_to\"")
+pair-0-field-1 ::= "\"target\"" ws ":" ws pair-0-value-1
+pair-0-value-1 ::= ("\"gate\"")
+pair-0-field-2 ::= "\"pace\"" ws ":" ws pair-0-value-2
+pair-0-value-2 ::= ("\"walk\"" | "\"run\"")
+pair-1-object ::= "{" ws pair-1-field-0 ws "," ws pair-1-field-1 ws "}"
+pair-1-field-0 ::= "\"action\"" ws ":" ws pair-1-value-0
+pair-1-value-0 ::= ("\"none\"")
+pair-1-field-1 ::= "\"target\"" ws ":" ws pair-1-value-1
+pair-1-value-1 ::= ("\"no_target\"")
+json-string ::= "\"" json-char* "\""
+json-char ::= [^"\\\x7F\x00-\x1F] | "\\" (["\\bfnrt] | "u" [0-9a-fA-F]{4})
+ws ::= | " " | "\n" [ \t]{0,20}

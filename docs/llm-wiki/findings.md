@@ -5671,3 +5671,46 @@ is one run a model.
 
 **What it suggests, for the tech lead to decide.** Report the guards as safety, what never reaches a handler,
 rather than accuracy. No default and no framework code changed.
+
+### Frozen-cohort review: all 76 answers and original-suggestion agreement (26 November 2026; published 1 December)
+
+**Scope.** All 76 prompts in #148's frozen cohort received AI-Codex suggestions,
+then Tigran reviewed and initially approved all of them. The
+[complete answer page](runs/2026-11-26-cohort-review/answers.md) contains every
+question, observation, state, original suggestion and current reviewed answer.
+The [evidence summary](runs/2026-11-26-cohort-review/README.md) links the frozen
+original file and the machine-readable review. The earlier PR contained only the
+five-case follow-up; the full record was added on 1 December.
+
+**Method.** Source: `test` at `7b6c64f5f628e2d62769f64f4d6886a25cd6c5e6`.
+The suggestions were saved and hashed before comparison with the authors' answers.
+Their input withheld expected answers, notes, author labels, category and prompt
+id, but repository instructions and README examples had already been read. The
+Codex model, its reasoning effort and the exact input were not recorded, so the
+run cannot be repeated as it was; a later AI-annotator comparison should record
+all three. These
+are reviewed AI suggestions, not independent blind human annotations or an
+`EvalRunner` accuracy A/B run.
+
+| Original-answer pair | Comparable | Same | Raw agreement | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| Maxim / AI-Codex | 58 | 53 | 91.38% | 0.882544 |
+| Yevhen / AI-Codex | 15 | 15 | 100.00% | 1.000000 |
+
+Agreement uses exact complete `action/target` pairs and each pair's own marginal
+counts, matching `AnnotatorAgreement`. The three original open choices
+`event_015`, `situation_016` and `situation_018` have no single author first answer
+and are excluded. No pooled kappa is reported.
+
+**Recheck.** After seeing the five differences from Maxim, Tigran changed his
+preference for `event_009` to `move_to/shelter` and `event_004` to
+`move_to/campfire`. He retained `move_to/village_gate` for `situation_001`,
+`move_to/north_tower` for `situation_009`, and `none/no_target` for `event_005`.
+Those three still differ. The revisions do not replace the original answers in
+the agreement figures above. The [follow-up notes](cohort-review-2026-11-26.md)
+record the questions for discussion.
+
+No author discussion or joint outcome is recorded, including for the two matching
+preferences. Relabelled official prompt ids: **none**. No official prompt or
+annotator label file changed. The independent human pass and author adjudications
+required by #148 remain outstanding; this record is supplied for team review.

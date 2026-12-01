@@ -1,0 +1,11 @@
+root ::= ws flat-object ws
+flat-object ::= "{" ws field-0 ws "," ws field-1 ws "," ws field-2 ws "}"
+field-0 ::= "\"action\"" ws ":" ws value-0
+value-0 ::= ("\"stop_following\"" | "\"move_to\"" | "\"none\"")
+field-1 ::= "\"target\"" ws ":" ws value-1
+value-1 ::= ("\"no_target\"" | "\"bridge\"" | "\"tower\"")
+field-2 ::= "\"statement\"" ws ":" ws value-2
+value-2 ::= json-string
+json-string ::= "\"" json-char* "\""
+json-char ::= [^"\\\x7F\x00-\x1F] | "\\" (["\\bfnrt] | "u" [0-9a-fA-F]{4})
+ws ::= | " " | "\n" [ \t]{0,20}
