@@ -231,6 +231,12 @@ phase table and the open issues, not here.
 
 ### Fixed
 
+- **GreyBoxVillage: two stale scene tests skipped.** Since d1aeb85e (DR-026's Development and Production
+  profiles), the village's agents take their provider from the settings profile and the scene holds none, so
+  `SceneWiringAndLauncherRegistrationAreComplete` and `BothGuardsInTheSceneAskTheSameProviderConfig` failed on
+  `test`, checking the old wiring. Both are `[Ignore]`d with that reason while the village is not a focus; updating
+  them to check the profile is what un-skipping them takes.
+
 - **Painted Realm: a court is never offered an order it already gave this turn** (#20). With free orders, a court's
   later request still listed `raise_taxes` among its actions after taxes were raised, though the rules no longer
   offered it, and `qwen3.5:4b` took it: 72 of 1,190 answers in the first live check were held as not offered. A court
