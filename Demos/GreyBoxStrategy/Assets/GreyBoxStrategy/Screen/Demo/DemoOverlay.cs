@@ -22,8 +22,9 @@ namespace GreyBoxStrategy.Realm
 
         public readonly VisualElement Root;
         private readonly Painted under, over;
-        private readonly VisualElement boxes, chapter, titleCard, fade;
-        private readonly Label chapterTitle, chapterLine, titleText, titleLine;
+        private readonly VisualElement boxes, chapter, titleCard, fade, court, courtRow;
+        private float courtAlpha, courtGoal;
+        private readonly Label chapterTitle, chapterLine, titleText, titleLine, titleFoot;
         private readonly List<Callout> callouts = new List<Callout>();
 
         // dim
@@ -70,24 +71,37 @@ namespace GreyBoxStrategy.Realm
             titleText = new Label(); titleText.AddToClassList("demo-title"); card.Add(titleText);
             var rule = new VisualElement(); rule.AddToClassList("demo-title-rule"); card.Add(rule);
             titleLine = new Label(); titleLine.AddToClassList("demo-title-line"); card.Add(titleLine);
+            titleFoot = new Label(); titleFoot.AddToClassList("demo-title-foot"); card.Add(titleFoot);
             titleCard.Add(card);
 
             fade = new VisualElement { pickingMode = PickingMode.Ignore }; fade.AddToClassList("demo-fade");
 
+            court = new VisualElement { pickingMode = PickingMode.Ignore }; court.AddToClassList("demo-court-veil");
+            var courtCard = new VisualElement { pickingMode = PickingMode.Ignore }; courtCard.AddToClassList("demo-court");
+            var courtHead = new Label("THE COURT, AS IT WAS PAINTED"); courtHead.AddToClassList("demo-court-head"); courtCard.Add(courtHead);
+            courtRow = new VisualElement { pickingMode = PickingMode.Ignore }; courtRow.AddToClassList("demo-court-row"); courtCard.Add(courtRow);
+            court.Add(courtCard);
+
             var chapterRow = new VisualElement { pickingMode = PickingMode.Ignore }; chapterRow.AddToClassList("demo-chapter-row"); chapterRow.Add(chapter);
             Root.Add(under); Root.Add(boxes); Root.Add(chapterRow); Root.Add(titleCard); Root.Add(over); Root.Add(fade);
-            chapter.style.opacity = 0; titleCard.style.opacity = 0; fade.style.opacity = 0;
+            chapter.style.opacity = 0; titleCard.style.opacity = 0; fade.style.opacity = 0; court.style.opacity = 0; court.style.display = DisplayStyle.None;
+            // The court is the screen's, under the overlay, so callouts and notes can point into it.
+            court.name = "demo-court"; screenRoot.Add(court);
             screenRoot.Add(Root);
         }
+
+        /// <summary>Takes the overlay and the court card off the screen.</summary>
+        public void Remove() { Root.RemoveFromHierarchy(); court.RemoveFromHierarchy(); }
 
         /// <summary>The panel's size in panel units.</summary>
         public Rect PanelRect => Root.parent?.layout ?? new Rect(0, 0, 1920, 1080);
 
         // ---- what the director calls ----
 
-        public void AddCallout(Func<Rect?> target, string title, string line, string side, float width)
+        /// <summary>A callout; with <paramref name="note"/>, the smaller pointer, its one line in <paramref name="title"/>.</summary>
+        public void AddCallout(Func<Rect?> target, string title, string line, string side, float width, bool note = false)
         {
-            var box = new VisualElement { pickingMode = PickingMode.Ignore }; box.AddToClassList("demo-callout");
+            var box = new VisualElement { pickingMode = PickingMode.Ignore }; box.AddToClassList("demo-callout"); box.EnableInClassList("demo-note", note);
             box.style.width = width;
             var t = new Label(title); t.AddToClassList("demo-callout-title"); box.Add(t);
             if (!string.IsNullOrEmpty(line)) { var l = new Label(line); l.AddToClassList("demo-callout-line"); box.Add(l); }
@@ -115,15 +129,34 @@ namespace GreyBoxStrategy.Realm
 
         public void ClearChapter() => chapterGoal = 0;
 
-        public void Title(string title, string line)
+        public void Title(string title, string line, string foot = null)
         {
             titleText.text = title;
             titleLine.text = line ?? "";
             titleLine.style.display = string.IsNullOrEmpty(line) ? DisplayStyle.None : DisplayStyle.Flex;
+            titleFoot.text = foot ?? "";
+            titleFoot.style.display = string.IsNullOrEmpty(foot) ? DisplayStyle.None : DisplayStyle.Flex;
             titleGoal = 1;
         }
 
         public void HideTitle() => titleGoal = 0;
+
+        /// <summary>The court card: each realm's portrait and banner, large, with its name; yours is marked <c>demo-court-you</c>.</summary>
+        public void Court(IEnumerable<(string name, Texture face, Texture flag, bool you)> rulers)
+        {
+            courtRow.Clear();
+            foreach (var (name, face, flag, you) in rulers)
+            {
+                var col = new VisualElement { pickingMode = PickingMode.Ignore }; col.AddToClassList("demo-court-ruler"); col.EnableInClassList("demo-court-you", you);
+                var img = new Image { image = face, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore }; img.AddToClassList("demo-court-face"); col.Add(img);
+                if (flag != null) { var f = new Image { image = flag, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }; f.AddToClassList("demo-court-flag"); col.Add(f); }
+                var n = new Label(you ? name + " (you)" : name); n.AddToClassList("demo-court-name"); col.Add(n);
+                courtRow.Add(col);
+            }
+            courtGoal = 1;
+        }
+
+        public void HideCourt() => courtGoal = 0;
         public bool TitleShown => titleAlpha > 0.001f;
 
         public void Fade(bool toBlack, float seconds) { fadeGoal = toBlack ? 1 : 0; fadeSpeed = 1 / Mathf.Max(0.01f, seconds); }
@@ -161,6 +194,9 @@ namespace GreyBoxStrategy.Realm
             titleCard.style.opacity = DemoDefaults.Ease(titleAlpha);
             titleCard.style.display = titleAlpha > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             fade.style.opacity = fadeAlpha;
+            courtAlpha = Toward(courtAlpha, courtGoal, dt / 0.45f);
+            court.style.opacity = DemoDefaults.Ease(courtAlpha);
+            court.style.display = courtAlpha > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
             var screen = PanelRect;
             var avoid = new List<DemoRect>();

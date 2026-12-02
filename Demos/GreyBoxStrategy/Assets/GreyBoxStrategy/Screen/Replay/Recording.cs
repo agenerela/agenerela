@@ -67,6 +67,8 @@ namespace GreyBoxStrategy.Replay
         public List<string> OfferedMoves = new List<string>();
         /// <summary>The exchanges of memory sent, as the request carried them.</summary>
         public int HistoryEntries;
+        /// <summary>Those exchanges word for word, oldest first; empty when the recording kept no request.</summary>
+        public List<string> History = new List<string>();
         /// <summary>The whole record, for anything the screen shows later.</summary>
         public JObject Raw;
 
@@ -392,7 +394,11 @@ namespace GreyBoxStrategy.Replay
                 d.TargetsUnavailable = tu.Select(x => new RecordedUnavailable
                     { Action = (string)x["action"], Target = (string)x["target"], Reason = (string)x["reason"] }).ToList();
             if (req?["actions"] is JArray acts) d.OfferedActions = acts.Select(x => (string)x).ToList();
-            if (req?["history"] is JArray hist) d.HistoryEntries = hist.Count;
+            if (req?["history"] is JArray hist)
+            {
+                d.HistoryEntries = hist.Count;
+                d.History = hist.Select(x => x.Type == JTokenType.String ? (string)x : x.ToString(Newtonsoft.Json.Formatting.None)).ToList();
+            }
             return d;
         }
     }

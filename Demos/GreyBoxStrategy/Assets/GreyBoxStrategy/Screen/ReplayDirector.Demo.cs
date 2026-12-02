@@ -23,6 +23,8 @@ namespace GreyBoxStrategy.Realm
         public bool IsPlaying => playing;
         public bool Started => started;
         public ScreenUI Ui => ui;
+        /// <summary>The realm a person ruled in the loaded game, or null for a watched one.</summary>
+        public string DemoYou => CurrentRecording()?.You;
         public Camera MapCamera => cam;
         public VisualElement UiRoot => document?.rootVisualElement;
 

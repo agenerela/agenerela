@@ -179,7 +179,7 @@ namespace GreyBoxStrategy.Realm
             overlay?.Tick(Time.deltaTime);
         }
 
-        private void OnDestroy() { overlay?.Root.RemoveFromHierarchy(); if (Active == this) Active = null; }
+        private void OnDestroy() { overlay?.Remove(); if (Active == this) Active = null; }
 
         // ---- the steps ----
 
@@ -207,6 +207,13 @@ namespace GreyBoxStrategy.Realm
                     overlay.AddCallout(target, s.Arg(1), s.Arg(2), s.Options.TryGetValue("side", out var side) ? side : null, s.Number("width", 380));
                     return null;
                 }
+                case "note":
+                {
+                    var target = Target(s.Arg(0));
+                    if (target() == null) throw new InvalidOperationException($"nothing on screen matches {s.Arg(0)}");
+                    overlay.AddCallout(target, s.Arg(1), null, s.Options.TryGetValue("side", out var side) ? side : null, s.Number("width", 260), note: true);
+                    return null;
+                }
                 case "dim":
                 {
                     var target = Target(s.Arg(0));
@@ -215,6 +222,15 @@ namespace GreyBoxStrategy.Realm
                     return null;
                 }
                 case "clear": overlay.Clear(); return null;
+                case "court":
+                {
+                    if (s.Arg(0) == "off") { overlay.HideCourt(); return Wait(0.4f); }
+                    // The world's court as it was painted: each realm's portrait and banner, yours marked.
+                    var ids = screen.Ui.CountryIds ?? new string[0];
+                    string you = screen.DemoYou;
+                    overlay.Court(ids.Select(id => (CountryLook.NameOf(id), (Texture)RulerArtServer.PortraitOf(id), (Texture)RulerArtServer.FlagOf(id), id == you)));
+                    return Wait(0.5f);
+                }
                 case "chapter": overlay.Chapter(s.Arg(0), s.Arg(1)); return null;
                 case "clear-chapter": overlay.ClearChapter(); return null;
                 case "title": return Title(s);
@@ -288,7 +304,7 @@ namespace GreyBoxStrategy.Realm
 
         private IEnumerator Title(DemoStep s)
         {
-            overlay.Title(s.Arg(0), s.Arg(1));
+            overlay.Title(s.Arg(0), s.Arg(1), s.Arg(2));
             yield return Wait(s.Number("time", DemoDefaults.TitleSeconds));
             overlay.HideTitle();
             while (overlay.TitleShown) yield return null;

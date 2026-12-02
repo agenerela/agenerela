@@ -100,6 +100,33 @@ namespace GreyBoxStrategy.Screen.Tests
         }
 
         [Test]
+        public void A_note_is_a_pointer_with_one_line_and_the_options_a_callout_takes()
+        {
+            var s = DemoScript.Parse("load a.json\nnote \".event-card .story-text\" \"This story was the picture's prompt\" side=right width=240");
+            var n = s.Steps[1];
+            Assert.That(n.Verb, Is.EqualTo("note"));
+            Assert.That(n.Args, Is.EqualTo(new[] { ".event-card .story-text", "This story was the picture's prompt" }));
+            Assert.That((n.Options["side"], n.Number("width", 0)), Is.EqualTo(("right", 240f)));
+        }
+
+        [Test]
+        public void A_title_takes_an_optional_foot_under_its_line()
+        {
+            var s = DemoScript.Parse("load a.json\ntitle \"All of this\" \"A line\" \"Step one  →  step two\" time=7");
+            Assert.That(s.Steps[1].Args, Is.EqualTo(new[] { "All of this", "A line", "Step one  →  step two" }));
+        }
+
+        [Test]
+        public void The_realm_timeline_parses_loads_a_recording_in_the_project_and_every_target_in_it_is_valid()
+        {
+            var s = DemoScript.Parse(File.ReadAllText(Path.Combine(ProjectFolder, DemoDirector.TimelineFolder, "realm.demo.txt")));
+            Assert.That(File.Exists(Path.Combine(ProjectFolder, s.Steps[0].Arg(0))), "the recording it loads is in the project");
+            Assert.That(s.Steps.Any(x => x.Verb == "note"), Is.True, "the video points at what it explains");
+            foreach (var st in s.Steps.Where(x => x.Verb == "click" || x.Verb == "callout" || x.Verb == "note" || x.Verb == "dim" || x.Verb == "cursor"))
+                Assert.DoesNotThrow(() => DemoSelector.Parse(st.Arg(0)), st.ToString());
+        }
+
+        [Test]
         public void A_quoted_word_with_an_equals_sign_is_an_argument_not_an_option()
         {
             var s = DemoScript.Parse("load a.json\nchapter \"side=left\" \"x=1\"");
@@ -112,6 +139,10 @@ namespace GreyBoxStrategy.Screen.Tests
         [TestCase("load a.json\nwait soon", 2, "seconds")]
         [TestCase("load a.json\ncallout .x \"t\" \"l\" side=up", 2, "left, right")]
         [TestCase("load a.json\ncallout .x \"t\" \"l\" colour=red", 2, "no option")]
+        [TestCase("load a.json\nnote .x", 2, "takes 2 arguments")]
+        [TestCase("load a.json\ncourt maybe", 2, "court on, or court off")]
+        [TestCase("load a.json\ntitle \"a\" \"b\" \"c\" \"d\"", 2, "takes 1 to 3 arguments")]
+        [TestCase("load a.json\nnote .x \"l\" side=up", 2, "left, right")]
         [TestCase("load a.json\nchapter \"not closed", 2, "not closed")]
         [TestCase("load a.json\nuntil Conquest", 2, "not an event kind")]
         [TestCase("load a.json\nclick \".x:sparkle(1)\"", 2, "not known")]

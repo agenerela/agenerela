@@ -865,6 +865,9 @@
 .demo-callout { position: absolute; padding: 12px 16px 13px 16px; background-color: rgba(24, 19, 14, 0.97); border-width: 1px; border-color: rgba(210, 173, 98, 0.85); border-left-width: 4px; border-left-color: rgb(210, 173, 98); border-radius: 3px; }
 .demo-callout-title { font-size: 21px; -unity-font-style: bold; color: rgb(250, 232, 170); white-space: normal; letter-spacing: 0.4px; }
 .demo-callout-line { font-size: 16.5px; color: rgb(234, 223, 198); white-space: normal; margin-top: 5px; }
+/* A note: the pointer beside one element, one short line, lighter than a callout. */
+.demo-note { padding: 7px 11px 8px 11px; background-color: rgba(250, 240, 214, 0.97); border-color: rgba(120, 92, 40, 0.9); border-left-color: rgb(176, 128, 46); border-left-width: 3px; }
+.demo-note .demo-callout-title { font-size: 16.5px; -unity-font-style: bold-and-italic; color: rgb(44, 31, 16); letter-spacing: 0; }
 .demo-chapter-row { position: absolute; right: 28px; bottom: 30px; flex-direction: row; justify-content: flex-end; }
 .demo-chapter { padding: 10px 18px 11px 16px; background-color: rgba(18, 15, 12, 0.92); border-width: 1px; border-color: rgba(201, 164, 90, 0.55); border-left-width: 4px; border-left-color: rgb(210, 173, 98); border-radius: 3px; }
 .demo-chapter-title { font-size: 13px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(210, 173, 98); }
@@ -874,6 +877,16 @@
 .demo-title { font-size: 46px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(250, 232, 170); -unity-text-align: middle-center; }
 .demo-title-rule { width: 160px; height: 2px; margin-top: 14px; margin-bottom: 16px; background-color: rgb(210, 173, 98); }
 .demo-title-line { font-size: 22px; color: rgb(234, 223, 198); -unity-text-align: middle-center; max-width: 900px; white-space: normal; }
+.demo-court-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 6, 4, 0.6); }
+.demo-court { align-items: center; padding: 22px 30px 24px 30px; background-color: rgba(20, 16, 12, 0.96); border-width: 1px; border-color: rgba(210, 173, 98, 0.7); border-radius: 3px; }
+.demo-court-head { font-size: 17px; -unity-font-style: bold; letter-spacing: 3px; color: rgb(210, 173, 98); margin-bottom: 16px; }
+.demo-court-row { flex-direction: row; }
+.demo-court-ruler { align-items: center; margin-left: 9px; margin-right: 9px; padding: 6px; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 3px; }
+.demo-court-you { border-color: rgb(210, 173, 98); }
+.demo-court-face { width: 176px; height: 204px; border-width: 2px; border-color: rgb(201, 164, 90); background-color: rgb(35, 26, 16); }
+.demo-court-flag { width: 96px; height: 64px; margin-top: 10px; }
+.demo-court-name { font-size: 17px; -unity-font-style: bold; color: rgb(250, 232, 170); margin-top: 6px; }
+.demo-title-foot { font-size: 21px; -unity-font-style: bold; color: rgb(210, 173, 98); -unity-text-align: middle-center; margin-top: 22px; letter-spacing: 0.6px; }
 .demo-fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(0, 0, 0); }
 
 /* The world's name and backstory at the head of the chronicle (#20, world lore): one line, a click opens it. */
