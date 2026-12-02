@@ -26,6 +26,8 @@
                 <ui:Label class="pf-locked ag-muted" text="locked" tooltip="Every agent has none, so it cannot be moved or removed." />
             </ui:VisualElement>
         </ui:VisualElement>
+        <Agenerela.Editor.UI.ProblemBox name="lengthHint" />
+        <Agenerela.Editor.UI.ProblemBox name="profileProblem" severity="Error" />
         <ui:Label name="drop" class="pf-drop ag-dashed ag-muted" text="Drag Action assets here" />
     </ui:VisualElement>
 </ui:UXML>

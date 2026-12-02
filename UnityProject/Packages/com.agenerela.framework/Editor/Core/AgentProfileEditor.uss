@@ -50,6 +50,10 @@
     padding: var(--ag-space-xs) var(--ag-space-m);
 }
 
+.pf-hidden {
+    display: none;
+}
+
 .pf-drop {
     margin-top: var(--ag-space-s);
     padding: var(--ag-space-l);

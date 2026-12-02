@@ -4,7 +4,7 @@
         <Agenerela.Editor.UI.ProblemBox name="idProblem" severity="Error" />
         <ui:TextField name="description" label="Description" binding-path="Action.Description" multiline="true" class="av-gap av-description unity-base-field__aligned" />
         <ui:Label name="descriptionLength" class="av-note av-count ag-muted" />
-        <Agenerela.Editor.UI.ProblemBox name="descriptionProblem" message="Keep it to one short clause: a long description pulls the model toward this action." />
+        <Agenerela.Editor.UI.ProblemBox name="descriptionProblem" message="This description is long. Keep it to one short sentence, or the model may pick this action more often than it should." />
         <ui:DropdownField name="targetKind" label="Target" class="av-gap unity-base-field__aligned" tooltip="Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is." />
         <Agenerela.Editor.UI.ProblemBox name="targetProblem" severity="Error" />
         <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" class="av-gap" />

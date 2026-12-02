@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Agenerela.Editor.UI;
 using UnityEditor;
@@ -16,17 +17,25 @@ namespace Agenerela.Editor
         internal const string DropName = "drop";
         internal const string FoldName = "fold";
         internal const string RemoveName = "remove";
-        internal const string EmptyRow = "Empty row"; 
+        internal const string EmptyRow = "Empty row";
+        internal const string LengthHintName = "lengthHint";
+        internal const string ProblemName = "profileProblem";
+        internal const string HiddenClass = "pf-hidden";
+
+        // A description this many times the others' average is flagged. A guess, not a measurement.
+        internal const float MuchLonger = 1.5f;
 
         private const string LayoutPath = "Packages/com.agenerela.framework/Editor/Core/AgentProfileEditor.uxml";
         private const string SheetPath = "Packages/com.agenerela.framework/Editor/Core/AgentProfileEditor.uss";
         private const string ActionsPath = "Actions";
 
+        private VisualElement root;
+
         // Unity calls this when a profile is selected, then binds the fields to it.
         public override VisualElement CreateInspectorGUI()
         {
             // Load the layout and styles.
-            VisualElement root = new VisualElement();
+            root = new VisualElement();
             AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LayoutPath).CloneTree(root);
             AgenerelaStyles.Apply(root);
             root.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(SheetPath));
@@ -48,7 +57,26 @@ namespace Agenerela.Editor
             });
 
             root.Q<Label>("noneDescription").text = $"{DecisionSchema.NoneDescription}. Added by the framework to every agent, always last.";
+
+            // Show the hint and problem now, and again whenever the profile changes.
+            Refresh();
+            root.TrackSerializedObjectValue(serializedObject, _ => Refresh());
             return root;
+        }
+
+        /// <summary>The rows whose description is much longer than the others' average, by title.</summary>
+        internal static List<string> MuchLongerThanOthers(AgentProfile profile)
+        {
+            List<ActionDefinitionAsset> assets = profile.Actions.Where(asset => asset != null).ToList();
+            if (assets.Count < 2)
+            {
+                return new List<string>();
+            }
+
+            return assets
+                .Where(asset => Length(asset) > MuchLonger * assets.Where(other => other != asset).Average(Length))
+                .Select(Header)
+                .ToList();
         }
 
         /// <summary>A row's title: the action's id, its file name while it has no id, or that the row is empty.</summary>
@@ -77,7 +105,11 @@ namespace Agenerela.Editor
                 {
                     SerializedObject action = new SerializedObject(asset);
                     VisualElement view = ActionView.Create(action);
-                    view.TrackSerializedObjectValue(action, _ => fold.text = Header(asset));
+                    view.TrackSerializedObjectValue(action, _ =>
+                    {
+                        fold.text = Header(asset);
+                        Refresh();
+                    });
                     fold.Add(view);
                 }
             });
@@ -88,6 +120,30 @@ namespace Agenerela.Editor
             row.Add(fold);
             row.Add(remove);
             return row;
+        }
+
+        // Updates the length hint and the profile's problem to match the profile.
+        private void Refresh()
+        {
+            AgentProfile profile = (AgentProfile)target;
+
+            List<string> longer = MuchLongerThanOthers(profile);
+            ProblemBox hint = root.Q<ProblemBox>(LengthHintName);
+            string who = longer.Count == 1 ? $"{longer[0]} has a much longer description" : $"{string.Join(" and ", longer)} have much longer descriptions";
+            hint.Message = $"{who} than the other actions. The model may pick {(longer.Count == 1 ? "it" : "them")} more often, so try to keep descriptions about the same length.";
+            Show(hint, longer.Count > 0);
+
+            ProblemBox problem = root.Q<ProblemBox>(ProblemName);
+            Show(problem, !profile.Validate(out string why));
+            problem.Message = why ?? "";
+            if (profile.Actions.Any(asset => asset == null))
+            {
+                problem.SetFix("Remove empty rows", RemoveEmptyRows);
+            }
+            else
+            {
+                problem.ClearFix();
+            }
         }
 
         private void FillRow(VisualElement row, int index)
@@ -144,6 +200,32 @@ namespace Agenerela.Editor
             }
 
             serializedObject.ApplyModifiedProperties();
+        }
+
+        // Removes every empty row in one step, so one Undo brings them all back.
+        private void RemoveEmptyRows()
+        {
+            serializedObject.Update();
+            SerializedProperty actions = serializedObject.FindProperty(ActionsPath);
+            for (int i = actions.arraySize - 1; i >= 0; i--)
+            {
+                if (actions.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                {
+                    actions.DeleteArrayElementAtIndex(i);
+                }
+            }
+
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        private static int Length(ActionDefinitionAsset asset)
+        {
+            return (asset.Action.Description ?? "").Length;
+        }
+
+        private static void Show(VisualElement element, bool shown)
+        {
+            element.EnableInClassList(HiddenClass, !shown);
         }
     }
 }
