@@ -12,6 +12,8 @@ namespace Agenerela
     [System.Serializable]
     public sealed class AgentIdentity
     {
+        /// <summary>Optional voice. An open string id the speech provider understands.</summary>
+        public AgentVoice Voice;
         /// <summary>Display name, for example "Gate Guard".</summary>
         public string Name;
         /// <summary>Functionality in the game, for example "Village Sentry".</summary>
