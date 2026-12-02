@@ -672,7 +672,9 @@ def check_scene():
     An agent must be able to exist with no scene: a country in GreyBoxStrategy has no
     Transform, and an EditMode test has no scene at all (DR-011, build plan section 1.2).
     So scene types and calls may appear only under Runtime/Unity/. UnityEngine itself is
-    fine - Awaitable, ScriptableObject and [Tooltip] need no scene.
+    fine - Awaitable, ScriptableObject and [Tooltip] need no scene. Audio playback counts as
+    scene work: an AudioSource is a Component, and DR-024 keeps providers to plain audio data,
+    with AudioClip and AudioSource only in Runtime/Unity/.
 
     Also: UnityEditor anywhere in Runtime/ must sit inside #if UNITY_EDITOR. Unguarded, it
     compiles in the editor and breaks every player build, and nothing else here would
@@ -685,6 +687,7 @@ def check_scene():
     scene = re.compile(
         r"\b(GameObject|MonoBehaviour|Component|Transform|RectTransform|Camera"
         r"|SceneManager|SceneManagement|Physics|Physics2D"
+        r"|AudioSource|AudioClip|AudioListener"
         r"|GetComponents?(?:InChildren|InParent)?|AddComponent"
         r"|Find(?:Any|First)?Objects?(?:Of|By)Type|FindWithTag|FindGameObjectsWithTag)\b")
     editor = re.compile(r"\bUnityEditor\b")
