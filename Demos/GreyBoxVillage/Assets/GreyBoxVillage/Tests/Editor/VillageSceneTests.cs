@@ -768,7 +768,6 @@ namespace Demos.GreyBoxVillage.Tests
         }
 
         [Test]
-        [Ignore("Stale since d1aeb85e (DR-026): the scene's agents take their provider from the settings profile, so the scene holds no provider asset for this test to find. Skipped while GreyBoxVillage is not a focus.")]
         public void SceneWiringAndLauncherRegistrationAreComplete()
         {
             Assert.That(commands.Input.Player.transform, Is.EqualTo(commands.Player));
@@ -796,9 +795,17 @@ namespace Demos.GreyBoxVillage.Tests
                 Assert.That(body.Post, Is.Not.Null, mind.Name);
                 Assert.That(body.PatrolRoute, Has.All.Not.Null, mind.Name);
             }
-            // Both guards ask one provider config asset, so they share one queue.
-            Assert.That(original, Is.Not.Null);
-            Assert.That(AssetDatabase.GetAssetPath(original), Is.Not.Empty);
+            // No agent names a provider of its own: every one asks the active profile's config, so they
+            // share one queue (DR-026). Both profiles must name one, or the village asks nothing.
+            Assert.That(original, Is.Null);
+            var settings = Resources.Load<AgenerelaSettings>(AgenerelaSettings.ResourceName);
+            Assert.That(settings, Is.Not.Null, "Resources/AgenerelaSettings");
+            foreach (var profile in new[] { settings.Development, settings.Production })
+            {
+                Assert.That(profile, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(profile.DefaultProvider), Is.Not.Empty, profile.name);
+            }
+            Assert.That(AgenerelaSettings.ActiveProvider, Is.Not.Null, AgenerelaSettings.ActiveProfileReason);
             Assert.That(guard.Alarm.Villagers, Has.Length.EqualTo(4));
             foreach (var path in new[] { DemoLauncher.VillagePath, DemoLauncher.LauncherPath })
                 Assert.That(EditorBuildSettings.scenes.Any(s => s.enabled && s.path == path), Is.True, path);
@@ -809,15 +816,16 @@ namespace Demos.GreyBoxVillage.Tests
         }
 
         [Test]
-        [Ignore("Stale since d1aeb85e (DR-026): the scene's agents take their provider from the settings profile, so the scene holds no provider asset for this test to find. Skipped while GreyBoxVillage is not a focus.")]
-        public void BothGuardsInTheSceneAskTheSameProviderConfig()
+        public void EveryAgentInTheSavedSceneAsksTheActiveProfile()
         {
             var scenePath = scene.path;
             Assert.That(scenePath, Is.EqualTo(DemoLauncher.VillagePath));
-            // UseProvider in SetUp replaced the components, so read the asset the scene was saved with.
+            // UseProvider in SetUp replaced the components, so read the scene as it was saved. An agent
+            // with a config of its own would skip the profiles and get a queue of its own (DR-026).
             var saved = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), scenePath));
-            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(original));
-            Assert.That(Regex.Matches(saved, "Provider: \\{fileID: \\d+, guid: " + guid).Count, Is.EqualTo(commands.Minds.Length));
+            var fields = Regex.Matches(saved, @"^\s*Provider: (\{[^}]*\})", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
+            Assert.That(fields, Has.Count.EqualTo(commands.Minds.Length));
+            Assert.That(fields, Has.All.EqualTo("{fileID: 0}"));
         }
 
         // ---- The market, the captain and the quests -------------------------------------------

@@ -22,6 +22,7 @@ phase table and the open issues, not here.
 
 ### Tools
 
+- **CI's scene check covers audio:** `AudioSource`, `AudioClip` and `AudioListener` may appear only under the framework's `Runtime/Unity/`, as DR-024 keeps providers to plain audio data. #358 leaned on this check for that rule, but it never listed the audio types; the #436 review found it.
 - **The run queue's tray app** (`tools/live-runs/runner/tray.cmd`): runs the runner on the RTX 5080 machine only while it is open, with a coloured dot for its state, a menu to pause after the block, stop now (the GPU free within seconds; the block replays later), resume and quit, a queue window, and game mode, which stops the block in hand while a game runs and resumes after. The runner gains Stop now, stops when the tray closes (`--parent-pid`), reads a local queue for trials (`--local`), and unloads only its own model.
 - **A run queue on the RTX 5080 machine** (`tools/live-runs/runner/`, designed in its `DESIGN.md`): live runs played on that machine beside Ollama, resumable block by block, with a queue on `test` (`docs/run-requests/QUEUE.json`) that can be paused, reordered and switched. `runq.py` serves the queue, plays one request anywhere, checks a request's `run.json`, and reports status; results come back on branches `runs/<request id>`, the only branches it pushes. A block still running at twice its estimate is killed, the model unloaded, and tried once more. `check` refuses a flag given twice, since the game reads only its first copy. Standard-library tests prove resume after a hard kill, the timeout, pause and switch.
 
@@ -231,11 +232,13 @@ phase table and the open issues, not here.
 
 ### Fixed
 
-- **GreyBoxVillage: two stale scene tests skipped.** Since d1aeb85e (DR-026's Development and Production
-  profiles), the village's agents take their provider from the settings profile and the scene holds none, so
-  `SceneWiringAndLauncherRegistrationAreComplete` and `BothGuardsInTheSceneAskTheSameProviderConfig` failed on
-  `test`, checking the old wiring. Both are `[Ignore]`d with that reason while the village is not a focus; updating
-  them to check the profile is what un-skipping them takes.
+- **GreyBoxVillage: two stale scene tests check the profiles now.** Since d1aeb85e (DR-026's Development and
+  Production profiles), the village's agents take their provider from the settings profile and the scene holds
+  none, so `SceneWiringAndLauncherRegistrationAreComplete` and `BothGuardsInTheSceneAskTheSameProviderConfig`
+  failed on `test`, checking the old wiring. #437 skipped them; they run again. The first checks that no agent
+  names a provider and that both profiles name one; the second, renamed
+  `EveryAgentInTheSavedSceneAsksTheActiveProfile`, that every agent in the saved scene leaves its provider empty,
+  so all of them share the profile's one queue.
 
 - **Painted Realm: a court is never offered an order it already gave this turn** (#20). With free orders, a court's
   later request still listed `raise_taxes` among its actions after taxes were raised, though the rules no longer
