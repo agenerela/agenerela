@@ -24,7 +24,7 @@ What it writes:
 | File | What it is |
 |---|---|
 | `GateGuard.cs` | One method for each action. Fill in each TODO with what it does in your game |
-| `GateGuardProfile.asset` | Who the agent is: its name and role |
+| `GateGuardProfile.asset` | Who the agent is: its name and role ([profiles.md](profiles.md)) |
 | `Assets/Agenerela/OllamaLocal.asset` | Only when the project had no AI model. It becomes the project default, for every agent |
 | `Actions/move_to.asset`, … | Only with **Also save every action as an Action asset**. An action's wording in a file, which can change without a recompile. The script still runs it |
 
