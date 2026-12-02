@@ -36,7 +36,7 @@ namespace GreyBoxStrategy.Realm
         /// The rulers of the world just made, for the image prompts: name, colour, slot, and persona where one rules.
         /// Your own realm first, so a backend that paints one at a time paints yours before any rival's.
         /// </summary>
-        private List<RulerSubject> CourtOf(string you)
+        private List<RulerSubject> CourtOf(string you, RulerDescription described)
         {
             var w = world;
             var subjects = new List<RulerSubject>();
@@ -90,8 +90,11 @@ namespace GreyBoxStrategy.Realm
             bool local = backend is SdCppImageProvider;
             var cache = new ImageFileCache(RulerArtServer.CacheFolder(worldSeed));
             var maker = new RulerArtMaker(backend, cache) { Accept = png => !RulerArtServer.LooksFramed(png) };
-            string you = earlyRule?.You;
-            var subjects = CourtOf(you);
+            // A rule game being played: its ruler as described at New game. A kept one replayed: its own words, from its recording.
+            string you = earlyRule?.You ?? sourceRecording?.You;
+            var yours = earlyRule != null ? described
+                : sourceRecording?.YourRuler != null || sourceRecording?.YourBanner != null ? RulerDescription.From(sourceRecording.YourRuler ?? "", sourceRecording.YourBanner ?? "") : null;
+            var subjects = CourtOf(you, yours);
             // Local: your ruler behind the card (the first seat's when you watch); every other in the background.
             var front = local ? subjects.Take(1).ToList() : subjects;
             var rest = local ? subjects.Skip(1).ToList() : new List<RulerSubject>();

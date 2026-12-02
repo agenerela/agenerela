@@ -125,7 +125,7 @@ namespace GreyBoxStrategy.Realm
                 (IconKind.Seal, "Answer", page => { sectionTarget = page; CardAnswer(c); }),
                 (IconKind.Eye, "Offered", page => { sectionTarget = page; CardOffered(c, report); }),
                 (IconKind.Quill, "Told", page => { sectionTarget = page; CardTold(c, report, look); }),
-                (IconKind.Shield, "Guards", page => { sectionTarget = page; CardGuards(c); }),
+                (IconKind.Shield, "Guards", page => { sectionTarget = page; CardGuards(c, report); }),
                 (IconKind.Hourglass, "Model", page => { sectionTarget = page; CardModel(c, teller, player, look); }));
             sectionTarget = null;
 
@@ -148,7 +148,14 @@ namespace GreyBoxStrategy.Realm
             // 1 the answer
             var s1 = Section("1 · WHAT THE MODEL ANSWERED", "action, then target, then statement");
             var box = new VisualElement(); box.AddToClassList("code-box");
-            box.Add(Mono(c.AnswerJson));
+            if (c.AnswerFields.Count > 0)
+            {
+                // A field a line, in the reply's own order and words, so each can be read (and pointed at) on its own.
+                box.Add(Mono("{"));
+                foreach (var (name, line) in c.AnswerFields) { var l = Mono(line); l.AddToClassList("answer-field"); l.AddToClassList("answer-" + name); box.Add(l); }
+                box.Add(Mono("}"));
+            }
+            else box.Add(Mono(c.AnswerJson));
             s1.Add(box);
             if (c.ModelWrote != null) s1.Add(Note($"Before the guard, the model wrote {c.ModelWrote}."));
             if (c.Outcome == CardOutcome.Contained) s1.Add(Note("A guard contained it: the agent ran none instead, and no statement was shown."));
@@ -187,14 +194,20 @@ namespace GreyBoxStrategy.Realm
             else
             {
             s3.Add(Note("Standing facts (IObservationSource)"));
-            var f1 = new VisualElement(); f1.AddToClassList("facts-box"); f1.Add(Mono(string.Join("\n", c.Standing))); s3.Add(f1);
+            var f1 = new VisualElement(); f1.AddToClassList("facts-box"); Facts(f1, c.Standing); s3.Add(f1);
             s3.Add(Note("The stimulus, then this turn's facts (ObservationPlacement.WithStimulus)"));
-            var f2 = new VisualElement(); f2.AddToClassList("facts-box"); f2.Add(Mono(string.Join("\n", c.ThisTurn))); s3.Add(f2);
+            var f2 = new VisualElement(); f2.AddToClassList("facts-box"); Facts(f2, c.ThisTurn); s3.Add(f2);
             s3.Add(Src($"ObservationsDropped: {c.ObservationsDropped}"));
             }
         }
 
-        private void CardGuards(DecisionCard c)
+        // A fact a line, so each reads (and can be pointed at) on its own; the words are the request's.
+        private void Facts(VisualElement box, IEnumerable<string> lines)
+        {
+            foreach (string line in lines) { var l = Mono(line); l.AddToClassList("fact-line"); box.Add(l); }
+        }
+
+        private void CardGuards(DecisionCard c, bool report)
         {
             // 4 guards
             var s4 = Section("4 · GUARDS, AND THE RE-CHECK WHEN IT LANDED", "");
@@ -223,6 +236,14 @@ namespace GreyBoxStrategy.Realm
             var s5 = Section("5 · MEMORY", "");
             s5.Add(KeyValue("Exchanges sent with this call", c.MemorySent.ToString()));
             s5.Add(KeyValue("Held but left out", c.MemoryDropped.ToString()));
+            if (report && c.Memory.Count > 0)
+            {
+                // What it remembered, as sent: like what it was told, its court's business until the game is over.
+                s5.Add(Note("The exchanges sent, oldest first: what it was asked, then what it answered"));
+                var mb = new VisualElement(); mb.AddToClassList("facts-box");
+                foreach (var m in c.Memory) { var l = Mono(m); l.AddToClassList("memory-line"); mb.Add(l); }
+                s5.Add(mb);
+            }
             s5.Add(Src("HistoryTurnsSent · HistoryTurnsDropped. Only moves that landed are remembered."));
         }
 

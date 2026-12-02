@@ -23,23 +23,65 @@ namespace GreyBoxStrategy.Realm
         public bool IsPlaying => playing;
         public bool Started => started;
         public ScreenUI Ui => ui;
+        /// <summary>The realm a person ruled in the loaded game, or null for a watched one.</summary>
+        public string DemoYou => CurrentRecording()?.You;
         public Camera MapCamera => cam;
         public VisualElement UiRoot => document?.rootVisualElement;
 
         /// <summary>Plays a recording from its first turn, from the menu or after a game: the demo's <c>load</c> step.</summary>
-        public string LoadForDemo(Recording rec)
+        public string LoadForDemo(Recording rec) => LoadForDemo(new DemoSource { Recording = rec });
+
+        /// <summary>
+        /// The same, for a writs game on the Classic board too: built under its setup's rules and army switches, as
+        /// Load a replay builds it after its scene reload (<see cref="LoadClassicWrits"/>).
+        /// </summary>
+        public string LoadForDemo(DemoSource source)
         {
             if (started) return "A game is running.";
+            var rec = source.Recording;
             sourceRecording = rec;
-            game = ReplayBuilder.Build(rec);
+            if (source.Writs)
+            {
+                NextUnitTypes = source.UnitTypes; NextGenerals = source.Generals; NextSieges = source.Sieges; NextSupply = source.Supply;
+                var mapDef = source.Setup.BuildMap();
+                game = ReplayBuilder.Build(rec, mapDef, RulesFor(source.Setup, mapDef), partial: true);
+            }
+            else game = ReplayBuilder.Build(rec);
             ui.Players = game.Players;
-            // A take shows the game, not its first-turn hints.
-            ui.HintSeen = _ => true;
-            ui.DismissHint = _ => { };
+            PrepareForDemo();
             Show(game.Initial, null);
             StartReplay();
             return $"replaying {rec.Title}, {game.Turns.Count} turns";
         }
+
+        /// <summary>
+        /// A generated world's game for a demo, as Load a replay plays it: the scene reloads, the world is made again from
+        /// its setup (lore included) and the replay starts there. Null, or why not.
+        /// </summary>
+        public string LoadWorldForDemo(DemoSource source)
+        {
+            if (started) return "A game is running.";
+            if (!source.NeedsReload) return "Not a generated world's game.";
+            NextUnitTypes = source.UnitTypes; NextGenerals = source.Generals; NextSieges = source.Sieges; NextSupply = source.Supply;
+            pendingReplay = source.Recording;
+            pendingLiveModel = null; pendingRule = null;
+            pendingWorld = source.Setup;
+            playingSaved = true;
+            LeaveToMenu();
+            return null;
+        }
+
+        /// <summary>A take shows the game, not its first-turn hints.</summary>
+        public void PrepareForDemo()
+        {
+            // An event window closes by itself after its reading time, as it does when autoplay plays your seat: a take
+            // has nobody to dismiss it. The timeline opens one to dwell on from its chronicle line, and closes it.
+            demoTake = true;
+            ui.HintSeen = _ => true;
+            ui.DismissHint = _ => { };
+        }
+
+        private bool demoTake;
 
         private float demoUiScale = 1;
 
