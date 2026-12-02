@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="profile" class="pf">
+        <ui:Label class="ag-section-title" text="IDENTITY" />
+        <uie:PropertyField binding-path="Identity.Name" />
+        <uie:PropertyField binding-path="Identity.Role" />
+        <uie:PropertyField binding-path="Identity.Personality" />
+        <uie:PropertyField binding-path="Identity.Goals" />
+        <ui:Foldout text="More" value="false">
+            <uie:PropertyField binding-path="Identity.Knowledge" />
+            <uie:PropertyField binding-path="Identity.StatementRules" />
+        </ui:Foldout>
+
+        <ui:VisualElement class="pf-row">
+            <ui:Label class="ag-section-title pf-grow" text="ACTIONS" />
+            <ui:Button name="addAction" text="+ Add" tooltip="Make a new Action asset beside this profile and add it." />
+        </ui:VisualElement>
+        <ui:VisualElement class="pf-list">
+            <ui:ListView name="actions" binding-path="Actions" reorderable="true" reorder-mode="Animated" virtualization-method="DynamicHeight" show-bound-collection-size="false" />
+            <ui:VisualElement name="noneRow" class="pf-action pf-none">
+                <ui:Foldout class="pf-grow" value="false" text="none">
+                    <ui:Label name="noneDescription" class="pf-note ag-muted" />
+                    <uie:PropertyField binding-path="IdleExampleStimulus" />
+                    <uie:PropertyField binding-path="IdleExampleStatement" />
+                    <ui:Label class="pf-note ag-muted" text="A stimulus where the right answer is none. Shown to the model as an example. Leave it empty to show none." />
+                </ui:Foldout>
+                <ui:Label class="pf-locked ag-muted" text="locked" tooltip="Every agent has none, so it cannot be moved or removed." />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="drop" class="pf-drop ag-dashed ag-muted" text="Drag Action assets here" />
+    </ui:VisualElement>
+</ui:UXML>

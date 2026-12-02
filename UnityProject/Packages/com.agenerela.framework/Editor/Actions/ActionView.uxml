@@ -1,13 +1,13 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
     <ui:VisualElement name="action" class="av">
-        <uie:PropertyField name="id" binding-path="Action.Id" />
+        <uie:PropertyField name="id" binding-path="Action.Id" class="av-gap" />
         <Agenerela.Editor.UI.ProblemBox name="idProblem" severity="Error" />
-        <uie:PropertyField name="description" binding-path="Action.Description" />
-        <ui:Label name="descriptionLength" class="av-note ag-muted" />
+        <ui:TextField name="description" label="Description" binding-path="Action.Description" multiline="true" class="av-gap av-description unity-base-field__aligned" />
+        <ui:Label name="descriptionLength" class="av-note av-count ag-muted" />
         <Agenerela.Editor.UI.ProblemBox name="descriptionProblem" message="Keep it to one short clause: a long description pulls the model toward this action." />
-        <ui:DropdownField name="targetKind" label="Target" class="unity-base-field__aligned" tooltip="Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is." />
+        <ui:DropdownField name="targetKind" label="Target" class="av-gap unity-base-field__aligned" tooltip="Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is." />
         <Agenerela.Editor.UI.ProblemBox name="targetProblem" severity="Error" />
-        <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" />
+        <uie:PropertyField name="exampleStimulus" binding-path="Action.ExampleStimulus" class="av-gap" />
         <ui:Label name="targetHint" class="av-note ag-muted" text="Write {0} where the target goes, such as: Proceed to the {0}." />
         <Agenerela.Editor.UI.ProblemBox name="placeholderNote" />
 
@@ -25,7 +25,7 @@
         <ui:Label name="example" class="av-example ag-mono" />
         <Agenerela.Editor.UI.ProblemBox name="standIn" />
 
-        <ui:Foldout name="more" text="More" value="false">
+        <ui:Foldout name="more" text="More" value="false" class="av-field">
             <uie:PropertyField binding-path="Action.ExampleStatement" />
             <uie:PropertyField binding-path="Action.ExampleObservations" />
             <uie:PropertyField binding-path="Action.CounterExampleStimulus" />

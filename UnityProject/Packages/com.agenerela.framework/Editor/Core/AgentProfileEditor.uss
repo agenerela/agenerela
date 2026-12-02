@@ -1,0 +1,60 @@
+.pf-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.pf-action {
+    flex-direction: row;
+    align-items: flex-start;
+    padding-top: var(--ag-space-xs);
+    padding-bottom: var(--ag-space-xs);
+}
+
+/* Room below an open action, before the next row. */
+.pf-action .unity-foldout__content {
+    padding-right: var(--ag-space-m);
+    padding-bottom: var(--ag-space-l);
+}
+
+.pf-grow {
+    flex-grow: 1;
+}
+
+.pf-note {
+    white-space: normal;
+    margin-bottom: var(--ag-space-s);
+}
+
+/* No highlight on a clicked row; selecting one does nothing here. */
+.pf .unity-collection-view__item--selected,
+.pf .unity-collection-view:focus .unity-collection-view__item--selected {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* One box around the action rows and none. */
+.pf-list {
+    border-width: 1px;
+    border-color: var(--ag-line);
+    border-radius: var(--ag-radius);
+}
+
+/* Lines up with the rows above, which start after the drag handle. */
+.pf-none {
+    padding-left: 20px;
+    border-top-width: 1px;
+    border-color: var(--ag-line);
+    background-color: var(--ag-surface);
+}
+
+.pf-locked {
+    padding: var(--ag-space-xs) var(--ag-space-m);
+}
+
+.pf-drop {
+    margin-top: var(--ag-space-s);
+    padding: var(--ag-space-l);
+    -unity-text-align: middle-center;
+    border-width: 0;
+    border-color: var(--ag-text-muted);
+    border-radius: var(--ag-radius);
+}
