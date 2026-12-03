@@ -18,9 +18,12 @@ MonoBehaviour:
     Personality: Brief and dutiful. Speaks in one short sentence.
     Goals: Keep the village safe, keep people out of places that are off limits,
       and help the player.
+    Knowledge: []
+    StatementRules: 
   Actions:
   - {fileID: 11400000, guid: bb4833015203ef44382d8754f0d3e38e, type: 2}
   - {fileID: 11400000, guid: dcd8fb721101eb8478a9c4edf30053d7, type: 2}
   - {fileID: 11400000, guid: ba076ce4e0948c54a82a2805bc4ff770, type: 2}
   - {fileID: 11400000, guid: b68e8581d60f1154a8baedf8a6edb7ce, type: 2}
   IdleExampleStimulus: Fine day for it.
+  IdleExampleStatement: 

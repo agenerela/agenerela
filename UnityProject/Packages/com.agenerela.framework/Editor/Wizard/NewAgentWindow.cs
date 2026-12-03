@@ -18,15 +18,12 @@ namespace Agenerela.Editor
         private const string LayoutPath = "Packages/com.agenerela.framework/Editor/Wizard/NewAgentWizard.uxml";
         private const string SheetPath = "Packages/com.agenerela.framework/Editor/Wizard/NewAgentWizard.uss";
 
-        // The starter actions ticked when the window opens.
-        private static readonly string[] TickedAtFirst = { "move_to", "follow_player", "speak_only" };
-
-        // The words in the target dropdown, in the same order as NewAgentWizard.TargetKind.
+        // The words for each target kind, in the same order as NewAgentWizard.TargetKind.
         private static readonly List<string> TargetWords = new List<string> { "needs a target", "target optional", "never a target" };
 
-        // The starter actions currently ticked, and the actions the user added.
-        private readonly HashSet<string> ticked = new HashSet<string>(TickedAtFirst);
-        private readonly List<NewAgentWizard.ActionChoice> ownActions = new List<NewAgentWizard.ActionChoice>();
+        // The starter actions ticked (none at first), and the user's own actions, kept in memory until Create.
+        private readonly HashSet<string> ticked = new HashSet<string>();
+        private readonly List<ActionDefinitionAsset> ownActions = new List<ActionDefinitionAsset>();
 
         [MenuItem("Assets/Create/Agenerela/New Agent", false, 0)]
         private static void Open()
@@ -83,6 +80,15 @@ namespace Agenerela.Editor
             ShowWhereTheAgentGoes();
         }
 
+        // Called by Unity when the window closes.
+        private void OnDestroy()
+        {
+            foreach (ActionDefinitionAsset action in ownActions)
+            {
+                DestroyImmediate(action);
+            }
+        }
+
         // Builds the answers from the form and creates the agent. Shows any problem in the form instead.
         private void Create(VisualElement tree)
         {
@@ -96,7 +102,7 @@ namespace Agenerela.Editor
                 AddTo = SelectedSceneObject(),
             };
             answers.Actions.AddRange(NewAgentWizard.Starters.Where(starter => ticked.Contains(starter.Id)));
-            answers.Actions.AddRange(ownActions);
+            answers.Actions.AddRange(ownActions.Select(ToChoice));
 
             try
             {
@@ -112,45 +118,45 @@ namespace Agenerela.Editor
             }
         }
 
-        // Adds a card of fields for a new action of the user's own.
+        // Adds a card for a new action of the user's own, using the Action Inspector's view.
         private void AddRow(VisualElement rows)
         {
-            NewAgentWizard.ActionChoice action = new NewAgentWizard.ActionChoice { Target = NewAgentWizard.TargetKind.Needs };
+            // In memory only; DontSave keeps Unity from warning about it leaking.
+            ActionDefinitionAsset action = CreateInstance<ActionDefinitionAsset>();
+            action.hideFlags = HideFlags.DontSave;
+            action.Action.RequiresTarget = true;
             ownActions.Add(action);
 
             VisualElement card = new VisualElement();
             card.AddToClassList("ag-card");
-
-            TextField id = new TextField("Action name") { tooltip = "The name the AI picks: starts with a letter, then only a-z, 0-9 and _, such as open_gate." };
-            TextField description = new TextField("What it does") { tooltip = "One line the AI reads to know when to pick it, such as: Open the village gate." };
-            DropdownField target = new DropdownField("Acts on a target?", TargetWords, 0)
-            {
-                tooltip = "Needs one: always about something, as move_to is about a place. Optional: either. Never: about nothing, as speak_only is.",
-            };
-            TextField example = new TextField("Example line")
-            {
-                tooltip = "Optional. Something a player might say that leads to this action; {0} stands for the target. " +
-                          "Never one of the evaluation prompts.",
-            };
             Button remove = new Button { text = "Remove" };
             remove.AddToClassList("na-remove");
-
-            id.RegisterValueChangedCallback(change => action.Id = change.newValue.Trim());
-            description.RegisterValueChangedCallback(change => action.Description = change.newValue);
-            target.RegisterValueChangedCallback(_ => action.Target = (NewAgentWizard.TargetKind)target.index);
-            example.RegisterValueChangedCallback(change => action.Example = change.newValue);
             remove.clicked += () =>
             {
                 ownActions.Remove(action);
+                DestroyImmediate(action);
                 card.RemoveFromHierarchy();
             };
 
-            card.Add(id);
-            card.Add(description);
-            card.Add(target);
-            card.Add(example);
+            card.Add(ActionView.Create(new SerializedObject(action)));
             card.Add(remove);
             rows.Add(card);
+        }
+
+        // The wizard's answer for one of the user's own actions.
+        private static NewAgentWizard.ActionChoice ToChoice(ActionDefinitionAsset asset)
+        {
+            ActionDefinition action = asset.Action;
+            return new NewAgentWizard.ActionChoice
+            {
+                Id = (action.Id ?? "").Trim(),
+                Description = action.Description,
+                Target = action.RequiresTarget ? NewAgentWizard.TargetKind.Needs
+                    : action.TakesNoTarget ? NewAgentWizard.TargetKind.Never
+                    : NewAgentWizard.TargetKind.Optional,
+                Example = action.ExampleStimulus,
+                Definition = action,
+            };
         }
 
         // Names the selected GameObject on the "Add the agent to" tick box. Does nothing before the window is built.

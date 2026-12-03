@@ -40,6 +40,9 @@ namespace Agenerela.Editor
             /// is sent to the AI.
             /// </summary>
             public string Example;
+
+            /// <summary>The full action from the window's view, or null for a starter. Kept only when saved as an asset.</summary>
+            public ActionDefinition Definition;
         }
 
         internal sealed class Answers
@@ -193,6 +196,7 @@ namespace Agenerela.Editor
                 foreach (ActionChoice action in answers.Actions)
                 {
                     ActionDefinitionAsset asset = ScriptableObject.CreateInstance<ActionDefinitionAsset>();
+                    asset.Action = action.Definition ?? asset.Action;
                     asset.Action.Id = action.Id;
                     asset.Action.Description = action.Description;
                     asset.Action.RequiresTarget = action.Target == TargetKind.Needs;
