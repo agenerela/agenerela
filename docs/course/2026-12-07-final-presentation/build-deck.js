@@ -16,10 +16,8 @@
 // Every number on a slide is in numbers.md beside this file, with the command or page it came
 // from. Change it there and here together.
 
-const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
-const JSZip = require("jszip"); // ships with pptxgenjs
 const React = require("react");
 const RDS = require("react-dom/server");
 const sharp = require("sharp");
@@ -28,8 +26,8 @@ const fa = require("react-icons/fa6");
 const HERE = __dirname;
 const FIG = (n) => path.join(HERE, "figures", n);
 const OUT = process.env.DECK_OUT || path.join(HERE, "Agenerela-Final-Presentation.pptx");
-// The demo video: not committed loose; it lives inside the .pptx once built. Default: the repository root's .scratch (README, "Rebuilding").
-const VIDEO = process.env.DEMO_VIDEO || path.join(HERE, "..", "..", "..", ".scratch", "realm-demo-video", "realm-v2-1080p60.mp4");
+// The demo video is on YouTube, in 4K (3 December): slide 12 is its poster, and a click opens it (README, "The demo video").
+const DEMO_URL = "https://youtu.be/m4adPIhzYlY";
 
 // ---------- design tokens ----------
 const C = {
@@ -47,8 +45,6 @@ const TBD = "TBD";
 // Who presents each part (README "Slide map"); decided 1 December, part D on 3 December.
 const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: "Yevhen Mishchenko", E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
-let videoSlide = 0; // the full-screen video slide's number, for the timing added after the build
-const VIDEO_MS = 270634; // the video's length (ffprobe), the timing's play duration
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625 in, the template's size
@@ -174,6 +170,18 @@ function table(s, head, rows, o) {
 async function icon(Comp, color = "#FFFFFF") {
   const svg = RDS.renderToStaticMarkup(React.createElement(Comp, { color, size: "256" }));
   const buf = await sharp(Buffer.from(svg)).png().toBuffer();
+  return "image/png;base64," + buf.toString("base64");
+}
+// The video's poster with a "Watch on YouTube" badge below the title card, in the game's colours.
+async function videoPoster() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
+    <rect x="455" y="468" width="370" height="58" rx="4" fill="#15110C" fill-opacity="0.94" stroke="#B8945A" stroke-width="1.5"/>
+    <circle cx="491" cy="497" r="19" fill="#C9A45C"/>
+    <path d="M484 486 L484 508 L503 497 Z" fill="#15110C"/>
+    <text x="524" y="494" font-family="Georgia, serif" font-size="21" fill="#F2E3C2">Watch on YouTube</text>
+    <text x="524" y="515" font-family="Georgia, serif" font-size="14" fill="#B8A888">youtu.be/m4adPIhzYlY · 4:31 · 4K</text>
+  </svg>`;
+  const buf = await sharp(FIG("painted-realm-video-poster.png")).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).png().toBuffer();
   return "image/png;base64," + buf.toString("base64");
 }
 async function iconDot(s, x, y, d, data, fill = C.blue) {
@@ -586,7 +594,7 @@ async function build() {
       "**3:00 Guards:** a peace offer a guard stopped",
       "**3:20 A tale:** a chain of events that follows your choices",
     ], { x: 5.95, y: 1.45, w: 3.7, h: 3.3, size: S.small, gap: 5 });
-    source(s, "Times are the video's chapters (README, \"The demo video\"). Painted Realm is Demos/GreyBoxStrategy; its pictures come from Z-Image Turbo (Demos/README.md).");
+    source(s, "Times are the video's chapters [11]. Painted Realm is Demos/GreyBoxStrategy; its pictures come from Z-Image Turbo (Demos/README.md).");
     notes(s, [
       "This is Painted Realm, our strategy game. There are six realms on a generated map. Five are ruled by a language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
       "",
@@ -598,14 +606,14 @@ async function build() {
 
   // 13 ── Demo: the video ────────────────────────────────────────────────────
   {
-    // "Demo: Painted Realm", part D (README, slide map). The video and nothing else, full screen: no
-    // title, pill or page number; it plays in PowerPoint's full screen (the timing added at the end).
+    // "Demo: Painted Realm", part D (README, slide map). The video and nothing else: no title, pill
+    // or page number. The video is on YouTube, so the slide is its poster, full size, and a click on
+    // it opens the video; in Google Slides, insert the YouTube video over it (README, the deck).
     const s = pres.addSlide();
-    slideNo++; videoSlide = slideNo;
+    slideNo++;
     s.background = { color: "000000" };
-    if (!fs.existsSync(VIDEO)) throw new Error("Demo video not found: " + VIDEO + " (set DEMO_VIDEO; README, \"Rebuilding\")");
-    const poster = "data:image/png;base64," + fs.readFileSync(FIG("painted-realm-video-poster.png")).toString("base64");
-    s.addMedia({ type: "video", path: VIDEO, cover: poster, x: 0, y: 0, w: 10, h: 5.625, objectName: "Painted Realm demo video" });
+    s.addImage({ data: await videoPoster(), x: 0, y: 0, w: 10, h: 5.625, hyperlink: { url: DEMO_URL, tooltip: "Play the demo video on YouTube" },
+      altText: "Painted Realm demo video, 4:31: click to play it on YouTube (" + DEMO_URL + ")" });
     notes(s, [
       "Here is the video. It has no sound, so the captions on screen explain each part. It runs about four and a half minutes.",
       "",
@@ -841,6 +849,7 @@ async function build() {
       "[8] undreamai, LLMUnity. https://github.com/undreamai/LLMUnity",
       "[9] Unity Technologies, Unity 6 (6000.3.23f1). https://unity.com",
       "[10] COMP490_L Final Presentation Template, course Google Slides, 2026.",
+      "[11] Agenerela team, \"Painted Realm: demo,\" video, 4:31, YouTube, 3 Dec. 2026. " + DEMO_URL,
     ];
     const col = (list, x) => s.addText(list.map((r, i) => ({ text: r, options: { breakLine: i < list.length - 1 } })), {
       x, y: 1.15, w: 4.5, h: 3.85, fontFace: F.sans, fontSize: S.small, color: C.ink2, valign: "top", margin: 0,
@@ -883,29 +892,7 @@ async function build() {
     ]);
   }
 
-  // pptxgenjs writes no timing for a video, so PowerPoint would play it in its frame. Add the timing
-  // PowerPoint itself writes for "Start: In Click Sequence" with "Play Full Screen" on.
-  const zip = await JSZip.loadAsync(await pres.write({ outputType: "nodebuffer" }));
-  const sp = `ppt/slides/slide${videoSlide}.xml`;
-  let xml = await zip.file(sp).async("string");
-  const m = xml.match(/<p:cNvPr id="(\d+)" name="Painted Realm demo video"/);
-  if (!m) throw new Error("video shape not found in " + sp);
-  const tgt = `<p:tgtEl><p:spTgt spid="${m[1]}"/></p:tgtEl>`;
-  const timing = '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
-    '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' +
-    '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>' +
-    '<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
-    '<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
-    `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="${VIDEO_MS}" fill="hold"/>${tgt}</p:cBhvr></p:cmd>` +
-    '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>' +
-    '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
-    '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
-    `<p:video fullScrn="1"><p:cMediaNode vol="80000"><p:cTn id="7" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>${tgt}</p:cMediaNode></p:video>` +
-    '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
-  if (xml.includes("<p:timing")) throw new Error(sp + " already has a timing");
-  xml = xml.replace("</p:clrMapOvr>", "</p:clrMapOvr>" + timing);
-  zip.file(sp, xml);
-  fs.writeFileSync(OUT, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+  await pres.writeFile({ fileName: OUT });
   console.log("wrote " + OUT + " (" + slideNo + " slides)");
 }
 
