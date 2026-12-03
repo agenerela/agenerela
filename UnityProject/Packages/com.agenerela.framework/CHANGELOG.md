@@ -10,6 +10,7 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Added
 
+- **Speech provider** (#358, PR #436). An optional voice on the identity (`AgentVoice`: open string id plus rate and pitch), `ISpeechProvider`, `Speech.SayAsync` that speaks only the final statement after guards, a scripted provider for tests, Unity playback that turns the samples into an `AudioClip`, and a file cache keyed by a hash of the text and voice. Text is cleaned before it is sent. No real TTS backend ships in the core. See `Documentation~/speech.md`.
 - **`EvalPrompt.Retired`**, the `retired` field of a prompt (#148): why a prompt is no longer scored. A prompt
   two annotators read differently, with neither wrong, measures the prompt rather than the model, so the
   8 October procedure rewrites it under a new id and retires the old one. `EvalRunner` never asks a retired
