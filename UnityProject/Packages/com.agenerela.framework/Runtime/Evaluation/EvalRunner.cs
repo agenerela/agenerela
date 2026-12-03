@@ -351,7 +351,8 @@ namespace Agenerela.Evaluation
 
         private List<(string Category, EvalPrompt Prompt)> Prompts()
         {
-            return Set.Categories.SelectMany(c => c.Prompts.Select(p => (c.Id, p))).ToList();
+            // A retired prompt keeps its answers for agreement but is never asked (EvalPrompt.Retired).
+            return Set.Categories.SelectMany(c => c.Prompts.Where(p => p.IsScored).Select(p => (c.Id, p))).ToList();
         }
 
         private void RefuseABrokenSet(List<(string Category, EvalPrompt Prompt)> prompts)

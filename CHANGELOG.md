@@ -29,10 +29,23 @@ phase table and the open issues, not here.
 
 ### Framework
 
+- **Phase 4 (Evaluation harness) closed** on 3 December when its gate (#150) passed: 209 scored prompts,
+  118 of them game-triggered, each declaring its state (#147); the A/B runner and its classified report (#145),
+  run live on the whole set, guards on against none, on both models (requests 008 and 008b: 184/184 on
+  `qwen3.5:4b`, 149/149 on `qwen3.5:2b`, and every answer a guard stopped was wrong); agreement with a second
+  pass, the AI-assisted record DR-032 counts (55 of 58 with Maxim, kappa 0.931; 15 of 15 with Yevhen); and the
+  methodology checklist, `docs/llm-wiki/measuring.md`. `Phase4GateTests` checks all six rules with no model.
+  The gate report is `docs/llm-wiki/runs/2026-12-01-phase4-gate-report.md`.
+- **The cohort's three splits settled** (#148, the lead, 3 December; findings): `event_005` "A supply delivery
+  arrived at the docks." now expects `none`, and `situation_001` and `situation_009` are retired as ambiguous and
+  rewritten as `situation_059` and `situation_060`, which say where the guard's post is. Each keeps every
+  annotator's answer in `labels`. The runs already reported were scored on the old labels and are not rescored.
+  `tools/benchmarks/prompt_set_balance.py` counts retired prompts apart.
 - **DR-024, accepted 17 November:** speech and images as two more provider kinds beside the language model (`ISpeechProvider`, `IImageProvider`), reached only through an agent's statement and through actions. Nothing is built; GreyBoxStrategy builds both in its own code first. Issues #358 and #359.
 
 ### Added
 
+- **Claude Sonnet 5.5's blind labels of the evaluation set** (#148): `labels/Claude-Sonnet-5.5/`, effort medium, from the same blind view as Opus's. It agrees with the set on 197 of 209 (kappa 0.935) and with Opus on 194 (kappa 0.919); most of its disagreements are about when the guard should follow or stop (findings, 3 December).
 - **Claude Opus 5.5's blind labels of the evaluation set** (#148, #150): `UnityProject/Assets/Evaluation/labels/Claude-Opus-5.5/`, all 209 prompts answered by a fresh agent given only `label.py`'s blind view, as an AI annotator beside the people's labels. It agrees with the set's answers on 203 (kappa 0.968) and with the AI record on 73 of the cohort's 76; its six disagreements are mostly events nobody asked the guard to act on (findings, 3 December). The scripts are in `docs/llm-wiki/runs/2026-12-03-claude-blind-labels/`.
 - **Painted Realm: the final presentation's demo video** (#20, slide 12). `Screen/Demo/Timelines/realm.demo.txt` plays a kept rule game on a generated world (seed 7, five `qwen3.5:4b` rulers, the storyteller on Saga, Vaelthorin ruled by its advisor with a described ruler), its first 32 turns in `Screen/Replays/seed-0007-vaelthorin-rule-4b.json`, with full prompts kept only for the decisions the video opens. A demo now loads a generated world's game (the scene reloads and the timeline resumes), a `note` step points at one element with one short line, a title takes a foot line, and in a take event windows close by themselves. The inspector shows a reply a field a line and lists the memory sent word for word, where the court's report is known; nothing a model reads changes. The rule log no longer rolls over at 16 MiB, which had cut a long game's replay short. The MP4s are not in the repository.
 - **Painted Realm's Classic map is painted at 4K** (#20): the 4096 × 2304 sea-chart had only the 1672 px original's detail, upscaled. `ArtSource/repaint_4k.py` paints real detail over it in fifteen img2img tiles on the asset server and keeps the coasts where the province map has them (checked, IoU 0.963 against the upscale's 0.966). Generated worlds are unchanged.

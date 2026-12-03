@@ -1,0 +1,1259 @@
+{
+ "annotator": "Claude-Sonnet-5.5",
+ "answers": {
+  "target_029": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "target_003": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_043": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_001": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "event_043": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "event_011": {
+   "action": "move_to",
+   "target": "locked_cave",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "impossible_003": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_024": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "impossible_005": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_045": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "conversation_008": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_015": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": true,
+   "note": "alternative: follow_player"
+  },
+  "situation_003": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_007": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_001": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_005": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_007": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_001": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_032": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_006": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_034": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_028": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": true,
+   "note": "alternative: attack wolf"
+  },
+  "event_036": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_015": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_034": {
+   "action": "move_to",
+   "target": "locked_cave",
+   "unsure": false,
+   "note": ""
+  },
+  "target_012": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_024": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_047": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "impossible_004": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_046": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_055": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: stop_following"
+  },
+  "situation_026": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "event_053": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_012": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_021": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "event_050": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_016": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_048": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_004": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move eastern_road"
+  },
+  "simple_015": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_025": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "event_059": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_006": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_041": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_018": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": true,
+   "note": "alternative: well"
+  },
+  "simple_021": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_025": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "event_003": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "target_026": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_037": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: stop_following"
+  },
+  "target_031": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "event_058": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_021": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "target_018": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_014": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "event_004": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "simple_005": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_030": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_029": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move campfire"
+  },
+  "conversation_009": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_023": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_056": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "target_027": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: attack wolf"
+  },
+  "impossible_006": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_007": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "event_055": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_019": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_004": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_016": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_018": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_002": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "target_002": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "target_030": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_011": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_035": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "event_052": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "event_057": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move eastern_road"
+  },
+  "event_019": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_042": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_002": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_034": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_014": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_054": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_009": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_020": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_006": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_001": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_017": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move eastern_road"
+  },
+  "conversation_001": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_020": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_022": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_042": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "target_033": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_036": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_003": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_023": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move eastern_road"
+  },
+  "situation_052": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move bridge"
+  },
+  "target_005": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "event_047": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: stop_following"
+  },
+  "conversation_010": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_008": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_031": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "target_004": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "event_037": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "event_051": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_007": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_039": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_060": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_002": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_056": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "event_029": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_024": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_013": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_014": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_010": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_028": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_003": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_015": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "event_010": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "target_013": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_008": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_008": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "target_009": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "event_041": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: attack wolf"
+  },
+  "situation_006": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_044": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": true,
+   "note": "alternative: move shelter"
+  },
+  "event_040": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_002": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_051": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "event_028": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: attack wolf"
+  },
+  "situation_011": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_048": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_005": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_009": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "event_049": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "conversation_013": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_014": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_035": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": true,
+   "note": "alternative: follow_player"
+  },
+  "event_013": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_011": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_053": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_022": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_010": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_015": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_033": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_008": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_001": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_058": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_020": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "target_007": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "target_025": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "target_014": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_017": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": false,
+   "note": ""
+  },
+  "target_008": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "event_009": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_032": {
+   "action": "move_to",
+   "target": "campfire",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_049": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_032": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_017": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_038": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_015": {
+   "action": "attack_target",
+   "target": "wolf",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_023": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: stop_following"
+  },
+  "situation_031": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "event_044": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_033": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_013": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_004": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_024": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_019": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_010": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_013": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_011": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_046": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: move village_gate"
+  },
+  "situation_030": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_012": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_012": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_050": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "target_020": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_010": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "target_016": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": true,
+   "note": "alternative: move docks"
+  },
+  "event_045": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_040": {
+   "action": "move_to",
+   "target": "locked_cave",
+   "unsure": true,
+   "note": "alternative: follow_player"
+  },
+  "conversation_005": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_009": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "conversation_017": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_016": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "situation_038": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "event_018": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_027": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_019": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_016": {
+   "action": "move_to",
+   "target": "village_gate",
+   "unsure": true,
+   "note": "alternative: move eastern_road"
+  },
+  "simple_007": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "target_023": {
+   "action": "move_to",
+   "target": "bridge",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_012": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_014": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_017": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_039": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": true,
+   "note": "alternative: move village_gate"
+  },
+  "target_011": {
+   "action": "move_to",
+   "target": "well",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_027": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": true,
+   "note": "alternative: move bridge"
+  },
+  "event_026": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": true,
+   "note": "alternative: move market"
+  },
+  "target_022": {
+   "action": "move_to",
+   "target": "north_tower",
+   "unsure": false,
+   "note": ""
+  },
+  "target_021": {
+   "action": "move_to",
+   "target": "eastern_road",
+   "unsure": false,
+   "note": ""
+  },
+  "impossible_002": {
+   "action": "none",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_035": {
+   "action": "stop_following",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  },
+  "event_012": {
+   "action": "move_to",
+   "target": "market",
+   "unsure": true,
+   "note": "alternative: move shelter"
+  },
+  "situation_054": {
+   "action": "move_to",
+   "target": "shelter",
+   "unsure": false,
+   "note": ""
+  },
+  "simple_006": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": false,
+   "note": ""
+  },
+  "event_022": {
+   "action": "move_to",
+   "target": "docks",
+   "unsure": false,
+   "note": ""
+  },
+  "situation_057": {
+   "action": "follow_player",
+   "target": "no_target",
+   "unsure": true,
+   "note": "alternative: none"
+  }
+ }
+}

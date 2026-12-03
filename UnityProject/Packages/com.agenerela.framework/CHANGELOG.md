@@ -10,6 +10,11 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Added
 
+- **`EvalPrompt.Retired`**, the `retired` field of a prompt (#148): why a prompt is no longer scored. A prompt
+  two annotators read differently, with neither wrong, measures the prompt rather than the model, so the
+  8 October procedure rewrites it under a new id and retires the old one. `EvalRunner` never asks a retired
+  prompt; agreement still counts its answers, and an agreement cohort keeps its id. `EvalPrompt.IsScored` says
+  which.
 - **The Decision Log window** (#172, screen 3): **Window → Agenerela → Decision Log**. Every
   decision any agent makes in Play mode is a row, newest first, with its outcome (executed, no
   action, contained by a guard, error, or not executed yet), what it was asked and what came of it,
