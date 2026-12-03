@@ -63,8 +63,8 @@ namespace Agenerela.Tests
                 "ResetForPlaySession empties it (#190, Living Vale #15); the check proves that with a real one.",
                 LiveAgentsAreClearedByTheirReset),
             ["Agenerela.SpeechSettings.Provider"] = new KeptField(
-                "Cleared by SpeechSettings.ResetOnDomainReload on SubsystemRegistration." + 
-                "The test cannot construct an ISpeechProvider to dirty the field itself.",
+                "Holds an ISpeechProvider, which this test cannot make up a value of. SpeechSettings' own " +
+                "ResetOnDomainReload clears it (#358); the check proves that with a scripted provider.",
                 SpeechSettingsProviderIsCleared),
         };
 
@@ -394,11 +394,19 @@ namespace Agenerela.Tests
 
         private static string SpeechSettingsProviderIsCleared()
         {
-            var method = typeof(SpeechSettings).GetMethod(
-                "ResetOnDomainReload",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-            method.Invoke(null, null);
-            return SpeechSettings.Provider == null ? null : "SpeechSettings.Provider was not cleared.";
+            var before = SpeechSettings.Provider;
+            try
+            {
+                SpeechSettings.Provider = new ScriptedSpeechProvider();
+                typeof(SpeechSettings)
+                    .GetMethod("ResetOnDomainReload", BindingFlags.NonPublic | BindingFlags.Static)
+                    .Invoke(null, null);
+                return SpeechSettings.Provider == null ? null : "SpeechSettings.ResetOnDomainReload left the provider set.";
+            }
+            finally
+            {
+                SpeechSettings.Provider = before;
+            }
         }
 
         private static string BuiltIsEmptiedByForgetAll()

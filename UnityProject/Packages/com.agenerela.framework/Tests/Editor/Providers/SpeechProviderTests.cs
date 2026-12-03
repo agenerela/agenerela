@@ -46,7 +46,7 @@ namespace Agenerela.Tests
         }
 
         [Test]
-public async Task SayAsync_SpeaksFinalStatement_NotModelOriginal()
+        public async Task SayAsync_SpeaksFinalStatement_NotModelOriginal()
         {
             var provider = new ScriptedSpeechProvider();
 
@@ -162,6 +162,9 @@ public async Task SayAsync_SpeaksFinalStatement_NotModelOriginal()
             LogAssert.Expect(LogType.Log, "Speech: no provider configured. Statements will not be spoken.");
             await Speech.SayAsync(null, result, null);
             await Speech.SayAsync(null, result, null); // second call should not log
+
+            // An unexpected plain Debug.Log does not fail a test by itself, so a second log would pass unseen.
+            LogAssert.NoUnexpectedReceived();
         }
     }
 }
