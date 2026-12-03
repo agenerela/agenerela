@@ -9,6 +9,12 @@ namespace Agenerela
     {
         private static bool loggedNoProvider;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnDomainReload()
+        {
+            loggedNoProvider = false;
+        }
+
         /// <summary>
         /// Speaks the final statement of a decision result. Does nothing if no provider is given.
         /// Logs once when no provider is configured.
@@ -34,6 +40,7 @@ namespace Agenerela
             var text = Clean(result.Decision.Statement);
             var voice = agent != null ? agent.Identity.Voice : null;
             var request = new SpeechRequest(text, voice);
+
             await provider.SpeakAsync(request, ct);
         }
 

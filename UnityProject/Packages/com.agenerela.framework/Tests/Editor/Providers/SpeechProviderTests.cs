@@ -33,8 +33,6 @@ namespace Agenerela.Tests
             Assert.That(provider.Received[0].Voice.Id, Is.EqualTo("test-voice"));
         }
 
-
-
         [Test]
         public async Task SayAsync_NoProvider_DoesNothing()
         {
@@ -48,7 +46,7 @@ namespace Agenerela.Tests
         }
 
         [Test]
-        public async Task SayAsync_SpeaksFinalStatement_NotModelOriginal()
+public async Task SayAsync_SpeaksFinalStatement_NotModelOriginal()
         {
             var provider = new ScriptedSpeechProvider();
 
@@ -56,6 +54,7 @@ namespace Agenerela.Tests
             var finalDecision = new AgentDecision("none", "no_target", "I stay put.");
             var telemetry = new DecisionTelemetry();
 
+            // Internal constructor so ModelDecision and Decision are different objects
             var ctor = typeof(DecisionResult).GetConstructor(
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
                 null,
