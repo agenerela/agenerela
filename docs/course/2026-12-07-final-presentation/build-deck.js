@@ -858,7 +858,25 @@ async function build() {
     text(s, "Thank you! Questions?", { x: 0.6, y: 3.4, w: 8.8, h: 0.7, size: 36, bold: true, color: C.white, align: "center" });
     text(s, "The model chooses. Validated code acts.", { x: 0.6, y: 4.12, w: 8.8, h: 0.35, size: 18, color: C.onDark, align: "center" });
     text(s, "github.com/agenerela/agenerela", { x: 0.6, y: 4.85, w: 8.8, h: 0.25, size: S.small, color: C.onDark2, align: "center" });
-    notes(s, []);
+    notes(s, [
+      "Why a small local model? It fits beside a game on an eight gigabyte graphics card, and a shipped game can't pay for every decision. The same interface takes a bigger model, or a cloud one, with no change to the framework.",
+      "",
+      "How fast is a decision? About half a second, warm, on a two-billion-parameter model.",
+      "",
+      "How accurate is it? On our 209 test prompts, 88 percent with the four-billion-parameter model, and 71 percent with the two-billion one. Our noise floor at that size is about 5 points. The set is hard on purpose: impossible requests, situations, and several turns.",
+      "",
+      "Do the guards help? Not on the score. With the guards on and off, both models scored the same: 184 and 149 of 209. What the guards do is stop bad answers, and every answer they stopped was a wrong one.",
+      "",
+      "How do you know the labels are right? A second pass agreed with 55 of Maxim's 58 labels, and with all 15 of Yevhen's. That pass was AI-assisted, not blind, and we say so. Two blind AI passes agreed with 203 and 197 of the 209.",
+      "",
+      "What if the model ignores the schema? We never trust it. The guards check every answer, and the framework checks again before the game's code runs.",
+      "",
+      "Is this a chatbot framework? No. Most calls come from the game itself: turns, events and timers. A player's line is just one kind of input.",
+      "",
+      "Why so many commits by one person? Yevhen ran AI coding agents under that account, as you saw on slide 17. The rest of us own research areas.",
+      "",
+      "What's next? The editor tools, due in February, and eight of their thirteen issues are done. Then cloud and in-process models, samples, and polished demos next semester. Four more A/B tests are running on our GPU server, with no results yet.",
+    ]);
   }
 
   await pres.writeFile({ fileName: OUT });

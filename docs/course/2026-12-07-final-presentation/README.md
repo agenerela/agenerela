@@ -65,7 +65,7 @@ the placeholder text on each section slide.
 | 9 | Increase the text size in figures | Figure text is set on the slide at 10 to 14 pt rather than shrunk from an image. The one image, Figure 4, is a frame of the video |
 | 10 | Dark text; no light colours (yellow, light green, pink) in figures | Text is near-black, or white on dark. There are no yellow, light-green or pink fills |
 | 11 | Add reference information for others' work | References on slide 20, a source line on every content slide, and where the game's pictures came from in Figure 4's caption |
-| 12 | Questions may come before the end; prepare for questions on each slide | The slide map has the questions to be ready for on most slides, and a list of likely questions for slide 21 |
+| 12 | Questions may come before the end; prepare for questions on each slide | "Likely questions, by part" below gives a short answer for each part, and slide 21's notes hold the spoken answers to the likely questions |
 | 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20, and the outline's cards; part D is still TBD |
 | 14 | A source line at the bottom of a slide | On every content slide |
 | 15 | Speaking notes: the time, the presenter, and keywords to mention | **Partly, by choice.** At the lead's request (3 December) the notes are the script, the words to say and nothing else; each slide's presenter and time are in the slide map below and on the slide's pill |
@@ -112,7 +112,8 @@ the placeholder text on each section slide.
 **The speaker notes are the script** (the lead, 3 December). Each slide's notes hold only the words
 its presenter says, in spoken English, to be read as they are. A slide that changes speaker ends on
 the spoken hand-off. Everything else that used to be in the notes is here: times, sources, stage
-directions, reminders, and the answers to questions someone may ask.
+directions and reminders in the slide map, and the answers to questions someone may ask under
+"Likely questions, by part".
 
 Times are each script at about 130 words a minute, rounded to 5 s (`python notes_timing.py
 Agenerela-Final-Presentation.pptx`). Presenters were decided on 1 December for five parts; part D's
@@ -132,32 +133,73 @@ and the pill on each slide, and this table.
 The estimate is about **17 minutes 35 seconds**, inside the 15 to 21 the course allows; part D is
 mostly the video.
 
-| Slide | Title | Presenter | Time | For the presenter, not to say |
+| Slide | Title | Presenter | Time | Sources, directions and reminders (not said) |
 |---|---|---|---|---|
 | 1 | Agenerela | Tigran | 0:15 | |
 | 2 | Outline | Tigran | 0:15 | Point at the cards; don't read them |
-| 3 | What Agenerela is | Tigran | 0:25 | Source: our design presentation of 15 October; build plan §0. **If asked "Why not a cloud model?"** The same provider interface takes one (Phase 6, 2027). Local first, because a shipped game can't send every decision to a paid API. **"Does it replace behaviour trees?"** No: only the top-level choice; the game's own code still does the how, every frame |
-| 4 | One decision, start to finish | Tigran | 1:10 | Follow the numbered steps on the figure. Source: build plan §2. **If asked "What if the model writes something outside the list?"** The request carries a JSON schema whose enums hold only the legal options, so it can't; and the guards check again anyway |
-| 5 | Goals and where they stand | Tigran → Hunter | 0:50 | Status on test, 3 December: goal 5 partly (Ollama only), goal 8 is Phase 5. **If asked "What is a phase gate?"** An issue listing the tests a phase must pass before it closes; Phase 3's needed 19 of 20 with a 2B model |
-| 6 | Our six starting requirements | Hunter | 0:35 | Source: the SRS of 10 September; build plan §6.6. **If asked "Why is the in-process provider so late?"** It needs a grammar serializer and a model a player can legally ship, and the plan measures first: the evaluation harness comes before it |
-| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | Re-check the speech provider the day before: #436 was at Changes requested on 3 December, so it shows In work. **If asked "What did you measure?"** On the 209 prompts, guards on against none, both arms scored the same: 184 on `qwen3.5:4b` and 149 on `qwen3.5:2b`, and every answer a guard stopped was wrong; noise floor 4.9 points. **"How did you decide what to add?"** From the demo games: the gaps they hit are logged in #190 and became framework features |
-| 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. **If asked "Did the core change shape?"** No. The game asks, Agenerela offers legal options, the model picks, the guards check and the game acts; everything new plugs into that loop through an interface |
-| 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. **If asked "Who decides a record?"** The lead or the framework tech lead proposes it with the measurement, and the team lead accepts it. **"What about DR-001 to DR-008?"** They came with the build plan from the prototype, before the course; DR-001, the in-process model, stays "probable" until Phase 6b |
-| 10 | Phases: planned and done | Maxim → part D | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. **If asked "Why the evaluation harness before editor tools?"** Every later accuracy claim depends on it: DR-006, the rule we won't cut |
+| 3 | What Agenerela is | Tigran | 0:25 | Source: our design presentation of 15 October; build plan §0. |
+| 4 | One decision, start to finish | Tigran | 1:10 | Follow the numbered steps on the figure. Source: build plan §2. |
+| 5 | Goals and where they stand | Tigran → Hunter | 0:50 | Status on test, 3 December: goal 5 partly (Ollama only), goal 8 is Phase 5. |
+| 6 | Our six starting requirements | Hunter | 0:35 | Source: the SRS of 10 September; build plan §6.6. |
+| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | Re-check the speech provider the day before: #436 was at Changes requested on 3 December, so it shows In work. |
+| 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
+| 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
+| 10 | Phases: planned and done | Maxim → part D | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
 | 11 | What to watch for in the demo | TBD | 0:40 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm | TBD → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). **If asked "Can I play it?"** Yes: open `Demos/GreyBoxStrategy` in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable |
-| 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. **If asked "Why not require reviews on test?"** We agreed review before merge but didn't make GitHub enforce it; slide 18 covers what that cost us |
-| 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. **If asked "Why so many in November?"** Smaller pull requests, one slice of a game at a time, and AI coding agents doing the mechanical work, each slice still a tested pull request |
-| 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. **If asked "What's in the 17 checks?"** Missing or changed `.meta` files, broken JSON, committed generated files, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repository, attribution trailers and the changelog |
-| 16 | How we tracked the work | Hero | 0:40 | **If asked "Why no Jira?"** A second tool means links between two systems; GitHub's board, milestones and issues did what we needed, and a pull request closes its issue |
-| 17 | Who did what, from GitHub | Hero | 0:45 | Counts from `numbers.md`. **If asked "Is this a fair picture?"** Not entirely: commits don't measure labelling prompts, testing, research or design review. **"How did you use AI?"** Claude Code and Codex, as coding agents and as a second reviewer; every change still went through a pull request and the same checks |
-| 18 | Group-work problems | Hero | 1:15 | Risks R01, R12, R05 and R08 of the risk plan of 29 October; the follow-up pairs are #61 → #62 and #65 → #66. **If asked "Did the research areas work?"** They gave each person a place to build without touching the core, and a clear owner for questions; each area has one research issue (#119 to #122, #138) |
+| 12 | Demo: Painted Realm | TBD → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). |
+| 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
+| 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. |
+| 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
+| 16 | How we tracked the work | Hero | 0:40 |  |
+| 17 | Who did what, from GitHub | Hero | 0:45 | Counts from `numbers.md`. |
+| 18 | Group-work problems | Hero | 1:15 | Risks R01, R12, R05 and R08 of the risk plan of 29 October; the follow-up pairs are #61 → #62 and #65 → #66. |
 | 19 | Acknowledgement | Hero → everyone | 0:15 | Don't read the list |
 | 20 | References | | — | Not presented; on screen while questions start, if needed |
 | 21 | Thank you! Questions? | Everyone | 3:00 | Whoever owns the topic answers; the list below |
 
-**Likely questions on slide 21, and short answers.** Say n, the control and the noise floor with any
-measured number (hard rule 2).
+### Likely questions, by part
+
+What someone may ask during or after each part, and a short answer. Say n, the control and the
+noise floor with any measured number (hard rule 2).
+
+**Part A, Introduction (Tigran)**
+
+- **Why not a cloud model?** (slide 3) The same provider interface takes one (Phase 6, 2027). Local first, because a shipped game can't send every decision to a paid API.
+- **Does it replace behaviour trees?** (slide 3) No: only the top-level choice; the game's own code still does the how, every frame.
+- **What if the model writes something outside the list?** (slide 4) The request carries a JSON schema whose enums hold only the legal options, so it can't; and the guards check again anyway.
+- **What is a phase gate?** (slide 5) An issue listing the tests a phase must pass before it closes; Phase 3's needed 19 of 20 with a 2B model.
+
+**Part B, Requirements (Hunter)**
+
+- **Why is the in-process provider so late?** (slide 6) It needs a grammar serializer and a model a player can legally ship, and the plan measures first: the evaluation harness comes before it.
+- **What did you measure?** (slide 7) On the 209 prompts, guards on against none, both arms scored the same: 184 on `qwen3.5:4b` and 149 on `qwen3.5:2b`, and every answer a guard stopped was wrong; noise floor 4.9 points.
+- **How did you decide what to add?** (slide 7) From the demo games: the gaps they hit are logged in #190 and became framework features.
+
+**Part C, Design updates (Maxim)**
+
+- **Did the core change shape?** (slide 8) No. The game asks, Agenerela offers legal options, the model picks, the guards check and the game acts; everything new plugs into that loop through an interface.
+- **Who decides a record?** (slide 9) The lead or the framework tech lead proposes it with the measurement, and the team lead accepts it.
+- **What about DR-001 to DR-008?** (slide 9) They came with the build plan from the prototype, before the course; DR-001, the in-process model, stays "probable" until Phase 6b.
+- **Why the evaluation harness before editor tools?** (slide 10) Every later accuracy claim depends on it: DR-006, the rule we won't cut.
+
+**Part D, Demo (TBD)**
+
+- **Can I play it?** (slide 12) Yes: open `Demos/GreyBoxStrategy` in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable.
+
+**Part E, GitHub (Tim)**
+
+- **Why not require reviews on test?** (slide 13) We agreed review before merge but didn't make GitHub enforce it; slide 18 covers what that cost us.
+- **Why so many in November?** (slide 14) Smaller pull requests, one slice of a game at a time, and AI coding agents doing the mechanical work, each slice still a tested pull request.
+- **What's in the 17 checks?** (slide 15) Missing or changed `.meta` files, broken JSON, committed generated files, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repository, attribution trailers and the changelog.
+
+**Part F, Group management (Hero)**
+
+- **Why no Jira?** (slide 16) A second tool means links between two systems; GitHub's board, milestones and issues did what we needed, and a pull request closes its issue.
+- **Is this a fair picture?** (slide 17) Not entirely: commits don't measure labelling prompts, testing, research or design review.
+- **How did you use AI?** (slide 17) Claude Code and Codex, as coding agents and as a second reviewer; every change still went through a pull request and the same checks.
+- **Did the research areas work?** (slide 18) They gave each person a place to build without touching the core, and a clear owner for questions; each area has one research issue (#119 to #122, #138).
+
+**Questions and answers (slide 21).** Slide 21's speaker notes hold the same answers as spoken lines, without sources or model ids; these are the full ones.
 
 - **Why a small local model?** It fits beside a game on an 8 GB card, and a shipped game can't pay
   per decision. The provider interface takes a bigger or cloud model with no framework change.
