@@ -1,3 +1,41 @@
+/* Space above each main field, so the sections don't run together. */
+.av-field {
+    margin-top: var(--ag-space-l);
+}
+
+/* One extra pixel above Id, Description, Target and Example Stimulus. Padding adds to Unity's own margin. */
+.av-gap {
+    padding-top: 1px;
+}
+
+.av .ag-section-title {
+    margin-top: var(--ag-space-xl);
+    -unity-font-style: bold;
+}
+
+/* Unity indents every field slightly; drop it so fields line up with the section titles. */
+.av .unity-base-field {
+    margin-left: 0;
+}
+
+/* The description is a box a few lines tall that wraps, not a one-line field. */
+.av-description .unity-base-text-field__input {
+    min-height: 54px;
+    -unity-text-align: upper-left;
+}
+
+/* Set on the field itself, so the box scrolls down instead of sideways. */
+.av-description,
+.av-description .unity-base-text-field__input,
+.av-description .unity-text-element {
+    white-space: normal;
+}
+
+/* The character count sits under the box's right edge. */
+.av-count {
+    -unity-text-align: upper-right;
+}
+
 .av-note {
     white-space: normal;
     margin-bottom: var(--ag-space-s);

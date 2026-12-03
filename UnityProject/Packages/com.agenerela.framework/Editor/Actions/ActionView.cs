@@ -38,6 +38,7 @@ namespace Agenerela.Editor
         private const string LayoutPath = "Packages/com.agenerela.framework/Editor/Actions/ActionView.uxml";
         private const string SheetPath = "Packages/com.agenerela.framework/Editor/Actions/ActionView.uss";
         private const string TargetsPath = "Action.PreferredExampleTargets";
+        private const string FieldLabelClass = "unity-base-field__label";
 
         /// <summary>The view for an Action asset's serialized object.</summary>
         internal static VisualElement Create(SerializedObject asset)
@@ -61,6 +62,9 @@ namespace Agenerela.Editor
             view.Bind(asset);
             Refresh(view, asset);
             view.TrackSerializedObjectValue(asset, _ => Refresh(view, asset));
+
+            // Fields are built after binding, so their labels get the full-name tooltip once laid out.
+            view.RegisterCallback<GeometryChangedEvent>(_ => view.Query<Label>(className: FieldLabelClass).ForEach(ShowFullName));
             return view;
         }
 
@@ -257,6 +261,23 @@ namespace Agenerela.Editor
             asset.FindProperty(TargetsPath).DeleteArrayElementAtIndex(index);
             asset.ApplyModifiedProperties();
             Refresh(view, asset);
+        }
+
+        // A narrow Inspector cuts long field names short, so hovering one shows it in full, then its tooltip.
+        private static void ShowFullName(Label label)
+        {
+            string tip = "";
+            for (VisualElement element = label; element != null && tip.Length == 0; element = element.parent)
+            {
+                tip = element.tooltip ?? "";
+            }
+
+            if (tip.StartsWith(label.text))
+            {
+                return;
+            }
+
+            label.tooltip = tip.Length == 0 ? label.text : $"{label.text}\n{tip}";
         }
 
         private static void Show(VisualElement element, bool shown)

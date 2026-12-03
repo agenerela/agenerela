@@ -22,7 +22,6 @@ namespace Agenerela
         /// </summary>
         public const string DefaultIdleExampleStimulus = "Nothing has changed since last time.";
 
-        [Header("Idle example")]
         [Tooltip("A stimulus for which the right answer is 'none'. Shown to the model as " +
                  "the idle example. Leave empty to omit it.")]
         public string IdleExampleStimulus = DefaultIdleExampleStimulus;
