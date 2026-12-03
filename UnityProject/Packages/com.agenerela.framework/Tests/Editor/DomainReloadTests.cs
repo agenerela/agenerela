@@ -62,6 +62,10 @@ namespace Agenerela.Tests
                 "Holds LiveAgent components, which this test cannot make up a value of. LiveAgent's own " +
                 "ResetForPlaySession empties it (#190, Living Vale #15); the check proves that with a real one.",
                 LiveAgentsAreClearedByTheirReset),
+            ["Agenerela.SpeechSettings.Provider"] = new KeptField(
+                "Cleared by SpeechSettings.ResetOnDomainReload on SubsystemRegistration." + 
+                "The test cannot construct an ISpeechProvider to dirty the field itself.",
+                SpeechSettingsProviderIsCleared),
         };
 
         [Test]
@@ -386,6 +390,15 @@ namespace Agenerela.Tests
                 live.AddRange(before);
                 Object.DestroyImmediate(obj);
             }
+        }
+
+        private static string SpeechSettingsProviderIsCleared()
+        {
+            var method = typeof(SpeechSettings).GetMethod(
+                "ResetOnDomainReload",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            method.Invoke(null, null);
+            return SpeechSettings.Provider == null ? null : "SpeechSettings.Provider was not cleared.";
         }
 
         private static string BuiltIsEmptiedByForgetAll()

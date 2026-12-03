@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Agenerela.Providers;
 using System.IO;
 using Agenerela.Unity;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Agenerela.Tests
 {
@@ -17,16 +19,21 @@ namespace Agenerela.Tests
                 Name = "Gate Guard",
                 Voice = new AgentVoice("test-voice")
             };
+            var llm = new ScriptedProvider();
+            var agent = new Agent(identity, System.Array.Empty<ActionDefinition>(), llm);
 
             var decision = new AgentDecision("none", "no_target", "The gate is closed.");
             var result = new DecisionResult(decision, new DecisionTelemetry());
 
-            await Speech.SayAsync(null, result, provider);
+            await Speech.SayAsync(agent, result, provider);
 
             Assert.That(provider.Received.Count, Is.EqualTo(1));
             Assert.That(provider.Received[0].Text, Is.EqualTo("The gate is closed."));
-            Assert.That(provider.Received[0].Voice, Is.Null);
+            Assert.That(provider.Received[0].Voice, Is.Not.Null);
+            Assert.That(provider.Received[0].Voice.Id, Is.EqualTo("test-voice"));
         }
+
+
 
         [Test]
         public async Task SayAsync_NoProvider_DoesNothing()
@@ -47,8 +54,33 @@ namespace Agenerela.Tests
 
             var modelDecision = new AgentDecision("attack", "scarecrow", "I attack the scarecrow.");
             var finalDecision = new AgentDecision("none", "no_target", "I stay put.");
-            var result = new DecisionResult(finalDecision, new DecisionTelemetry());
-            // ModelDecision stays the original; Decision is the final one the guards let through.
+            var telemetry = new DecisionTelemetry();
+
+            var ctor = typeof(DecisionResult).GetConstructor(
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null,
+                new[]
+                {
+                    typeof(AgentDecision),
+                    typeof(DecisionTelemetry),
+                    typeof(AgentDecision),
+                    typeof(GuardVerdict),
+                    typeof(DecisionRequest),
+                    typeof(ProviderResult),
+                    typeof(object)
+                },
+                null);
+
+            var result = (DecisionResult)ctor.Invoke(new object[]
+            {
+                finalDecision,
+                telemetry,
+                modelDecision,
+                null,
+                null,
+                null,
+                null
+            });
 
             await Speech.SayAsync(null, result, provider);
 
@@ -119,6 +151,18 @@ namespace Agenerela.Tests
             Assert.That(provider.Received[0].Text, Is.EqualTo("The gate is closed."));
 
             SpeechSettings.Provider = null; // clean up
+        }
+
+        [Test]
+        public async Task SayAsync_NoProvider_LogsOnce()
+        {
+            Speech.ResetNoProviderLog();
+            var decision = new AgentDecision("none", "no_target", "The gate is closed.");
+            var result = new DecisionResult(decision, new DecisionTelemetry());
+
+            LogAssert.Expect(LogType.Log, "Speech: no provider configured. Statements will not be spoken.");
+            await Speech.SayAsync(null, result, null);
+            await Speech.SayAsync(null, result, null); // second call should not log
         }
     }
 }
