@@ -179,16 +179,18 @@ async function iconDot(s, x, y, d, data, fill = C.blue) {
   s.addImage({ data, x: x + pad, y: y + pad, w: d - 2 * pad, h: d - 2 * pad });
 }
 
-const notes = (s, lines) => s.addNotes(lines.join("\n"));
+// Speaker notes are the script: only the words the presenter says (the lead, 3 December).
+// Times, sources and questions to be ready for are in the README's slide map.
+const notes = (s, lines) => { if (lines.length) s.addNotes(lines.join("\n")); };
 
 // ---------- the parts, for the outline and the notes ----------
 // Six parts of roughly three minutes; part D is the recorded demo.
 const PARTS = [
-  ["A", "Introduction", "1–5", "2:40"],
-  ["B", "Requirements: then and now", "6–7", "1:35"],
-  ["C", "Design updates", "8–10", "2:30"],
-  ["D", "Demo: Painted Realm (video 4:31)", "11–12", "5:30"],
-  ["E", "GitHub repository", "13–15", "2:10"],
+  ["A", "Introduction", "1–5", "2:55"],
+  ["B", "Requirements: then and now", "6–7", "1:40"],
+  ["C", "Design updates", "8–10", "2:15"],
+  ["D", "Demo: Painted Realm (video 4:31)", "11–12", "5:35"],
+  ["E", "GitHub repository", "13–15", "2:15"],
   ["F", "Group management, thanks", "16–19", "2:55"],
 ];
 
@@ -214,10 +216,7 @@ async function build() {
       { x: 0.4, y: 4.6, w: 9.2, h: 0.24, size: S.small, color: C.onDark, align: "center" });
     text(s, "Final presentation, December 2026", { x: 0.6, y: 4.88, w: 8.8, h: 0.24, size: S.small, color: C.onDark2, align: "center" });
     notes(s, [
-      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
-      "",
-      "- Hello, we're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim.",
-      "- Today: what we built since our design presentation in October, a demo, and how we worked as a team.",
+      "Hello everyone. We're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim. Today we'll show you what we built since our design presentation in October, a demo, and how we worked as a team.",
     ]);
   }
 
@@ -242,14 +241,9 @@ async function build() {
       text(s, d, { x: x + 0.2, y: y + 0.98, w: 2.6, h: 0.48, size: S.small, color: C.ink2 });
       text(s, `${PRESENTER["ABCDEF"[i]] === TBD ? "Presenter: TBD" : PRESENTER["ABCDEF"[i]]} · ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.75, h: 0.2, size: S.cap, bold: true, color: C.blue });
     });
-    source(s, "About 17½ minutes in all, then 3 minutes of questions. Times are the speaker notes' estimates at about 140 words a minute.");
+    source(s, "About 17½ minutes in all, then 3 minutes of questions. Times are the scripts in the speaker notes, read at about 130 words a minute.");
     notes(s, [
-      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 15 seconds",
-      "",
-      "- Six parts, one each: what Agenerela is, how our requirements and design changed, a four-and-a-half-minute demo of our strategy game, how we used GitHub, and how we managed the group.",
-      "- (Point at the cards; don't read them.)",
-      "",
-      "TEAM NOTE: fill in 'Presenter: TBD' on these cards and the pill on each slide once the split is decided.",
+      "Our talk has six parts. First, what Agenerela is. Then how our requirements and our design changed. Then a demo of our strategy game, how we used GitHub, and how we managed the group.",
     ]);
   }
 
@@ -277,13 +271,9 @@ async function build() {
     }
     source(s, "A recap of our design presentation of 15 Oct 2026; build plan §0 [1].");
     notes(s, [
-      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 20 seconds",
+      "A quick reminder from October. Agenerela is a Unity framework that lets a language model decide what game agents do, but only from actions the developer registered.",
       "",
-      "- A quick reminder from our October presentation. (Read the blue box once.)",
-      "- For a Unity developer that means three things: they register actions instead of writing prompts, only legal answers ever reach their code, and it runs on a local model beside the game.",
-      "",
-      "If asked 'Why not a cloud model?': Agenerela can use one through the same provider interface (Phase 6, 2027). Local first, because a shipped game can't send every decision to a paid API.",
-      "If asked 'Does it replace behaviour trees?': No. Only the top-level choice; the game's own code still does the how, every frame.",
+      "For a developer, that means three things. No prompts to write. Only legal answers reach your code. And it runs on a local model, right beside the game.",
     ]);
   }
 
@@ -335,17 +325,19 @@ async function build() {
     });
     source(s, "Figure 1. One decision through Agenerela; our drawing of the build plan's architecture [1, §2]. The example is Painted Realm's court orders, shown in the demo.");
     notes(s, [
-      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 65 seconds",
+      "Here is one decision, in five steps.",
       "",
-      "- Here's one decision, in five steps. (Follow the numbers.)",
-      "- One: the game asks an agent, whenever its own systems decide to. We never decide when or why an agent is asked; that stays the developer's.",
-      "- Two: Agenerela offers the model only what is legal right now. If a country has no neighbour, 'declare war' isn't even in the list.",
-      "- Three: the model chooses one action, one target and a line to say. It's untrusted, and it never touches the game.",
-      "- Four: we check the answer. A target it isn't sure of, or an action that isn't allowed, becomes 'none'.",
-      "- Five: the game runs the action in its own code.",
-      "- In our demo, Painted Realm, every ruler of a country is an agent: on its turn it is offered orders like fortify or declare war, picks one with a line for the chronicle, and the game carries it out.",
+      "One. The game asks an agent, whenever its own systems decide to. When and why an agent is asked always stays the developer's choice.",
       "",
-      "If asked 'What if the model writes something outside the list?': The request carries a JSON schema whose enums hold only the legal options, so the model can't write anything else; and the guards check again anyway.",
+      "Two. Agenerela offers the model only what is legal right now. If a country has no neighbours, declare war is not even on the list.",
+      "",
+      "Three. The model chooses one action, one target, and a line to say. We don't trust it, and it never touches the game.",
+      "",
+      "Four. We check the answer. A target the model isn't sure of, or an action that isn't allowed, becomes no action at all.",
+      "",
+      "Five. The game runs the action in its own code.",
+      "",
+      "In our demo, Painted Realm, every ruler is an agent. On its turn it is offered orders, like fortify or declare war. It picks one, with a line for the chronicle, and the game carries it out.",
     ]);
   }
 
@@ -372,16 +364,15 @@ async function build() {
       { x: 0.6, y: 3.83, w: 8.9, h: 0.9, size: S.body, valign: "middle" });
     source(s, "Goals from our system design (24 Sep 2026) and October deck; status on test, 3 Dec 2026: 5 partly = Ollama only, 8 = Phase 5, in work [1, §3].");
     notes(s, [
-      "Speaking notes · Presenter Tigran Kolsuzyan (part A) · about 45 seconds",
+      "These are the eight goals we set in September, and seven of them are built.",
       "",
-      "- These are the eight goals we set in September. Seven are built.",
-      "- 'Any model' is partly there: Ollama works today; the in-process model a player could ship, and cloud providers, are 2027 phases.",
-      "- 'Every claim measured' is Phase 4, our evaluation harness, which closed on 3 December. 'A working agent in 15 minutes' is Phase 5, the editor tools: in work now, due in February.",
-      "- Our approach in one line: the model is a swappable commodity, the scaffolding around it is the product, and nothing counts until an A/B run with a control says so.",
+      "Any model is partly there. Ollama works today. Cloud models, and a model shipped inside the game, come next year.",
       "",
-      "HAND-OFF: \"Hunter will walk you through how our requirements changed since September.\"",
+      "Every accuracy claim is measured: that was our evaluation harness, and it closed on December third. A working agent in fifteen minutes is the editor tooling we're building now. It's due in February.",
       "",
-      "If asked 'What is a phase gate?': A GitHub issue listing the tests a phase must pass before it closes; Phase 3's, for example, needed 19 of 20 on the prototype's suite with a 2B model.",
+      "Our approach in one line: the model is replaceable, the scaffolding around it is the product, and nothing counts until we measure it against a control.",
+      "",
+      "Now Hunter will walk you through how our requirements changed.",
     ]);
   }
 
@@ -404,13 +395,11 @@ async function build() {
       { x: 0.4, y: 4.2, w: 9.25, h: 0.55, size: S.small, color: C.ink2 });
     source(s, "Source: Software Requirements Specification, 10 Sep 2026 (one feature per member) and build plan §6.6 [1, 2].");
     notes(s, [
-      "Speaking notes · Presenter Hunter Hudson (part B) · about 35 seconds",
+      "In September, each of us owned one major requirement. These six were the first version.",
       "",
-      "- In September each of us owned one major requirement in our requirements specification. These six are the initial version.",
-      "- They cover how a game asks, what an agent can do, which options are legal, what an action aims at, which model answers, and what gets recorded.",
-      "- Five of the six are built and tested. Providers is partly built: Ollama works, which is how everything in the demo runs; cloud providers and a model inside the shipped game are next year's phases.",
+      "They cover how a game asks, what an agent can do, which options are legal, what an action aims at, which model answers, and what gets recorded.",
       "",
-      "If asked 'Why is the in-process provider so late?': It needs a grammar serializer and a model a player can legally ship. The plan puts the evaluation harness first, so we can measure whether it matches Ollama's accuracy.",
+      "Five of the six are built and tested. Providers is partly built. Ollama works, and it runs everything you'll see in the demo. Cloud models, and a model inside the shipped game, come next year.",
     ]);
   }
 
@@ -435,17 +424,15 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 4.85, 1.4], rowH: 0.34, size: S.table });
     source(s, "Framework features only; the games' own features are not listed. Status on test, 3 Dec 2026. Sources: build plan §2.8, §2.9, §3, DR-012, DR-018, DR-021, DR-023 to DR-026, DR-028, DR-030 [1]; GitHub (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter Hunter Hudson (part B) · about 60 seconds",
+      "These are the features we added since September. Each one came from a demo game, or from a measurement, that showed the framework was missing something.",
       "",
-      "- These are framework features added since September, each because a demo game or a measurement showed the API was missing it.",
-      "- The game reports what its action really did, and memory records that. Many agents decide on one snapshot, then act in the game's order. Actions take typed parameters, like a number of troops.",
-      "- Guards became a pipeline you can add your own rules to: Phase 3. The evaluation harness, 209 labelled prompts and an A/B runner, is Phase 4, closed on 3 December.",
-      "- (If asked what we measured: on the 209 prompts, guards on against none, both arms scored the same, 184 on qwen3.5:4b and 149 on qwen3.5:2b, and every answer a guard stopped was a wrong one. Noise floor 4.9 points.)",
-      "- The prompt budget trims only what the developer marked optional; providers wait out a busy server; and an action can ask for a picture, even from a model inside Unity. Speech is designed and in review.",
+      "The game now reports what its action really did, and memory records that. Many agents can decide at once, then act in the order the game chooses. And actions can take parameters, like a number of troops.",
       "",
-      "TEAM NOTE: the speech provider (#436) was in review on 3 December; if it merges before you present, its status becomes Built.",
-      "HAND-OFF: \"Maxim will show how the design changed to support all this.\"",
-      "If asked 'How did you decide what to add?': From the demo games. The gaps they hit are logged in issue #190 and became framework features.",
+      "The guards became a pipeline, and developers can add their own. Our evaluation harness, two hundred and nine labelled test prompts and an A/B runner, was finished on December third.",
+      "",
+      "The prompt budget trims only what the developer marked optional. Providers wait out a busy server. An action can ask for a picture, even from a model running inside Unity. And speech is designed, and in review.",
+      "",
+      "Now Maxim will show how the design changed to support all of this.",
     ]);
   }
 
@@ -477,14 +464,13 @@ async function build() {
     });
     source(s, "Figure 2. Agenerela's modules then and now, our own drawing from build plan §2 and DR-012 to DR-032 [1]. Grey: September; blue: added since. Status on test, 3 Dec 2026.");
     notes(s, [
-      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 45 seconds",
+      "This is our design: six modules, in the order a decision flows. The grey line in each box is what we had in September. The blue chips are what we added.",
       "",
-      "- This is our design: six modules in the order a decision flows. The grey line in each is what we had in September; the blue chips are what we added.",
-      "- The agent gained observations, memory, and an outcome: the game now tells the framework what actually happened, so memory records that, not just the choice.",
-      "- Providers gained model lifecycle, retries, settings profiles and image providers, one of them a model inside Unity; a speech provider is in review.",
-      "- Every one is a framework feature any game can use; each came from a demo game asking for something the API couldn't say.",
+      "The agent gained observations, memory, and outcomes. The game now tells the framework what actually happened, so memory records that, not just the choice.",
       "",
-      "If asked 'Did the core change shape?': No. The game still asks, Agenerela offers legal options, the model picks, the guards check and the game acts. Everything here plugs into that loop through an interface.",
+      "The prompt now lists the options, because a local model never reads the schema. And providers gained retries, settings profiles, and pictures.",
+      "",
+      "Every chip is a framework feature that any game can use.",
     ]);
   }
 
@@ -515,15 +501,13 @@ async function build() {
     });
     source(s, "Source: build plan §7, decision records DR-009 to DR-032, dated September to 1 December 2026 [1]. DR-001 to DR-008 predate the course.");
     notes(s, [
-      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 55 seconds",
+      "When a design choice would take more than an hour to undo, we write a decision record. It says what we chose, why, what we measured, and what would change our mind. We've written twenty-four since September.",
       "",
-      "- When a design choice costs more than an hour to undo, we write a decision record: what we chose, why, what we measured, and what would change our mind. There are twenty-four since September.",
-      "- October's big one is DR-016: the guard checks the model's own confidence in its target instead of matching the player's words, because we measured the word check refusing good requests.",
-      "- November's added what the games needed: outcomes, decision rounds, typed parameters, speech and image providers, retries. Late November's came from measurements: a local model never reads the schema, so the prompt lists the offered actions.",
-      "- December's, DR-032, is bookkeeping: Phase 4's second annotator is an AI-assisted record, not a blind human pass, and we say so.",
+      "In October, the big one was the guard. It checks the model's own confidence in its target, because checking the player's words refused good requests.",
       "",
-      "If asked 'Who decides a record?': The lead or the framework tech lead proposes it with the measurement; the team lead accepts it. Each one names its status and date.",
-      "If asked about DR-001 to DR-008: those came with the build plan from the prototype, before the course started; DR-001, the in-process model, is still 'probable' until Phase 6b.",
+      "November's records added what the games needed, like outcomes, decision rounds, parameters, and image providers.",
+      "",
+      "And in December we recorded that our second set of test labels was checked with AI help, not by a second person working blind. We say so whenever we quote it.",
     ]);
   }
 
@@ -569,16 +553,15 @@ async function build() {
     text(s, "Today, 3 Dec", { x: xt + 0.06, y: y0 + 0.3, w: 1.2, h: rh - 0.06, size: S.cap, color: C.amber, bold: true, valign: "middle" });
     source(s, "Figure 3. Phase plan, our drawing from build plan §3 and GitHub milestone dates [1]; phases 5 to 8 are COMP 491.");
     notes(s, [
-      "Speaking notes · Presenter Maxim Goloubitsky (part C) · about 50 seconds",
+      "Our plan is a set of phases, and each one has a gate of tests it must pass. Solid blue is closed. Light blue is where we are now. Dashed is next semester.",
       "",
-      "- The plan is a set of phases, each with a gate of tests. Solid blue is closed, light blue is now, dashed is next semester.",
-      "- Phase 4, the evaluation harness, closed on 3 December when its gate passed: 209 labelled prompts, a live A/B on two models, and a second pass on the labels.",
-      "- Phase 5, the editor tools, is under way: 8 of its 13 issues are done, among them a Decision Log window, inspectors and a New Agent wizard. It is due in February.",
-      "- Other providers, samples and polished demos follow in COMP 491.",
+      "Phase four, the evaluation harness, closed on December third, when its gate passed.",
       "",
-      "HAND-OFF: \"<next presenter> will show you what all of this looks like in a game.\"",
+      "Phase five, the editor tools, is under way. Eight of its thirteen issues are done, including a decision log window and a new agent wizard. It's due in February.",
       "",
-      "If asked 'Why the evaluation harness before editor tools?': Every accuracy claim after it depends on it. That's decision DR-006, and the rule we won't cut.",
+      "Other providers, samples and the polished demos follow next semester.",
+      "",
+      "Now let's see what all of this looks like in a game.",
     ]);
   }
 
@@ -602,11 +585,11 @@ async function build() {
     ], { x: 5.95, y: 1.45, w: 3.7, h: 3.3, size: S.small, gap: 5 });
     source(s, "Times are the video's chapters (README, \"The demo video\"). Painted Realm is Demos/GreyBoxStrategy; its pictures come from Z-Image Turbo (Demos/README.md).");
     notes(s, [
-      "Speaking notes · Presenter TBD (part D) · about 45 seconds",
+      "This is Painted Realm, our strategy game. There are six realms on a generated map. Five are ruled by a language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
       "",
-      "- This is Painted Realm, our strategy game. Six realms on a generated map: five are ruled by qwen3.5:4b through Agenerela, and the sixth is yours, with an advisor speaking for it.",
-      "- Watch for the framework, not the game. Every ruler is an agent with a persona; its pictures are painted by the framework's image provider on a laptop; a storyteller invents events and chains them into tales; the guards stop a bad answer; and the inspector shows every prompt and answer.",
-      "- The video is a replay of a game played live on 1 December, so you won't wait for the model. War is sped up.",
+      "While you watch, look for the framework, not the game. Every ruler is an agent with a persona. The pictures are painted by the framework's image provider. A storyteller invents events and links them into tales. And the guards stop a bad answer.",
+      "",
+      "The video replays a game we played live, so you won't wait for the model.",
     ]);
   }
 
@@ -620,25 +603,9 @@ async function build() {
     s.addMedia({ type: "video", path: VIDEO, cover: poster, x: (10 - vw) / 2, y: 1.12, w: vw, h: vh, objectName: "Painted Realm demo video" });
     source(s, "Video: our own replay of a Painted Realm game played on 1 Dec 2026, 4:31, silent. It plays in the .pptx; the PDF shows only its first frame.");
     notes(s, [
-      "Speaking notes · Presenter TBD (part D) · the video runs 4:31, silent",
+      "Here is the video. It has no sound, so the captions on screen explain each part. It runs about four and a half minutes.",
       "",
-      "- Click the video to start it. It has no sound, so speak over it, one line a chapter, and let the callouts do the rest:",
-      "- 0:00 Title. 'A recorded game, replayed: five rulers on qwen3.5:4b, and ours.'",
-      "- 0:07 Rulers. 'Each realm is an agent, and each has a persona.'",
-      "- 0:28 Pictures. 'Every portrait and banner was painted by the framework's image provider, from the persona and from our own words.'",
-      "- 0:57 Advisor. 'Our advisor plans our turn; the inspector shows what it was told.'",
-      "- 1:30 Storyteller. 'The storyteller invents an event; its story became the picture's prompt.'",
-      "- 1:52 A ruler's turn. 'Mornath declares war. Its answer field by field, only legal moves offered, and what it remembers from turn 2.'",
-      "- 2:35 War, sped up.",
-      "- 3:00 Guards. 'Kharaz offers us peace, but the model wasn't sure of its target, so a guard stopped it.'",
-      "- 3:20 A tale. 'Not a random event: each stage follows from the last, and our choice on turn 29 shapes turn 31.'",
-      "- 4:22 Closing. 'All of this is Agenerela: one Unity package.'",
-      "",
-      "TEAM NOTE: if the room's computer can't play it from the deck, play the backup .mp4 (README, \"The demo video\").",
-      "",
-      "HAND-OFF: \"Tim will show how we kept six people's work in one repository.\"",
-      "",
-      "If asked 'Can I play it?': Yes, from the repository: open Demos/GreyBoxStrategy in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable.",
+      "That was Painted Realm. Every ruler, picture and story in it came from one Unity package. Now Tim will show how we used GitHub.",
     ]);
   }
 
@@ -677,15 +644,13 @@ async function build() {
     ], { x: 0.55, y: 4.2, w: 9.0, h: 0.8, size: S.small, gap: 3 });
     source(s, "Figure 5. Our branch model (own drawing). Source: GitHub branch protection and tags, 3 Dec 2026; AGENTS.md \"Working conventions\" [4]; docs/RELEASING.md.");
     notes(s, [
-      "Speaking notes · Presenter Timothy Brustinov (part E) · about 50 seconds",
+      "We use three kinds of branch. Every piece of work starts on a feature branch named after its issue, and comes back through a pull request.",
       "",
-      "- Three kinds of branch. Every piece of work starts on a feature branch named after its issue, and every one comes back through a pull request.",
-      "- 'test' is our default branch, where everything integrates. To merge into it, a pull request has to pass our Hygiene checks; nobody can force-push to it or delete it.",
-      "- 'main' is protected: only the repository owner can push, and only through a release pull request. Each release is a tag on main, one per closed phase: 0.2.0 after Phase 1, 0.3.0 after Phase 2, and two previews since.",
-      "- Big demo games had their own integration branch for a while, like Living Vale with 19 pull requests, merged into test once stable.",
+      "Test is our default branch, where everything comes together. To merge into it, a pull request must pass our hygiene checks, and nobody can force-push to it or delete it.",
       "",
-      "If asked 'How many branches?': 333 distinct pull request branches so far; 178 still on GitHub on 3 December.",
-      "If asked 'Why not require reviews on test?': We agreed review before merge but didn't make GitHub enforce it; part F covers what that cost us.",
+      "Main is protected. Only the repository owner can push there, through a release pull request. Each release is a tag on main, one per closed phase, and we have four so far.",
+      "",
+      "Our big demo games also had their own integration branch for a while, and we merged each one into test once it was stable.",
     ]);
   }
 
@@ -711,12 +676,9 @@ async function build() {
       { x: 7.3, y: 1.42, w: 2.35, colW: [1.6, 0.75], rowH: 0.36, size: S.table });
     source(s, "Source: GitHub API through gh, and git on origin/test, both 3 Dec 2026; December to the 3rd; first pull request 3 Sep 2026 (numbers.md).");
     notes(s, [
-      "Speaking notes · Presenter Timothy Brustinov (part E) · about 25 seconds",
+      "In numbers: three hundred and thirty-eight merged pull requests, over a thousand commits, and ninety-seven issues, sixty-four of them done.",
       "",
-      "- In numbers: 338 merged pull requests, 1,021 commits on test not counting merges, 97 issues of which 64 are done, and four releases.",
-      "- Most pull requests go into test; 26 went into the demo integration branches first; six went into main: the first set it up, the next brought phases 0 and 1, and four are our releases.",
-      "",
-      "If asked 'Why so many in November?': Smaller pull requests, one slice of a game at a time, and AI coding agents doing the mechanical work, each slice still a reviewed, tested pull request.",
+      "Most pull requests went straight into test. Twenty-six went through the demo branches first, and six went into main.",
     ]);
   }
 
@@ -735,17 +697,17 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.65, 3.4, 2.2], rowH: [0.4, 0.7, 0.7, 0.7, 0.7, 0.7], size: S.table });
     source(s, "Source: AGENTS.md \"Lessons\" and \"Before opening a pull request\" [4]; tools/ci/hygiene.py; pull requests #37, #38, #41, #61, #62, #342 and commit c9d6160.");
     notes(s, [
-      "Speaking notes · Presenter Timothy Brustinov (part E) · about 55 seconds",
+      "Here are five problems we hit, and what each one taught us.",
       "",
-      "- Five problems, and what each taught us.",
-      "- Unity's .meta files: if one is missing, or regenerated with a new ID, every reference to that asset breaks. So CI checks every pull request for it, and the same script runs as a pre-commit hook. Nothing merges with it red.",
-      "- A merge with test once dropped a teammate's memory tests without any conflict. We restored them, and now diff the branch before and after every merge.",
-      "- A soft reset onto a moved test would have quietly undone two merged pull requests. Two diff checks before every push caught it.",
-      "- And a test that couldn't fail: now every new test has to be seen failing once.",
+      "First, Unity's meta files. If one is missing, or comes back with a new ID, every link to that asset breaks. So our checks look for it on every pull request, and the same script runs before each commit.",
       "",
-      "HAND-OFF: \"Hero will cover how we managed the group.\"",
+      "Second, a merge once dropped a teammate's tests, with no conflict at all. We restored them, and now we compare the branch before and after every merge.",
       "",
-      "If asked 'What's in the 17 checks?': Missing or changed .meta files, broken JSON, generated files committed, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repo, attribution trailers and the changelog.",
+      "Third, a soft reset nearly undid two merged pull requests. Two checks before every push caught it.",
+      "",
+      "Fourth, a commit pushed after its pull request had merged never arrived. Now we check first. And fifth, a test that could never fail. Now every new test has to be seen failing once.",
+      "",
+      "Now Hero will tell you how we managed the group.",
     ]);
   }
 
@@ -768,14 +730,11 @@ async function build() {
     });
     source(s, "Source: GitHub project \"Agenerela\" and milestones, 3 Dec 2026; course submission of 20 Oct (docs/course/2026-10-20-github-roadmap); AGENTS.md [4].");
     notes(s, [
-      "Speaking notes · Presenter Hero Jaiyen (part F) · about 40 seconds",
+      "We ran everything on GitHub, so the plan sits right next to the code.",
       "",
-      "- We ran everything on GitHub, not Jira, so the plan sits next to the code.",
-      "- One project board with dates and priorities; you saw its roadmap in our October submission.",
-      "- Every task is an issue that names the files its owner touches, so two people rarely edit the same file. Each phase is a milestone, and its gate issue lists the tests it must pass.",
-      "- Design decisions go in decision records, measurements in our findings page, and one rules file, AGENTS.md, is read by every teammate and every AI coding agent we use.",
+      "We had one project board, with dates and priorities. Every task is an issue that names the files its owner touches, so two people rarely edit the same file. Each phase is a milestone, and its gate issue lists the tests it must pass.",
       "",
-      "If asked 'Why no Jira?': A second tool means links between two systems. GitHub's board, milestones and issues did what we needed, and a pull request closes its issue.",
+      "Design decisions go into decision records, and every measurement goes into our findings page. And one rules file is read by every teammate and every AI coding agent we use.",
     ]);
   }
 
@@ -809,14 +768,11 @@ async function build() {
     });
     source(s, "Source: git log origin/test and the GitHub API through gh, 3 Dec 2026 (numbers.md). One commit by \"Claude\" is not in the table; 4 done issues had no assignee.");
     notes(s, [
-      "Speaking notes · Presenter Hero Jaiyen (part F) · about 45 seconds",
+      "Here is the work as GitHub records it, for each member: commits, merged pull requests, issues done, and reviews.",
       "",
-      "- Here is the work as GitHub records it, per member: commits, merged pull requests, issues done, and formal reviews.",
-      "- The numbers are lopsided, and here's why: we used agentic AI a lot, for code, tests and reviews, and an agent's commits go under the name of whoever ran it. The lead ran the most agents, so the lead's column is their own work plus the agents'.",
-      "- The rest of us built the pieces in our own areas: targets and memory, telemetry and the prompt set, actions and profiles, availability and guards, and the core decision types. The next slide is how we tried to balance it.",
+      "The numbers are lopsided, and here is why. We used AI coding agents a lot, for code, tests and reviews, and an agent's commits go under the name of the person who ran it. Yevhen ran the most agents, so Yevhen's column counts that work too.",
       "",
-      "If asked 'Is this a fair picture?': Not entirely. Lines and commits don't measure labelling prompts, testing, research or design review; those don't show in git.",
-      "If asked 'How did you use AI?': Claude Code and Codex, as coding agents and as a second reviewer. Every change still goes through a pull request and the same checks.",
+      "The rest of us built the pieces in our own areas: targets and memory, telemetry and the prompt set, actions and profiles, availability and guards. The next slide shows how we tried to balance it.",
     ]);
   }
 
@@ -834,16 +790,17 @@ async function build() {
       { x: 0.4, y: 1.12, w: 9.25, colW: [3.0, 3.85, 2.4], rowH: [0.4, 0.8, 0.8, 0.8, 0.8], size: S.table });
     source(s, "Source: risk management plan of 29 Oct 2026, risks R01, R05, R08, R12 (docs/course/2026-10-29-risk-management); build plan §6.6 [1]; GitHub review data (numbers.md); Demos/README.md.");
     notes(s, [
-      "Speaking notes · Presenter Hero Jaiyen (part F) · about 75 seconds",
+      "These are four problems from our risk plan, and what came of them.",
       "",
-      "- Four problems from our risk register, and what came of them.",
-      "- The biggest: most of the core was built by one person, which you saw in the numbers. From 27 October each of us owns a research area with its own extension point: memory, targets, evaluation, observations, guards.",
-      "- We agreed to review before merging but never made GitHub enforce it, and only 17 of 338 merged pull requests had a formal review. So defects were found after merge; each got a follow-up issue, like 61 to 62.",
-      "- Labelling hundreds of test prompts by hand was slow, so we built a window for writing and labelling them, and measured on an AI-written interim set until ours was ready. 209 labelled prompts carried Phase 4, which closed on 3 December.",
-      "- And scope: a framework plus several games is a lot for two semesters. We agreed a cut order early, so two small demos waited and the strategy game got the time.",
-      "- What we'd do differently: turn on required reviews from day one.",
+      "The biggest was that one person built most of the core. You saw it in the numbers. So from late October, each of us owns a research area: memory, targets, evaluation, observations, or guards.",
       "",
-      "If asked 'Did the research areas work?': They gave each person a place to build without touching the core, and a clear owner for questions. Each area has one open research issue (#119 to #122, #138) where its pieces are linked.",
+      "Second, we agreed to review before merging, but we never made GitHub enforce it. Only seventeen of three hundred and thirty-eight merged pull requests had a formal review. So we found defects after merging, and each one got a follow-up issue.",
+      "",
+      "Third, labelling hundreds of test prompts by hand was slow. So we built a window for writing and labelling them, and measured on an AI-written set until ours was ready.",
+      "",
+      "Fourth, scope. A framework plus several games is a lot for two semesters. We agreed early what to cut first, so two small demos waited, and the strategy game got the time.",
+      "",
+      "What we'd do differently: turn on required reviews from day one.",
     ]);
   }
 
@@ -859,11 +816,9 @@ async function build() {
     ], { x: 0.4, y: 1.2, w: 9.25, h: 3.5, size: S.body, gap: 14 });
     source(s, "Tool and model licences are listed in Demos/README.md and tools/comfyui/README.md.");
     notes(s, [
-      "Speaking notes · Presenter Hero Jaiyen (part F) · about 15 seconds",
+      "We'd like to thank our instructor and the department, the people we interviewed, and the open-source projects and AI tools we built on.",
       "",
-      "- Thank you to our instructor and the department, to the people we interviewed, and to the open-source projects and AI tools this is built on. (Don't read the list.)",
-      "",
-      "HAND-OFF: \"Thank you. We're happy to take your questions.\"",
+      "Thank you for listening. We're happy to take your questions.",
     ]);
   }
 
@@ -890,7 +845,7 @@ async function build() {
     col(refs.slice(0, 5), 0.4);
     col(refs.slice(5), 5.15);
     source(s, "Every figure, chart and the video are our own work; the game's pictures in Figure 4 and the video were painted by Z-Image Turbo (Demos/README.md).");
-    notes(s, ["Not presented; on screen while questions start, if needed."]);
+    notes(s, []);
   }
 
   // 23 ── Q&A ────────────────────────────────────────────────────────────────
@@ -903,20 +858,7 @@ async function build() {
     text(s, "Thank you! Questions?", { x: 0.6, y: 3.4, w: 8.8, h: 0.7, size: 36, bold: true, color: C.white, align: "center" });
     text(s, "The model chooses. Validated code acts.", { x: 0.6, y: 4.12, w: 8.8, h: 0.35, size: 18, color: C.onDark, align: "center" });
     text(s, "github.com/agenerela/agenerela", { x: 0.6, y: 4.85, w: 8.8, h: 0.25, size: S.small, color: C.onDark2, align: "center" });
-    notes(s, [
-      "EVERYONE · about 3 minutes of questions. Whoever owns the topic answers.",
-      "",
-      "Likely questions and short answers:",
-      "- Why a small local model? It fits beside a game on an 8 GB card, and a shipped game can't pay per decision. The provider interface takes a bigger or cloud model with no framework change.",
-      "- How fast is a decision? 0.23 to 0.56 s warm on the Phase 2 gate (qwen3.5:2b, RTX 5080); median 0.50 s on the Phase 4 A/B (home server).",
-      "- How accurate is it? On our 209-prompt set, 88.0% with qwen3.5:4b and 71.3% with qwen3.5:2b, the noise floor 4.9 points (findings, 1 Dec). The set is deliberately hard: impossible requests, situations, multi-turn.",
-      "- Do the guards help? Not on the score: guards on and off scored the same on both models, 184 and 149 of 209. What they do is stop bad answers: 2 on the 4B and 9 on the 2B, every one of them wrong, none of them a right one.",
-      "- How do you know the labels are right? A second pass agreed with 55 of 58 of Maxim's labels (kappa 0.93) and all 15 of Yevhen's. It is an AI-assisted record, not a blind pass, and we say so (DR-032). Two blind AI passes agree with 203 and 197 of the 209.",
-      "- What if the model ignores the schema? Providers are untrusted: guards check every answer and Execute checks again before any handler runs.",
-      "- Is this a chatbot framework? No: most calls come from the game itself, like turns, events and timers. A player's line is one kind of input.",
-      "- Why so many commits by one person? The lead ran AI coding agents under the lead's own name; see slide 17. Teammates own research areas.",
-      "- What's next? Phase 5's editor tools, due 22 February, with 8 of 13 issues done; then cloud and in-process providers, samples and polished demos in COMP 491. Four more A/B runs are in progress on our GPU server; no results yet.",
-    ]);
+    notes(s, []);
   }
 
   await pres.writeFile({ fileName: OUT });

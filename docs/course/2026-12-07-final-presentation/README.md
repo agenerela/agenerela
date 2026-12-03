@@ -18,7 +18,7 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 | File | What it is |
 |---|---|
-| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with speaker notes and the demo video embedded on slide 12 (about 52 MB, most of it the video). Present it from PowerPoint. Google Slides drops an embedded video on import: there, upload the .mp4 to Drive and insert it (Insert → Video) |
+| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes and the demo video embedded on slide 12 (about 52 MB, most of it the video). Present it from PowerPoint. Google Slides drops an embedded video on import: there, upload the .mp4 to Drive and insert it (Insert → Video) |
 | `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint; slide 12 shows the video's first frame and says it plays in the .pptx. Submit the PDF you export after the team's edits, not this one |
 | `contact-sheet.png` | All 21 slides on one page |
 | `build-deck.js` | Builds the .pptx. Every figure and chart is drawn here as shapes, so it stays editable after the import |
@@ -27,7 +27,7 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 | `figures/agenerela-logo-wordmark.png` | The logo and the name, for the title and Q & A slides: drawn from `tools/branding`'s traced geometry, the name in Bahnschrift as in the logo animation |
 | `numbers.md` | Every number on the slides and the command or page it came from |
 | `numbers/` | `fetch_gh.py`, `stats.py` and `months.py`, which pull and count the GitHub data |
-| `notes_timing.py` | Times the speaker notes, slide by slide and part by part |
+| `notes_timing.py` | Times the scripts in the speaker notes, slide by slide and part by part |
 | `render-deck.ps1`, `contact_sheet.py` | Export the .pptx to PDF and slide PNGs with PowerPoint, and draw the contact sheet |
 
 **Style and template.** The deck uses our own style, the one from the October deck
@@ -56,8 +56,8 @@ the placeholder text on each section slide.
 |---|---|---|
 | 1 | Title slide: "COMP 490 Senior Design Project", "Project Report for &lt;project name&gt;", the members' names, Department of Computer Science, California State University, Northridge | Slide 1: the logo and the name Agenerela as the title (the lead's choice, in place of "Project Report for Agenerela"), then the members, "COMP 490 Senior Design Project", the department and the university |
 | 2 | Outline: Introduction, Updates on Requirements, Updates on Design, Demo of Project Prototype, GitHub Repository, Group Management, Acknowledgement, References. Names need not match, and a section may take several slides | Slide 2, drawn like the October deck's outline, then the same order through slide 20 |
-| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:20 by the notes (see the table below), with a Q & A slide (21) |
-| 4 | About 1–2 minutes a slide; practise to control the time | Each slide's notes give its time, from 15 to 75 seconds; the video runs 4:31 |
+| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:35 by the scripts (see the slide map below), with a Q & A slide (21) |
+| 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:31 |
 | 5 | Less text: use diagrams, images, tables and keywords | Figures 1–5, two charts, and tables on slides 6, 7, 14, 15, 17 and 18 |
 | 6 | Format text consistently | One type scale in `build-deck.js` (`S`), used on every slide |
 | 7 | Capitalise the first word of a sentence | Every phrase on the slides starts with a capital, except names like `test` and `main` |
@@ -65,28 +65,28 @@ the placeholder text on each section slide.
 | 9 | Increase the text size in figures | Figure text is set on the slide at 10 to 14 pt rather than shrunk from an image. The one image, Figure 4, is a frame of the video |
 | 10 | Dark text; no light colours (yellow, light green, pink) in figures | Text is near-black, or white on dark. There are no yellow, light-green or pink fills |
 | 11 | Add reference information for others' work | References on slide 20, a source line on every content slide, and where the game's pictures came from in Figure 4's caption |
-| 12 | Questions may come before the end; prepare for questions on each slide | "If asked" lines in the notes of most slides, and a list of likely questions on slide 21 |
+| 12 | Questions may come before the end; prepare for questions on each slide | The slide map has the questions to be ready for on most slides, and a list of likely questions for slide 21 |
 | 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20, and the outline's cards; part D is still TBD |
 | 14 | A source line at the bottom of a slide | On every content slide |
-| 15 | Speaking notes: the time, the presenter, and keywords to mention | Each slide's notes open with "Speaking notes · Presenter · time", then the points |
+| 15 | Speaking notes: the time, the presenter, and keywords to mention | **Partly, by choice.** At the lead's request (3 December) the notes are the script, the words to say and nothing else; each slide's presenter and time are in the slide map below and on the slide's pill |
 | 16 | Introduction: the project's background, with data, figures or tables from articles or reports showing why the topic matters | **Partly, by choice.** Our October presentation gave the background and the prototype's data; slide 3 is a short recap, at the lead's request |
 | 17 | Introduction: the problem to solve, in one sentence | Slide 3, the blue box |
 | 18 | Introduction: goals and approach, possibly on a following slide; explain why the work is interesting | Slide 5 gives the goals with their status and the approach; slide 3 says what it gives a developer |
-| 19 | Introduction in 1–2 slides, 1–2 minutes | Slides 3–5, about 2:10 (the assignment allows 2–3 minutes) |
+| 19 | Introduction in 1–2 slides, 1–2 minutes | Slides 3–5, about 2:25 (the assignment allows 2–3 minutes) |
 | 20 | Background knowledge (optional): key terms and technologies, explainable to someone new in a minute or two | Slide 4, "Background knowledge": one decision through the framework, and the same flow in our strategy demo |
 | 21 | Goals and approach: list the goals, perhaps as a diagram, and a short approach linking goals to design | Slide 5 |
-| 22 | Requirements: summarise the major user requirements and key system requirements; mark the new ones and the major changes; don't list every detailed requirement; 1–2 minutes | Slide 6 has the initial six, slide 7 the framework features added since, with their status. Requirements and design together take about 4:05, a little over the assignment's 3–4 minutes |
+| 22 | Requirements: summarise the major user requirements and key system requirements; mark the new ones and the major changes; don't list every detailed requirement; 1–2 minutes | Slide 6 has the initial six, slide 7 the framework features added since, with their status. Requirements and design together take about 3:55, inside the assignment's 3–4 minutes |
 | 23 | Design: the major changes, with figures that highlight the modified part (by colour or a bounding box) | Slide 8: the September design in grey, the additions in blue chips |
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
-| 25 | Design: why the changes were made, and how they support the requirements | Slide 8's notes, and slide 9's decision records |
+| 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, embedded, 4:31; with slide 11 the demo takes about 5:30 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, embedded, 4:31; with slides 11 and 12's spoken lines the demo takes about 5:35 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
 | 31 | GitHub: the work shown by commits on the branches | Slide 14: commits, merged pull requests by month and by base branch |
 | 32 | GitHub: merge rules and the merges done | Slide 13's rules and releases, and slide 14's merge counts by base branch |
-| 33 | GitHub: problems with git or GitHub, the solutions and their results; 2–3 minutes | Slide 15; part E takes about 2:10 |
+| 33 | GitHub: problems with git or GitHub, the solutions and their results; 2–3 minutes | Slide 15; part E takes about 2:15 |
 | 34 | Project management: experience with tools (for example Jira or GitHub Projects) | Slide 16: GitHub Projects, issues and milestones |
 | 35 | Project management: pie charts or tables of the work done, the workload and each member's contribution | Slide 17: a table and two pie charts |
 | 36 | Project management: problems in group work, the strategies used and their results; 2–3 minutes | Slide 18; part F takes about 2:55 |
@@ -105,44 +105,97 @@ the placeholder text on each section slide.
 | GitHub (4 pts) | 13 branches and merge rules, 14 pull requests and commits, 15 git problems and fixes |
 | Group management (4 pts) | 16 tools (GitHub Projects), 17 contribution table and two pie charts, 18 group-work problems |
 | Figures captioned and cited | Every figure has a caption and a source line; References on slide 20 |
-| Accuracy | Every number is in `numbers.md`. The rubric doesn't ask for measured results, so no slide shows one; they are in the notes for questions, with n, the control and the noise floor (hard rule 2) |
+| Accuracy | Every number is in `numbers.md`. The rubric doesn't ask for measured results, so no slide shows one; they are in the slide map's answers for questions, with n, the control and the noise floor (hard rule 2) |
 
-### Who presents what
+### Slide map: who presents, for how long, and what to be ready for
 
-Decided on 1 December for five parts; part D is still TBD. Fill it in here, on slide 2's card, and
-in the "Presenter: TBD" pill on slides 11 and 12 (`PRESENTER` in `build-deck.js`). Times are the speaker notes' spoken parts at about 140 words
-a minute (`notes_timing.py` counts them: `python notes_timing.py Agenerela-Final-Presentation.pptx`, which needs python-pptx); the "If asked" lines and the
-lines in brackets are for questions, not for the talk, and the video slide's chapter lines are said
-over the running video.
+**The speaker notes are the script** (the lead, 3 December). Each slide's notes hold only the words
+its presenter says, in spoken English, to be read as they are. A slide that changes speaker ends on
+the spoken hand-off. Everything else that used to be in the notes is here: times, sources, stage
+directions, reminders, and the answers to questions someone may ask.
 
-| Part | Slides | Section | Time | Presenter |
+Times are each script at about 130 words a minute, rounded to 5 s (`python notes_timing.py
+Agenerela-Final-Presentation.pptx`). Presenters were decided on 1 December for five parts; part D's
+is still TBD. To change one, edit `PRESENTER` in `build-deck.js`, which also fills slide 2's cards
+and the pill on each slide, and this table.
+
+| Part | Slides | Section | Presenter | Time |
 |---|---|---|---|---|
-| A | 1–5 | Introduction (title and outline included) | ≈ 2:40 | Tigran Kolsuzyan |
-| B | 6–7 | Requirements: then and now | ≈ 1:35 | Hunter Hudson |
-| C | 8–10 | Design updates | ≈ 2:30 | Maxim Goloubitsky |
-| D | 11–12 | Demo: about 60 s of speaking plus the 4:31 video | ≈ 5:30 | TBD |
-| E | 13–15 | GitHub repository | ≈ 2:10 | Timothy Brustinov |
-| F | 16–19 | Group management, acknowledgement | ≈ 2:55 | Hero Jaiyen |
-| Everyone | 21 | Questions | 3:00 | |
+| A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 2:55 |
+| B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:40 |
+| C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
+| D | 11–12 | Demo: about 65 s of speaking and the 4:31 video | TBD | ≈ 5:35 |
+| E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:15 |
+| F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
+| Everyone | 21 | Questions | | 3:00 |
 
-The estimate is about **17 minutes 20 seconds**, inside the 15 to 21 the course allows. Part D is
-mostly the video. The notes were timed again on 3 December: slides 4, 7 to 11 and 18 run 5 to 20
-seconds longer than their old headers said, and the headers now give the counted times.
+The estimate is about **17 minutes 35 seconds**, inside the 15 to 21 the course allows; part D is
+mostly the video.
+
+| Slide | Title | Presenter | Time | For the presenter, not to say |
+|---|---|---|---|---|
+| 1 | Agenerela | Tigran | 0:15 | |
+| 2 | Outline | Tigran | 0:15 | Point at the cards; don't read them |
+| 3 | What Agenerela is | Tigran | 0:25 | Source: our design presentation of 15 October; build plan §0. **If asked "Why not a cloud model?"** The same provider interface takes one (Phase 6, 2027). Local first, because a shipped game can't send every decision to a paid API. **"Does it replace behaviour trees?"** No: only the top-level choice; the game's own code still does the how, every frame |
+| 4 | One decision, start to finish | Tigran | 1:10 | Follow the numbered steps on the figure. Source: build plan §2. **If asked "What if the model writes something outside the list?"** The request carries a JSON schema whose enums hold only the legal options, so it can't; and the guards check again anyway |
+| 5 | Goals and where they stand | Tigran → Hunter | 0:50 | Status on test, 3 December: goal 5 partly (Ollama only), goal 8 is Phase 5. **If asked "What is a phase gate?"** An issue listing the tests a phase must pass before it closes; Phase 3's needed 19 of 20 with a 2B model |
+| 6 | Our six starting requirements | Hunter | 0:35 | Source: the SRS of 10 September; build plan §6.6. **If asked "Why is the in-process provider so late?"** It needs a grammar serializer and a model a player can legally ship, and the plan measures first: the evaluation harness comes before it |
+| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | Re-check the speech provider the day before: #436 was at Changes requested on 3 December, so it shows In work. **If asked "What did you measure?"** On the 209 prompts, guards on against none, both arms scored the same: 184 on `qwen3.5:4b` and 149 on `qwen3.5:2b`, and every answer a guard stopped was wrong; noise floor 4.9 points. **"How did you decide what to add?"** From the demo games: the gaps they hit are logged in #190 and became framework features |
+| 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. **If asked "Did the core change shape?"** No. The game asks, Agenerela offers legal options, the model picks, the guards check and the game acts; everything new plugs into that loop through an interface |
+| 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. **If asked "Who decides a record?"** The lead or the framework tech lead proposes it with the measurement, and the team lead accepts it. **"What about DR-001 to DR-008?"** They came with the build plan from the prototype, before the course; DR-001, the in-process model, stays "probable" until Phase 6b |
+| 10 | Phases: planned and done | Maxim → part D | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. **If asked "Why the evaluation harness before editor tools?"** Every later accuracy claim depends on it: DR-006, the rule we won't cut |
+| 11 | What to watch for in the demo | TBD | 0:40 | The list follows the video's chapters, with their times |
+| 12 | Demo: Painted Realm | TBD → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). **If asked "Can I play it?"** Yes: open `Demos/GreyBoxStrategy` in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable |
+| 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. **If asked "Why not require reviews on test?"** We agreed review before merge but didn't make GitHub enforce it; slide 18 covers what that cost us |
+| 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. **If asked "Why so many in November?"** Smaller pull requests, one slice of a game at a time, and AI coding agents doing the mechanical work, each slice still a tested pull request |
+| 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. **If asked "What's in the 17 checks?"** Missing or changed `.meta` files, broken JSON, committed generated files, files that skipped Git LFS, the wrong Unity version, the framework loaded from outside the repository, attribution trailers and the changelog |
+| 16 | How we tracked the work | Hero | 0:40 | **If asked "Why no Jira?"** A second tool means links between two systems; GitHub's board, milestones and issues did what we needed, and a pull request closes its issue |
+| 17 | Who did what, from GitHub | Hero | 0:45 | Counts from `numbers.md`. **If asked "Is this a fair picture?"** Not entirely: commits don't measure labelling prompts, testing, research or design review. **"How did you use AI?"** Claude Code and Codex, as coding agents and as a second reviewer; every change still went through a pull request and the same checks |
+| 18 | Group-work problems | Hero | 1:15 | Risks R01, R12, R05 and R08 of the risk plan of 29 October; the follow-up pairs are #61 → #62 and #65 → #66. **If asked "Did the research areas work?"** They gave each person a place to build without touching the core, and a clear owner for questions; each area has one research issue (#119 to #122, #138) |
+| 19 | Acknowledgement | Hero → everyone | 0:15 | Don't read the list |
+| 20 | References | | — | Not presented; on screen while questions start, if needed |
+| 21 | Thank you! Questions? | Everyone | 3:00 | Whoever owns the topic answers; the list below |
+
+**Likely questions on slide 21, and short answers.** Say n, the control and the noise floor with any
+measured number (hard rule 2).
+
+- **Why a small local model?** It fits beside a game on an 8 GB card, and a shipped game can't pay
+  per decision. The provider interface takes a bigger or cloud model with no framework change.
+- **How fast is a decision?** 0.23 to 0.56 s warm on the Phase 2 gate (`qwen3.5:2b`, RTX 5080);
+  a median of 0.50 s on the Phase 4 A/B (home server).
+- **How accurate is it?** On our 209-prompt set, 88.0% with `qwen3.5:4b` and 71.3% with
+  `qwen3.5:2b`; the noise floor is 4.9 points (findings, 1 December). The set is deliberately hard:
+  impossible requests, situations, several turns.
+- **Do the guards help?** Not on the score: on and off scored the same on both models, 184 and 149
+  of 209. What they do is stop bad answers: 2 on the 4B and 9 on the 2B, every one of them wrong.
+- **How do you know the labels are right?** A second pass agreed with 55 of 58 of Maxim's labels
+  (kappa 0.93) and all 15 of Yevhen's. It is an AI-assisted record, not a blind pass, and we say so
+  (DR-032). Two blind AI passes agree with 203 and 197 of the 209.
+- **What if the model ignores the schema?** Providers are untrusted: the guards check every answer,
+  and Execute checks again before any handler runs.
+- **Is this a chatbot framework?** No: most calls come from the game itself, like turns, events and
+  timers. A player's line is one kind of input.
+- **Why so many commits by one person?** Yevhen ran AI coding agents under that account; see
+  slide 17. The others own research areas.
+- **What's next?** Phase 5's editor tools, due 22 February, with 8 of 13 issues done; then cloud and
+  in-process providers, samples and polished demos in COMP 491. Four more A/B runs (#443) are in
+  progress on our GPU server, with no results yet.
 
 **Removed on 24 November, at the lead's request:** "What we measured" (the rubric doesn't ask
-for it; its results are in the notes of slides 7 and 21) and "What you saw, and what is still
-open" after the video (its hand-off and "Can I play it?" answer moved to slide 12's notes).
+for it; its results are in the slide map, slides 7 and 21) and "What you saw, and what is still
+open" after the video (its hand-off is now slide 12's script, and the "Can I play it?" answer is in the slide map).
 
 ### Still to do before presenting
 
-- **Presenters.** The table above, slide 2 and every slide's pill.
-- **Presenter for part D** (slides 11–12).
+- **Presenter for part D** (slides 11–12): `PRESENTER.D` in `build-deck.js`, and the slide map.
+- **Rehearse from the scripts.** Each presenter reads their slides' notes aloud once with a timer; if
+  a part runs long, shorten its script rather than speaking faster, and re-run `notes_timing.py`.
 - **Before presenting, re-check** slide 7's speech provider: it was in review on 3 December (#436,
   changes requested), so it shows In work; if it merges, it becomes Built. Slides 7 and 8 list
   framework features only, the ones any game can use; a game's own features belong in the demo.
 - **Re-run the numbers** (`numbers.md` says how) if more merges land, and change the slides with them.
-- **#443**, the last four of #151's A/B runs, was queued on the home GPU server on 3 December. Slide
-  21's notes call it in progress; if results land, they go in findings first, and on no slide
+- **#443**, the last four of #151's A/B runs, was queued on the home GPU server on 3 December. The answers
+  for slide 21 call it in progress; if results land, they go in findings first, and on no slide
   without a control arm and the noise floor (hard rule 2).
 - **Play the video once on the room's computer**, from the .pptx. If it will not play, the backup is
   the .mp4 itself (`.scratch/realm-demo-video/realm-v2-1080p60.mp4` on the lead's machine, or
@@ -153,7 +206,7 @@ open" after the video (its hand-off and "Can I play it?" answer moved to slide 1
 `realm-v2-1080p60.mp4`, the revised cut of 1 December: 4:31 (270.6 s), 1920 × 1080 at 60 fps,
 H.264, silent, 50 MB. Made by the realm-demo-video session from a replay of a rule game played
 live on 1 December (seed 7, five `qwen3.5:4b` rulers, your realm played by its advisor). Its
-chapters, which slide 11 and slide 12's notes follow:
+chapters, which slide 11 follows:
 
 | Time | Chapter | What the callouts point at |
 |---|---|---|
