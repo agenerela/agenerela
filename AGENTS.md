@@ -235,7 +235,7 @@ CI check or a test starts enforcing a lesson, delete it from this list.
 
 ## Current state
 
-**Phases 1, 2 and 3 are complete.** Phase 1 (Core, Actions, Schema) closed on 11 October when
+**Phases 1 to 4 are complete.** Phase 1 (Core, Actions, Schema) closed on 11 October when
 the five checks in #11 passed. Phase 2 (Ollama provider, queue, memory) closed on 25 October
 when the live checks in its gate (#94) passed, and is released as 0.3.0. Its issues off the
 gate's path, observation sources (#91), the provider config asset (#92) and `AgentBehaviour`
@@ -245,8 +245,13 @@ gate's path, observation sources (#91), the provider config asset (#92) and `Age
 3 November** when its gate (#110) passed: the guards between the provider and the handler, that
 is the pipeline (#106), target grounding (#105), its fallback rule (#107), developer guards
 (#108) and contained refusals (#109). Its live run scored 19/20 on `qwen3.5:2b` with the guards
-on, 18/20 without (findings, 3 November). **Phase 4 (Evaluation harness) is next**, due
-7 December.
+on, 18/20 without (findings, 3 November). **Phase 4 (Evaluation harness) closed on 3 December**
+when its gate (#150) passed: 209 labelled prompts, more than half of them game-triggered (#147), the
+A/B runner and its report of five outcomes (#145), agreement with a second pass, the AI-assisted record
+DR-032 counts (#148), and the methodology checklist (`docs/llm-wiki/measuring.md`). Its live A/B, guards
+on against none, scored 184/184 on `qwen3.5:4b` and 149/149 on `qwen3.5:2b`, and every answer a guard
+stopped was wrong (findings, 1 December). The A/B runs it makes possible are #151. **Phase 5 (Editor
+tooling) is next.**
 
 Beside the phases: the Prompt Set window, where the evaluation set's next prompts and second
 labels will come from (#134), the demo

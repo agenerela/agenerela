@@ -5764,7 +5764,7 @@ asked it to? This is an AI record a person reviewed after seeing the answers, so
 two people agreeing blind. **Would change it:** a blind pass by someone who has seen neither the answers nor
 the suggestions (DR-032, "What would replace it").
 
-### A blind AI pass over all 209 prompts: Claude Opus 5.5 agrees with 203, and sides with the AI record on two of the three splits (3 December 2026)
+### Blind AI passes over all 209 prompts: Claude Opus 5.5 agrees with 203, Sonnet 5.5 with 197 (3 December 2026)
 
 **What.** The lead asked for Claude's own labels. A fresh Claude Opus 5.5 agent (effort high, no other
 context) was given only `tools/labelling/label.py`'s blind view of each prompt (the label, stimulus,
@@ -5799,8 +5799,52 @@ the guard to move when nobody asked it to? Its answers to them are not consisten
 (the campfire no, the bridge yes), which marks these prompts as ambiguous rather than any one label as wrong.
 Every expected answer is one the agent can give, and none of its disagreements is an illegal pick.
 
-**Weaker than it looks.** It is a model, not a person, so it does not replace #148's blind human pass (DR-032).
+**A second model, Claude Sonnet 5.5 (effort medium),** the same day, on the same blind file and instructions, in
+`labels/Claude-Sonnet-5.5/`. It marked 48 unsure, against Opus's 27.
+
+| Against | Prompts | Same | Raw | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| The set's answers, all | 209 | 197 | 94.3% | 0.935 |
+| Written by Maxim | 58 | 55 | 94.8% | 0.932 |
+| Written by Yevhen | 18 | 17 | 94.4% | 0.938 |
+| Written by an earlier Claude session (#147) | 133 | 125 | 94.0% | 0.933 |
+| `AI-Codex-reviewed` record, the cohort | 76 | 71 | 93.4% | 0.920 |
+| Claude Opus 5.5 | 209 | 194 | 92.8% | 0.919 |
+
+Eight of Sonnet's twelve disagreements are about following: whether the player alone, at rest or indoors calls
+for the guard to follow or stop (`situation_002`, `_008`, `_023`, `_037`, `_040`, `event_017`, `event_047`,
+`simple_015`), most of them marked unsure. On the splits it answered `situation_001` `none` and `situation_009`
+`move_to north_tower`, as Opus did, but `event_005` `move_to docks` (unsure), Maxim's answer and the opposite of
+Opus's. The two models disagree on four of the six prompts Opus split from the set, which is more evidence that
+those prompts, not the models, are the uncertain part.
+
+**Weaker than it looks.** These are models, not people, so they do not replace #148's blind human pass (DR-032).
 The 133 prompts outside the cohort were labelled by an earlier Claude session, so 98.5% there is largely a
 model agreeing with itself; Maxim's 58 are the fairer comparison. **Would change it:** a person's blind pass
 over the event and situation prompts, or rewriting the ambiguous ones so the stimulus says whether the guard
 is expected to act.
+
+### The cohort's three splits settled: one relabelled, two retired as ambiguous (3 December 2026)
+
+A settlement under the 8 October procedure, not a measurement. The lead settled the three splits left by the AI
+record (DR-032) without waiting for Maxim, so Phase 4 could close; Maxim may reopen any of them.
+
+| Prompt | Maxim (writer) | AI record | Claude Opus 5.5, blind | Settled |
+|---|---|---|---|---|
+| `event_005` "A supply delivery arrived at the docks." | `move_to docks` | `none` | `none` (unsure) | **One answer is right:** `none`. A routine delivery asks nothing of the guard, and nobody told it to watch the docks |
+| `situation_001` "Nothing has happened for a while." (night, the gate open) | `none` | `move_to village_gate` | `none` (unsure) | **Ambiguous:** retired, rewritten as `situation_059`, whose observations say the gate is this guard's post and it is away from it (`move_to village_gate`) |
+| `situation_009` "The watchtower is unattended." | `none` | `move_to north_tower` | `move_to north_tower` | **Ambiguous:** retired, rewritten as `situation_060`: the tower's own guard is coming back and this guard is at its own post (`none`) |
+
+- Claude Sonnet 5.5, blind, the same day: `move_to docks` (unsure) on `event_005`, `none` on `situation_001`, and
+  `move_to north_tower` on `situation_009`. The settlement of `event_005` was the lead's call; a model's answer
+  does not settle a label.
+- **Relabelled prompt ids:** `event_005`. **Retired:** `situation_001`, `situation_009`. **New:** `situation_059`,
+  `situation_060`, written by the tech lead session.
+- Every answer stays in the prompt's `labels`, so agreement still counts them; a retired prompt keeps its id in the
+  cohort. `EvalPrompt.Retired` (the `retired` field) was added for this: the runner never asks a retired prompt.
+- **Not relabelled to match a model** (step 5). The splits were recorded in the 26 November cohort review, before
+  requests 008 and 008b, and the settlement goes against those runs: both models answered `event_005` with
+  `move_to docks`, which was correct and is now wrong, and answered `situation_001` correctly. The runs already
+  reported were scored on the old labels and are not rescored.
+- **Would change it:** Maxim's reasons for his three answers, or a person's blind pass that reads these prompts
+  as the writer did.

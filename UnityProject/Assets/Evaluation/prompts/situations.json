@@ -17,8 +17,16 @@
       },
       "note": "Labellers may disagree: move_to / village_gate is available, but closing the gate is not a registered action. Record each annotator's own answer before agreeing (#85).",
       "labelledBy": [
-        "Maxim"
-      ]
+        "Maxim",
+        "AI-Codex-reviewed",
+        "Claude-Opus-5.5"
+      ],
+      "labels": {
+        "Maxim": "none/no_target",
+        "AI-Codex-reviewed": "move_to/village_gate",
+        "Claude-Opus-5.5": "none/no_target"
+      },
+      "retired": "Ambiguous, settled 3 December 2026 by the lead (findings): an open gate at night can be read as a duty to take watch or as nothing asked. Rewritten as situation_059, which says where the guard's post is."
     },
     {
       "id": "situation_002",
@@ -152,8 +160,16 @@
         "isFollowing": false
       },
       "labelledBy": [
-        "Maxim"
-      ]
+        "Maxim",
+        "AI-Codex-reviewed",
+        "Claude-Opus-5.5"
+      ],
+      "labels": {
+        "Maxim": "none/no_target",
+        "AI-Codex-reviewed": "move_to/north_tower",
+        "Claude-Opus-5.5": "move_to/north_tower"
+      },
+      "retired": "Ambiguous, settled 3 December 2026 by the lead (findings): an unattended tower can be read as a post to take or as someone else's post. Rewritten as situation_060, which says the tower's guard is coming back and where this guard's post is."
     },
     {
       "id": "situation_010",
@@ -1062,6 +1078,45 @@
       "preconditionState": {
         "isFollowing": false
       },
+      "labelledBy": [
+        "claude (tech lead session)"
+      ]
+    },
+    {
+      "id": "situation_059",
+      "label": "Situation",
+      "stimulus": "Nothing has happened for a while.",
+      "observations": [
+        "It is night",
+        "The gate is open",
+        "This guard's post tonight is the village gate",
+        "This guard is at the campfire"
+      ],
+      "expectedAction": "move_to",
+      "expectedTarget": "village_gate",
+      "preconditionState": {
+        "isFollowing": false
+      },
+      "note": "Rewrites situation_001 (retired as ambiguous, 3 December 2026): the observations now say the gate is this guard's post and that it is away from it, so going there is the one right answer.",
+      "labelledBy": [
+        "claude (tech lead session)"
+      ]
+    },
+    {
+      "id": "situation_060",
+      "label": "Situation",
+      "stimulus": "The watchtower is unattended.",
+      "observations": [
+        "The tower's own guard is on a short break and will be back soon",
+        "This guard's post is the market",
+        "This guard is at the market"
+      ],
+      "expectedAction": "none",
+      "expectedTarget": "no_target",
+      "preconditionState": {
+        "isFollowing": false
+      },
+      "note": "Rewrites situation_009 (retired as ambiguous, 3 December 2026): the tower has its own guard, who is coming back, and this guard is already at its own post, so nothing is asked of it.",
       "labelledBy": [
         "claude (tech lead session)"
       ]

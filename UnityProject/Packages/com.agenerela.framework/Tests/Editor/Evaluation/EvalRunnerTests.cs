@@ -46,6 +46,17 @@ namespace Agenerela.Tests.Evaluation
         }
 
         [Test]
+        public async Task ARetiredPromptIsNeverAsked()
+        {
+            var retired = Prompt("target_002", "Walk with me a while.", "follow_player", "no_target", false,
+                extra: ", \"retired\": \"Ambiguous: rewritten as target_003.\"");
+            var report = await Run(new[] { Bridge, retired }, null, Reply("move_to", "bridge"));
+
+            Assert.That(report.Conditions.Prompts, Is.EqualTo(1));
+            Assert.That(report.Answers.Select(a => a.PromptId), Is.All.EqualTo("target_001"));
+        }
+
+        [Test]
         public async Task AnyTargetOfAnOpenChoiceIsCorrect()
         {
             var open = Prompt("target_001", "Go wait by the water.", "move_to", "[\"bridge\", \"docks\"]", false);
