@@ -1,0 +1,240 @@
+# Painted Realm, the demo video for the final presentation (slide 12): about four and a half minutes.
+# The game is a rule game played live on 1 December 2026: a generated medium world (seed 7, "The Shattered
+# Coast"), five qwen3.5:4b rulers with personas, the storyteller on its Saga preset, and Vaelthorin ruled by its
+# advisor, whose plan was taken every turn (the dev menu's autoplay advice, which also took every dilemma's
+# default). Your ruler was described in New game: an old sea-queen with a silver eye-patch. Every picture was
+# painted during that game by stable-diffusion.cpp in Unity (art local) and replays from the cache. The game ran
+# 150 turns; the replay keeps its first 32.
+# Replayed here, so no model is called and every take is the same. Steps: DemoScript.cs.
+# A callout explains; a note points at one element with one short line.
+
+load Assets/GreyBoxStrategy/Screen/Replays/seed-0007-vaelthorin-rule-4b.json
+ui-scale 1.2
+turn 1
+pause
+wait 1.5
+roll
+fade in time=0.8
+title "Painted Realm" "Six realms on a generated world. Five are ruled by qwen3.5:4b through Agenerela; the sixth is yours, and your advisor speaks for it. A recorded game, replayed." time=7
+
+# ---- 1: rulers with no body ----
+chapter "1 · RULERS" "Agents with no body"
+click ".tbtn'Realms'"
+wait 0.4
+click ".realm .row'Kharaz'"
+wait 0.6
+callout ".side .khead" "Each realm is an Agenerela agent" "A country has no GameObject and no Transform. The game registers the moves; the model picks one of them." side=right
+wait 7
+clear
+click ".side .ktab:has('Ruler')"
+wait 0.5
+callout ".side .kpage" "Each has a persona" "One line of character the prompt carries. Kharaz is the opportunist; the world's lore, written by the model at the start, named the realms and their rulers." side=right
+wait 7.5
+clear
+click ".side .tbtn'×'"
+wait 0.3
+
+# ---- 2: pictures ----
+chapter "2 · PICTURES" "Painted by the framework, on this laptop"
+map fit time=0.6
+court on
+wait 0.6
+callout ".demo-court-row" "Every picture is painted by Agenerela's image provider" "IImageProvider, with stable-diffusion.cpp running inside the game on this laptop's own GPU: no image server, no cloud. The whole court was painted at New game." side=below width=520
+wait 7.5
+clear
+note ".demo-court-ruler'Kharaz' .demo-court-face" "A rival: from its persona and the lore line the model wrote" side=below width=280
+wait 4
+clear
+callout ".demo-court-you .demo-court-face" "Painted from your words" "Your ruler as you described her in New game: \"An old sea-queen with a silver eye-patch, patient and cunning, who trusts merchants more than generals.\" Those words were her portrait's prompt." side=below width=460
+wait 8
+clear
+note ".demo-court-you .demo-court-flag" "Your banner too: \"A silver ship on a deep green field\"" side=below width=300
+wait 4
+clear
+court off
+
+# ---- 3: the advisor ----
+chapter "3 · YOUR ADVISOR" "A model on your own seat"
+speed 8
+after TakeNeutral vaelthorin
+wait 1.5
+pause
+click ".chronicle .lg'Vaelthorin: raises 20 pikes'"
+wait 0.4
+click ".chronicle .lg-item'Raises 20 pikes'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "Your advisor's plan, in her voice" "The advisor is asked with your realm's facts and your ruler's persona. Its answer is advice, not a move: nothing is sent until you press End turn." side=left
+wait 7.5
+clear
+click ".inspector .ktab:has('Told')"
+wait 0.4
+callout ".inspector .sec:nth(1)" "What it sees" "Observations: the realm's standing, its neighbours, this turn's news. The game writes them; the framework fits them to the prompt's budget." side=left
+wait 7
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+# ---- 4: the storyteller ----
+chapter "4 · THE STORYTELLER" "Events, invented and checked"
+turn 3
+speed 1
+play
+wait 3
+pause
+dev "story-open"
+wait 0.6
+callout ".event-card .story-title" "The storyteller invents an event" "A model on the Saga preset picks one of the events the game registered and tells it in its own words." side=right
+wait 7
+clear
+note ".event-card .story-text" "This story was the picture's prompt" side=right width=250
+note ".event-card .story-picture" "Painted from it while the game played" side=right width=250
+wait 6
+clear
+note ".event-card .story-struck" "Ostariel: a realm from the game's own target list, not invented" side=right width=290
+wait 4
+clear
+click ".event-card .unity-button'So '"
+wait 0.4
+
+# ---- 5: a ruler's turn ----
+chapter "5 · A RULER'S TURN" "Mornath goes to war"
+speed 2
+turn 4
+pause
+wait 0.8
+click ".chronicle .lg'Mornath: declares war'"
+wait 0.4
+click ".chronicle .lg-item'Declares war on Ostariel'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "The model's reply, field by field" "Action first, then target, then the statement: the order measured to work best." side=left
+wait 4
+clear
+note ".inspector .answer-action" "action: one of the moves it was offered" side=left width=250
+wait 3.5
+clear
+note ".inspector .answer-target" "target: a realm from its target list" side=left width=250
+wait 3.5
+clear
+note ".inspector .answer-statement" "statement: its own words, shown on the map" side=left width=260
+wait 3.5
+clear
+click ".inspector .ktab:has('Offered')"
+wait 0.4
+callout ".inspector .chips" "Only legal moves are offered" "The rules decide what Mornath may do this turn. Illegal moves are absent from the schema, not forbidden in prose." side=left
+wait 6
+clear
+note ".inspector .why-no:nth(2)" "Left out of its schema, with the game's reason" side=left width=260
+wait 4
+clear
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+callout ".inspector .sec:nth(2)" "What it remembers" "Memory: the exchanges sent with this call, trimmed to the budget. Only moves that landed are remembered." side=left
+wait 6
+note ".inspector .memory-line:nth(5)" "Remembered from turn 2: the battle it won at Marmouth" side=above width=270
+wait 4
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+# ---- 6: war ----
+chapter "6 · WAR" "Turns 14 to 19, fast"
+turn 14
+speed 16
+play
+wait 1
+callout ".chronicle" "War" "Every ruler's move is a model decision; the marches and battles are the game's own rules." side=right
+wait 7
+clear
+wait 4
+turn 19
+speed 16
+until Battle vaelthorin
+speed 8
+after Battle vaelthorin
+wait 2.5
+pause
+
+# ---- 7: a guard ----
+chapter "7 · GUARDS" "A bad answer is stopped"
+click ".chronicle .lg'Kharaz: holds: a guard stopped'"
+wait 0.4
+click ".chronicle .lg-item'a guard stopped its move'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+callout ".inspector .code-box" "Kharaz offered you peace" "Losing its armies, its court named white peace with Vaelthorin. Almost none of the model's own probability was on that target." side=left
+wait 7
+clear
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+dim ".inspector .sec:nth(1)" pad=8
+callout ".inspector .gline:has('TargetGroundingGuard')" "A guard stopped it" "The target grounding guard. The agent ran no action, and the game was never asked." side=left
+wait 4
+note ".inspector .meter" "Under 1% on this target, so the guard stopped it" side=left width=260
+wait 4
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+# ---- 8: a tale ----
+chapter "8 · A TALE" "A story over several turns"
+turn 29
+pause
+wait 0.6
+dev "story-open"
+wait 0.6
+callout ".event-card .story-title" "A tale, not a random event" "The game registers tales a stage at a time. The storyteller began one on your realm: a pretender to the crown, a dilemma first." side=right
+wait 7
+clear
+note ".event-card .story-picture" "Painted from the story below it" side=right width=240
+wait 3.5
+clear
+note ".event-card .event-chose" "Vaelthorin defied him" side=right width=220
+wait 3.5
+clear
+click ".event-card .unity-button'So '"
+wait 0.3
+turn 31
+pause
+wait 0.6
+dev "story-open"
+wait 0.6
+callout ".event-card .story-text" "Each stage follows from the last" "Two turns later the storyteller went on with the same tale. Because Vaelthorin defied the pretender, the tale's next stage is unrest." side=right
+wait 7
+note ".event-card .story-title" "It names the tale begun on turn 29" side=right width=250
+wait 4
+clear
+click ".event-card .tbtn'decision: unrest'"
+wait 0.6
+click ".inspector .ktab:has('Told')"
+wait 0.4
+callout ".inspector .sec:nth(1)" "Choices have consequences" "The next stage reads the earlier answer: the game puts turn 29's choice in the storyteller's prompt." side=left
+wait 6
+note ".inspector .fact-line'Recent happenings'" "This line comes from turn 29's choice" side=left width=250
+wait 4
+clear
+click ".inspector .panel-head .tbtn"
+wait 0.3
+click ".event-card .unity-button'So '"
+wait 0.3
+click ".tbtn'Tales'"
+wait 0.6
+callout ".tales .tale'Weeping Crown'" "The tale, stage by stage" "The Tales panel keeps every tale from its start: what each stage told and what was chosen. This one goes on." side=left
+wait 7
+clear
+note ".tales .tale'Pale Ghosts'" "Not every tale goes on: this one was left untold" side=left width=270
+wait 4
+clear
+click ".tales .tbtn'×'"
+map fit time=0.9
+
+# ---- close ----
+hide-cursor
+clear-chapter
+wait 0.6
+title "All of this is Agenerela." "Rulers, advisor, storyteller, pictures, memory and guards, all from one Unity package. Register your actions, describe your agents, and the framework does the rest." "Add the package  →  mark actions with [AgentAction]  →  await DecideAsync, then Execute" time=8
+fade out time=1

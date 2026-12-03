@@ -269,12 +269,7 @@ namespace GreyBoxStrategy.Realm
         {
             var d = rule?.AdviceDecision(item);
             if (d == null) return;
-            var e = new ReplayEvent { Turn = d.Turn, Country = rule.You, Decision = d, Kind = d.ArmyId != null ? ReplayEventKind.ArmyOrder : ReplayEventKind.Hold, Text = "Your advisor's suggestion" };
-            var card = DecisionCard.From(e);
-            // Your realm's card, its agent the advisor's: the inspector looks the country up by its id.
-            card.Country = rule.You;
-            card.Moment = "your advisor, as " + card.Moment + ": advice, not a move";
-            ui.ShowCard(card);
+            ui.ShowCard(DecisionCard.FromAdvice(d, rule.You));
         }
 
         /// <summary>For the menu and the Unity CLI: the next rule game gives you unlimited writs.</summary>
@@ -342,7 +337,7 @@ namespace GreyBoxStrategy.Realm
             bool advise = advisorNext && model != "scripted";
             advisorNext = false;
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "Rule", $"seed-{gameSeed:D4}-{country}-{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"));
-            var session = new RuleSession(country, model, arm ?? "default", gameSeed, path, providerFor, cardLock, map, rules) { AdvisorOn = advise, YourPersona = described?.ToPersona() };
+            var session = new RuleSession(country, model, arm ?? "default", gameSeed, path, providerFor, cardLock, map, rules) { AdvisorOn = advise, YourPersona = described?.ToPersona(), YourRuler = described?.Persona, YourBanner = described?.Banner };
             Debug.Log($"Painted Realm: rule game, you rule {country}, seed {gameSeed}, {model} x4 with personas; decisions into {path}");
             if (run) RunRulers(session);
             return session;

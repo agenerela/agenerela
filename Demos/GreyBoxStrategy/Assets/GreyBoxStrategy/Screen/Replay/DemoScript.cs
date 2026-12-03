@@ -47,11 +47,13 @@ namespace GreyBoxStrategy.Replay
                 ["hide-cursor"] = (0, 0, new[] { "time" }, "hide-cursor [time=s]"),
                 ["click"] = (1, 1, new[] { "time" }, "click <target> [time=s]: glide there, press, and do what a click does"),
                 ["callout"] = (3, 3, new[] { "side", "width" }, "callout <target> \"title\" \"line\" [side=left|right|above|below] [width=px]"),
+                ["note"] = (2, 2, new[] { "side", "width" }, "note <target> \"line\" [side=left|right|above|below] [width=px]: a pointer, smaller than a callout: a ring on the element and one short line beside it"),
+                ["court"] = (1, 1, new string[0], "court on|off: the rulers' painted portraits and banners, large, in a card over the map (demo only)"),
                 ["dim"] = (1, 1, new[] { "pad" }, "dim <target> [pad=px]: darken everything but it"),
                 ["clear"] = (0, 0, new string[0], "clear: callouts and the dim fade away"),
                 ["chapter"] = (1, 2, new string[0], "chapter \"title\" [\"line\"]: the label in the corner, until the next or clear-chapter"),
                 ["clear-chapter"] = (0, 0, new string[0], "clear-chapter"),
-                ["title"] = (1, 2, new[] { "time" }, "title \"title\" [\"line\"] [time=s]: a card in the middle, held, then gone"),
+                ["title"] = (1, 3, new[] { "time" }, "title \"title\" [\"line\"] [\"foot\"] [time=s]: a card in the middle, held, then gone; the foot is a smaller gilt line under it"),
                 ["map"] = (1, 1, new[] { "zoom", "time" }, "map <@province:id|@country:id|fit> [zoom=x] [time=s]: pan (and zoom) the map"),
                 ["inspect"] = (2, 2, new string[0], "inspect <turn> <country>: open a decision directly (no cursor)"),
                 ["tab"] = (1, 1, new string[0], "tab <name>: show an inspector tab directly (no cursor)"),
@@ -118,10 +120,12 @@ namespace GreyBoxStrategy.Replay
                 case "until":
                 case "after": return IsEventKind(s.Args[0]) ? null : $"\"{s.Args[0]}\" is not an event kind. Kinds: {string.Join(", ", Enum.GetNames(typeof(ReplayEventKind)))}";
                 case "fade": return s.Args[0] == "in" || s.Args[0] == "out" ? null : "fade in, or fade out.";
+                case "court": return s.Args[0] == "on" || s.Args[0] == "off" ? null : "court on, or court off.";
                 case "map": return s.Args[0] == "fit" || s.Args[0].StartsWith("@province:", StringComparison.Ordinal) || s.Args[0].StartsWith("@country:", StringComparison.Ordinal) ? null : "map takes @province:<id>, @country:<id> or fit.";
                 case "cursor":
                 case "click":
                 case "callout":
+                case "note":
                 case "dim": return CheckTarget(s.Args[0]);
             }
             return null;

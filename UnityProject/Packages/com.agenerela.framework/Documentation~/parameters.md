@@ -206,7 +206,6 @@ every value, or it is refused. A guard of your own reads `input.Decision.Argumen
 ## Not built
 
 - An open number range.
-- A free text's cap in the GBNF grammar: the in-process provider does not exist yet, and the guard holds the cap.
 - `target` plus `also_targets`.
 - Another schema shape for a provider that cannot take a paired one: such a provider cannot be
   given parameters at all yet. Only Ollama exists; Gemini takes `anyOf`, OpenAI's strict mode

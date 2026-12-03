@@ -1,0 +1,24 @@
+.av-note {
+    white-space: normal;
+    margin-bottom: var(--ag-space-s);
+}
+
+.av-row {
+    flex-direction: row;
+}
+
+.av-grow {
+    flex-grow: 1;
+}
+
+.av-example {
+    white-space: normal;
+    padding: var(--ag-space-m);
+    margin-bottom: var(--ag-space-s);
+    border-radius: var(--ag-radius);
+    background-color: var(--ag-surface);
+}
+
+.av-hidden {
+    display: none;
+}

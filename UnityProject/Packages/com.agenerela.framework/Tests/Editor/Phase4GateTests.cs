@@ -33,10 +33,11 @@ namespace Agenerela.Tests
     /// reading and a git commit to carry.
     /// </para>
     /// <para>
-    /// Rule 5 waits for the second annotator's labels (#381, for #148), so its check on our set is
-    /// ignored with that reason until they land; the pull request that adds them removes the
-    /// <c>[Ignore]</c> and nothing else. Until then the same check runs against hand-built sets,
-    /// one that meets the rule and two that miss it, so the rule itself is proved now. The live half
+    /// Rule 5 reads #148's wording: 60+ prompts with two answers, and every pair of annotators who
+    /// share prompts has a raw agreement and a Cohen's kappa. No single pair has to share 60, because
+    /// the cohort's writers split it 58/18. On our set the second answers are the AI review record in
+    /// <c>labels/AI-Codex-reviewed/</c> (DR-032). Hand-built sets prove the rule both ways: two writers
+    /// who each share fewer than 60 pass, and too few answers or a pair with no kappa fail. The live half
     /// of the gate, guards on against guards off over the whole set on <c>qwen3.5:2b</c>, is
     /// recorded in <c>docs/llm-wiki/findings.md</c>.
     /// </para>
@@ -273,7 +274,6 @@ namespace Agenerela.Tests
         // ---- 5. 60+ prompts with two annotators' own answers, and their agreement ---------------
 
         [Test]
-        [Ignore("Waits for #381's labels (#148): no prompt in our set has a second annotator's answer yet.")]
         public void Gate5_SixtyPromptsHaveTwoAnnotatorsOwnAnswersAndTheirAgreement()
         {
             var set = OurSet();
@@ -293,13 +293,36 @@ namespace Agenerela.Tests
         }
 
         [Test]
+        public void Gate5_TheRuleHoldsWhenTwoWritersEachShareFewerThanSixty()
+        {
+            // Our cohort's shape: one second annotator, two writers, neither pair reaching 60 alone.
+            var set = TwoAnnotatorSet(MinimumDoublyLabelled + 10, splits: 3, secondWriterPrompts: 18);
+            var report = AgreementReport.Compute(set, set.LoadLabels());
+
+            Assert.That(report.Pairwise.Select(p => p.AnsweredByBoth), Is.EquivalentTo(new[] { 52, 18 }),
+                "The fixture must split the doubly labelled prompts between two pairs, each under 60.");
+            string problem = Rule5(set, set.LoadLabels());
+            Assert.That(problem, Is.Null, problem);
+        }
+
+        [Test]
+        public void Gate5_TheRuleBreaksWhenAPairHasNoKappa()
+        {
+            // Both people give one same answer to every prompt: chance agreement is 1, so kappa is undefined.
+            var constant = TwoAnnotatorSet(MinimumDoublyLabelled, splits: 0);
+
+            Assert.That(Rule5(constant, constant.LoadLabels()), Does.StartWith("Rule 5 broke").And.Contain("kappa"),
+                "Rule 5 must fail a pair of annotators who share prompts and have no Cohen's kappa.");
+        }
+
+        [Test]
         public void Gate5_TheRuleBreaksWithOneAnnotatorOrTooFewSecondAnswers()
         {
             var alone = TwoAnnotatorSet(0, splits: 0);
             var short1 = TwoAnnotatorSet(MinimumDoublyLabelled - 1, splits: 0);
 
             Assert.That(Rule5(alone, alone.LoadLabels()), Does.StartWith("Rule 5 broke"),
-                "Rule 5 must fail a set every prompt of which one person labelled, as ours is until #381.");
+                "Rule 5 must fail a set every prompt of which one person labelled, as ours was before DR-032.");
             Assert.That(Rule5(short1, short1.LoadLabels()), Does.StartWith("Rule 5 broke"),
                 $"Rule 5 must fail a set with {MinimumDoublyLabelled - 1} doubly labelled prompts.");
         }
@@ -342,40 +365,55 @@ namespace Agenerela.Tests
                      + $"({unanimous} of {doubly.Count} unanimous). The agreement must be computed from them (#148).";
             }
 
-            var pair = report.Pairwise.OrderByDescending(p => p.AnsweredByBoth).FirstOrDefault();
-            if (pair == null || pair.AnsweredByBoth < MinimumDoublyLabelled || pair.CohensKappa == null)
+            if (report.Pairwise.Count == 0)
             {
-                return $"Rule 5 broke: no pair of annotators answered {MinimumDoublyLabelled} prompts in common with a Cohen's "
-                     + "kappa, which #148 reports beside the raw agreement.";
+                return "Rule 5 broke: no pair of annotators shares a prompt, so there is no agreement to report (#148).";
             }
 
-            int agreed = doubly.Count(p => p.Answers.TryGetValue(pair.First, out var a)
-                                        && p.Answers.TryGetValue(pair.Second, out var b) && a.Equals(b));
-            if (pair.Agreed != agreed)
+            foreach (var pair in report.Pairwise)
             {
-                return $"Rule 5 broke: {pair.First} and {pair.Second} are reported agreeing on {pair.Agreed} prompts, and their "
-                     + $"answers agree on {agreed}. The agreement must be computed from them (#148).";
+                if (pair.CohensKappa == null)
+                {
+                    return $"Rule 5 broke: {pair.First} and {pair.Second} share {pair.AnsweredByBoth} prompts and have no Cohen's "
+                         + "kappa, which #148 reports beside the raw agreement for every pair.";
+                }
+
+                int shared = doubly.Count(p => p.Answers.ContainsKey(pair.First) && p.Answers.ContainsKey(pair.Second));
+                int agreed = doubly.Count(p => p.Answers.TryGetValue(pair.First, out var a)
+                                            && p.Answers.TryGetValue(pair.Second, out var b) && a.Equals(b));
+                if (pair.AnsweredByBoth != shared || pair.Agreed != agreed)
+                {
+                    return $"Rule 5 broke: {pair.First} and {pair.Second} are reported agreeing on {pair.Agreed} of "
+                         + $"{pair.AnsweredByBoth} prompts, and their answers agree on {agreed} of {shared}. The agreement must be "
+                         + "computed from them (#148).";
+                }
             }
 
             return null;
         }
 
         /// <summary>
-        /// A set of 70 situations, each written and so answered by Maxim, and a labels file in which
-        /// Ana answers the first <paramref name="secondAnswers"/>, <paramref name="splits"/> of them
-        /// differently.
+        /// A set of 70 situations, each written and so answered by Maxim, or by Yevhen for the last
+        /// <paramref name="secondWriterPrompts"/>, and a labels file in which Ana answers the first
+        /// <paramref name="secondAnswers"/>, the first <paramref name="splits"/> of each writer's
+        /// prompts differently.
         /// </summary>
-        private PromptSet TwoAnnotatorSet(int secondAnswers, int splits)
+        private PromptSet TwoAnnotatorSet(int secondAnswers, int splits, int secondWriterPrompts = 0)
         {
             const int count = MinimumDoublyLabelled + 10;
-            var prompts = Enumerable.Range(1, count)
-                .Select(i => Prompt($"situation_{i:000}", $"Gate four fixture situation {i}.", "none", "no_target", false, "Situation"));
+            int firstOfSecondWriter = count - secondWriterPrompts + 1;
+            var prompts = Enumerable.Range(1, count).Select(i =>
+            {
+                string json = Prompt($"situation_{i:000}", $"Gate four fixture situation {i}.", "none", "no_target", false, "Situation");
+                return i >= firstOfSecondWriter ? json.Replace("[\"Maxim\"]", "[\"Yevhen\"]") : json;
+            });
             fixtures.Set(Enumerable.Empty<string>(), prompts);
 
             var ana = new JObject();
             for (int i = 1; i <= secondAnswers; i++)
             {
-                ana[$"situation_{i:000}"] = i <= splits ? "move_to/bridge" : "none/no_target";
+                bool split = i <= splits || (i >= firstOfSecondWriter && i < firstOfSecondWriter + splits);
+                ana[$"situation_{i:000}"] = split ? "move_to/bridge" : "none/no_target";
             }
 
             string folder = Path.Combine(fixtures.Folder, PromptSet.LabelsFolder, "Ana");

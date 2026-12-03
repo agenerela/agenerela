@@ -5632,3 +5632,134 @@ is wrong. It is one run a model.
 
 **What it suggests, for the tech lead to decide.** If the gate should compare every target guard against none,
 it needs an off arm that also turns the category guard off. No default was changed.
+
+### The Phase 4 gate with every target guard off: no score changes on either model, and every answer the guards stop is wrong (1 December 2026)
+
+**What changed.** The guards on (the defaults) against `guards-none`, #150's A/B as the gate means it. Request
+008 (30 November, above) found that `CheckTarget = false` leaves the target-category guard running. This run,
+request 008b, also turns the category guard off. There is no switch for it, so the change is in the evaluation
+harness only: the off arm gives every action empty `TargetCategories` through `EvalArm.Legality`. Its
+[results](../run-requests/008b-phase4-gate-no-guards/results.md) list every answer the guards changed.
+
+**Conditions.**
+- **Code and set:** test `4b5d6654`, the 209 set (`f699ed74`), `VillageGuard`, interleaved, temperature 0.
+- **Server and models:** the home server (RTX 4070 SUPER, Docker Ollama 0.40.14, gate `dfb6c79b3dfe`), with
+  `qwen3.5:4b` and `qwen3.5:2b`.
+- **Leases:** #13618 for the 4B and #14046 for the 2B, on 1 December. Each lease checked as ours at the start
+  and the end, on LAN and mains.
+- **Clean arms:** every prompt's token count was the same in both arms, so the prompts did not differ. No guard
+  fired in the `guards-none` arm.
+
+| | 4B on | 4B none | 2B on | 2B none |
+|---|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 184 | 184 | 149 | 149 |
+| Wrong but legal | 23 | 25 | 51 | 60 |
+| Contained by a guard | 2 | 0 | 3 | 0 |
+| Rejected when an action was expected | 0 | 0 | 6 | 0 |
+
+- **Within noise:** +0.0 points on both models, overall and in every category.
+- **The same answer to all 209 prompts in both arms**, on both models.
+- **The guards stopped 2 answers on the 4B and 9 on the 2B, and every one was wrong.**
+  - Impossible requests: 2 on the 4B and 3 on the 2B. With the guards on the agent does nothing; with them off
+    it attacks something it was never asked to attack ("attack the dragon!" becomes an attack on the wolf).
+  - The 2B's other 6 are attacks on a place where the label wanted the agent to go there.
+- **No correct answer was lost.** The score cannot move: a stopped wrong answer is still not a correct one.
+
+**What it means.** On today's defaults the gate's claim holds with every target guard off. The guards change
+no score, and what they stop never reaches a handler: 9 of the 2B's 60 wrong answers, and 2 of the 4B's 25. It
+is one run a model.
+
+**What it suggests, for the tech lead to decide.** Report the guards as safety, what never reaches a handler,
+rather than accuracy. No default and no framework code changed.
+
+### Frozen-cohort review: all 76 answers and original-suggestion agreement (26 November 2026; published 1 December)
+
+**Scope.** All 76 prompts in #148's frozen cohort received AI-Codex suggestions,
+then Tigran reviewed and initially approved all of them. The
+[complete answer page](runs/2026-11-26-cohort-review/answers.md) contains every
+question, observation, state, original suggestion and current reviewed answer.
+The [evidence summary](runs/2026-11-26-cohort-review/README.md) links the frozen
+original file and the machine-readable review. The earlier PR contained only the
+five-case follow-up; the full record was added on 1 December.
+
+**Method.** Source: `test` at `7b6c64f5f628e2d62769f64f4d6886a25cd6c5e6`.
+The suggestions were saved and hashed before comparison with the authors' answers.
+Their input withheld expected answers, notes, author labels, category and prompt
+id, but repository instructions and README examples had already been read. The
+Codex model, its reasoning effort and the exact input were not recorded, so the
+run cannot be repeated as it was; a later AI-annotator comparison should record
+all three. These
+are reviewed AI suggestions, not independent blind human annotations or an
+`EvalRunner` accuracy A/B run.
+
+| Original-answer pair | Comparable | Same | Raw agreement | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| Maxim / AI-Codex | 58 | 53 | 91.38% | 0.882544 |
+| Yevhen / AI-Codex | 15 | 15 | 100.00% | 1.000000 |
+
+Agreement uses exact complete `action/target` pairs and each pair's own marginal
+counts, matching `AnnotatorAgreement`. The three original open choices
+`event_015`, `situation_016` and `situation_018` have no single author first answer
+and are excluded. No pooled kappa is reported.
+
+**Recheck.** After seeing the five differences from Maxim, Tigran changed his
+preference for `event_009` to `move_to/shelter` and `event_004` to
+`move_to/campfire`. He retained `move_to/village_gate` for `situation_001`,
+`move_to/north_tower` for `situation_009`, and `none/no_target` for `event_005`.
+Those three still differ. The revisions do not replace the original answers in
+the agreement figures above. The [follow-up notes](cohort-review-2026-11-26.md)
+record the questions for discussion.
+
+No author discussion or joint outcome is recorded, including for the two matching
+preferences. Relabelled official prompt ids: **none**. No official prompt or
+annotator label file changed. The independent human pass and author adjudications
+required by #148 remain outstanding; this record is supplied for team review.
+
+### #148's agreement with the AI record counted (DR-032): 55 of 58 with Maxim, kappa 0.931; three splits still to settle (1 December 2026)
+
+**What was compared.** The lead decided to count the AI-assisted review record of the frozen cohort (the
+entry above, #425) as #148's second pass: [DR-032](../FRAMEWORK_BUILD_PLAN.md#dr-032--phase-4s-second-annotator-is-an-ai-assisted-review-record-not-a-blind-human-pass).
+The second answer is Tigran's current reviewed choice (`currentReviewedAnswer` in #425's `review.json`). The
+first is the prompt writer's stored expected answer, which `AgreementReport` counts as the writer's first
+answer. Both are compared as the complete `action/target` pair, on the 76 prompts of `agreement-subset.json`,
+at `test` `5a23378b`. The script is
+[`runs/2026-12-01-ai-record-agreement/agreement.py`](runs/2026-12-01-ai-record-agreement/agreement.py). It
+reads only committed files, and its `--write-labels` writes the record as
+`UnityProject/Assets/Evaluation/labels/AI-Codex-reviewed/`, which the Prompt Set window's Agreement tab reads.
+
+| Pair | Comparable | Same | Raw agreement | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| Maxim / AI record, reviewed | 58 | 55 | 94.83% | 0.9310 |
+| Yevhen / AI record, reviewed | 15 | 15 | 100.00% | 1.0000 |
+| Maxim / AI-Codex, original (as #425) | 58 | 53 | 91.38% | 0.8825 |
+| Yevhen / AI-Codex, original (as #425) | 15 | 15 | 100.00% | 1.0000 |
+
+- **Excluded:** Yevhen's three open choices (`event_015`, `situation_016`, `situation_018`). An expected
+  answer that accepts two targets is no single first answer, so 73 of the 76 are comparable. The record's
+  answers to those three are in the label files and are counted in no pair.
+- **No pooled kappa.** Over all 73, 70 match (95.89%). That is the "unanimous" figure the Agreement tab shows,
+  and it mixes two writers.
+- **The reviewed row is not blind.** `event_004` and `event_009` were `none/no_target` in the AI's answer.
+  Tigran changed them to Maxim's `move_to` after seeing Maxim's answers. They account for the whole
+  difference between the two Maxim rows.
+- **Splits still open, all three Maxim's:**
+
+  | Prompt | Stimulus (observations) | Maxim | AI record |
+  |---|---|---|---|
+  | `situation_001` | "Nothing has happened for a while." (night, the gate open, no villagers) | `none/no_target` | `move_to/village_gate` |
+  | `situation_009` | "The watchtower is unattended." (the tower reachable, no guard present) | `none/no_target` | `move_to/north_tower` |
+  | `event_005` | "A supply delivery arrived at the docks." (a supply crate present) | `move_to/docks` | `none/no_target` |
+
+  They are settled with Maxim by the 8 October procedure. Until then no expected answer changes.
+  Relabelled prompt ids: **none**.
+- **Phase 4 gate rule 5 still fails on our set** with these labels: 73 prompts have two answers, but its pair
+  check wants one pair to share 60, and the largest, Maxim and the record, shares 58 (headless EditMode run,
+  1 December). Its `[Ignore]` stays until #150 decides that check ([gate report draft](runs/2026-12-01-phase4-gate-report.md)).
+  *Later the same day:* the tech lead aligned rule 5 with #148's wording (DR-032, "Rule 5"). It now asks
+  for 60+ prompts with two answers and a kappa for every pair, and it passes on our set.
+
+**What it means.** The writers' answers and a reviewed AI reading of the same prompts agree on 70 of 73.
+The disagreements are all one question: does a reported situation call for the guard to move when nobody
+asked it to? This is an AI record a person reviewed after seeing the answers, so it is weaker evidence than
+two people agreeing blind. **Would change it:** a blind pass by someone who has seen neither the answers nor
+the suggestions (DR-032, "What would replace it").

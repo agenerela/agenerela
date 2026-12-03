@@ -34,6 +34,10 @@ namespace GreyBoxStrategy.Realm
 
         private ReplayDirector screen;
         private DemoScript script;
+        // The first step to run: past a load that reloaded the scene for a generated world.
+        private int startAt;
+        // A timeline waiting out a scene reload: its script and the step after its load.
+        private static (DemoScript script, int next)? resume;
         private DemoOverlay overlay;
         private DemoStep step;
         private float clock;
@@ -59,11 +63,42 @@ namespace GreyBoxStrategy.Realm
             DemoScript s;
             try { s = DemoScript.Parse(File.ReadAllText(path)); }
             catch (DemoScriptException e) { return Path.GetFileName(path) + ", " + e.Message; }
+            Play(on, s, 0);
+            return $"playing {Path.GetFileName(path)}: {s.Steps.Count} steps, {s.KnownSeconds:0.#} s of waits and titles";
+        }
+
+        private static void Play(ReplayDirector on, DemoScript s, int from)
+        {
             if (Active != null) Destroy(Active);
             var d = on.gameObject.AddComponent<DemoDirector>();
-            d.screen = on; d.script = s;
+            d.screen = on; d.script = s; d.startAt = from;
             Active = d;
-            return $"playing {Path.GetFileName(path)}: {s.Steps.Count} steps, {s.KnownSeconds:0.#} s of waits and titles";
+        }
+
+        /// <summary>
+        /// After the scene reload a generated world's <c>load</c> asked for: the timeline goes on once its replay is up.
+        /// Hooked once per reload, as a <c>RuntimeInitializeOnLoadMethod</c> runs only for the scene Play mode starts in.
+        /// </summary>
+        private static void AfterReload(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload;
+            if (resume == null) return;
+            new GameObject("demo-resume").AddComponent<DemoResumer>();
+        }
+
+        private sealed class DemoResumer : MonoBehaviour
+        {
+            private IEnumerator Start()
+            {
+                while (DevTools.Director == null || !DevTools.Director.Started || DevTools.Director.Ui == null || DevTools.Director.Game == null) yield return null;
+                yield return null;
+                var (s, next) = resume.Value;
+                resume = null;
+                DevTools.Director.PrepareForDemo();
+                Play(DevTools.Director, s, next);
+                Debug.Log($"[demo] the world is made: going on at step {next + 1} of {s.Steps.Count}");
+                Destroy(gameObject);
+            }
         }
 
         /// <summary>The <c>-demo &lt;timeline&gt;</c> flag: starts it once the screen is up.</summary>
@@ -99,7 +134,7 @@ namespace GreyBoxStrategy.Realm
             if (firstFade != null && firstFade.Arg(0) == "in") overlay.Black();
             bool hasRoll = script.Steps.Any(x => x.Verb == "roll");
             if (!hasRoll) Roll();
-            foreach (var s in script.Steps)
+            foreach (var s in script.Steps.Skip(startAt))
             {
                 step = s;
                 IEnumerator run;
@@ -144,7 +179,7 @@ namespace GreyBoxStrategy.Realm
             overlay?.Tick(Time.deltaTime);
         }
 
-        private void OnDestroy() { overlay?.Root.RemoveFromHierarchy(); if (Active == this) Active = null; }
+        private void OnDestroy() { overlay?.Remove(); if (Active == this) Active = null; }
 
         // ---- the steps ----
 
@@ -172,6 +207,13 @@ namespace GreyBoxStrategy.Realm
                     overlay.AddCallout(target, s.Arg(1), s.Arg(2), s.Options.TryGetValue("side", out var side) ? side : null, s.Number("width", 380));
                     return null;
                 }
+                case "note":
+                {
+                    var target = Target(s.Arg(0));
+                    if (target() == null) throw new InvalidOperationException($"nothing on screen matches {s.Arg(0)}");
+                    overlay.AddCallout(target, s.Arg(1), null, s.Options.TryGetValue("side", out var side) ? side : null, s.Number("width", 260), note: true);
+                    return null;
+                }
                 case "dim":
                 {
                     var target = Target(s.Arg(0));
@@ -180,6 +222,15 @@ namespace GreyBoxStrategy.Realm
                     return null;
                 }
                 case "clear": overlay.Clear(); return null;
+                case "court":
+                {
+                    if (s.Arg(0) == "off") { overlay.HideCourt(); return Wait(0.4f); }
+                    // The world's court as it was painted: each realm's portrait and banner, yours marked.
+                    var ids = screen.Ui.CountryIds ?? new string[0];
+                    string you = screen.DemoYou;
+                    overlay.Court(ids.Select(id => (CountryLook.NameOf(id), (Texture)RulerArtServer.PortraitOf(id), (Texture)RulerArtServer.FlagOf(id), id == you)));
+                    return Wait(0.5f);
+                }
                 case "chapter": overlay.Chapter(s.Arg(0), s.Arg(1)); return null;
                 case "clear-chapter": overlay.ClearChapter(); return null;
                 case "title": return Title(s);
@@ -210,7 +261,20 @@ namespace GreyBoxStrategy.Realm
             if (!File.Exists(full)) throw new FileNotFoundException("no recording at " + full);
             // The start menu builds its screen first.
             while (screen.Ui == null) yield return null;
-            string r = screen.LoadForDemo(Recording.Parse(File.ReadAllText(full)));
+            // A bare recording, or a game the library kept (its setup beside it): a writs game plays under its own rules.
+            var source = DemoSource.Read(File.ReadAllText(full));
+            if (source.NeedsReload)
+            {
+                // A generated world is made again in a fresh scene, as Load a replay makes it; this timeline goes on there.
+                resume = (script, script.Steps.IndexOf(step) + 1);
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload;
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded += AfterReload;
+                string why = screen.LoadWorldForDemo(source);
+                if (why != null) { resume = null; UnityEngine.SceneManagement.SceneManager.sceneLoaded -= AfterReload; throw new InvalidOperationException(why); }
+                Debug.Log("[demo] making the world again: the timeline goes on once its replay is up");
+                while (true) yield return null; // this scene is about to go
+            }
+            string r = screen.LoadForDemo(source);
             if (r.StartsWith("A game", StringComparison.Ordinal)) throw new InvalidOperationException(r + " Start the demo from the start menu.");
             Debug.Log("[demo] " + r);
             yield return null;
@@ -240,7 +304,7 @@ namespace GreyBoxStrategy.Realm
 
         private IEnumerator Title(DemoStep s)
         {
-            overlay.Title(s.Arg(0), s.Arg(1));
+            overlay.Title(s.Arg(0), s.Arg(1), s.Arg(2));
             yield return Wait(s.Number("time", DemoDefaults.TitleSeconds));
             overlay.HideTitle();
             while (overlay.TitleShown) yield return null;

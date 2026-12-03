@@ -112,12 +112,12 @@ a minute; the "If asked" lines under them are for questions, not for the talk.
 
 | Part | Slides | Section | Time | Presenter |
 |---|---|---|---|---|
-| A | 1–5 | Introduction (title and outline included) | ≈ 2:45 | TBD |
-| B | 6–7 | Requirements: then and now | ≈ 1:25 | TBD |
-| C | 8–10 | Design updates | ≈ 1:55 | TBD |
+| A | 1–5 | Introduction (title and outline included) | ≈ 2:45 | Tigran Kolsuzyan |
+| B | 6–7 | Requirements: then and now | ≈ 1:25 | Hunter Hudson |
+| C | 8–10 | Design updates | ≈ 1:55 | Maxim Goloubitsky |
 | D | 11–12 | Demo: about 35 s of speaking plus the 5-minute video | ≈ 5:35 | TBD |
-| E | 13–15 | GitHub repository | ≈ 2:10 | TBD |
-| F | 16–19 | Group management, acknowledgement | ≈ 2:35 | TBD |
+| E | 13–15 | GitHub repository | ≈ 2:10 | Timothy Brustinov |
+| F | 16–19 | Group management, acknowledgement | ≈ 2:35 | Hero Jaiyen |
 | Everyone | 21 | Questions | 3:00 | |
 
 The estimate is about **16 minutes 25 seconds**, inside the 15 to 21 the course allows. Parts

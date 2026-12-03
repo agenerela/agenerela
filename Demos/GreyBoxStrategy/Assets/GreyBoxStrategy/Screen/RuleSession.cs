@@ -140,6 +140,8 @@ namespace GreyBoxStrategy.Realm
 
         private Advisor advisor;
         private CancellationTokenSource adviceCancel;
+        private readonly List<RecordedDecision> adviceKept = new List<RecordedDecision>();
+        private readonly HashSet<int> adviceKeptTurns = new HashSet<int>();
 
         /// <summary>
         /// Whether your advisor proposes each turn's plan, on the writs turn. Set before the game or during it; the
@@ -151,6 +153,9 @@ namespace GreyBoxStrategy.Realm
         /// words are in your ruler's character; null keeps your country's own one-line personality. Set before the game.
         /// </summary>
         public Persona YourPersona { get; set; }
+        /// <summary>Your ruler and banner as you described them (cleaned), kept in the recording so its replay paints them; null when not described.</summary>
+        public string YourRuler { get; set; }
+        public string YourBanner { get; set; }
         /// <summary>This turn's advice, once it is in; null while the advisor thinks, when it is off, or when it failed.</summary>
         public Advice Advice { get; private set; }
         /// <summary>True while the advisor is deciding this turn's advice.</summary>
@@ -266,6 +271,8 @@ namespace GreyBoxStrategy.Realm
         public string Model { get; }
         public int Seed { get; }
         public string LogPath { get; }
+        /// <summary>The size past which the decision log would roll over, once the game has started; it never does.</summary>
+        public long LogFileCap => log?.MaxFileBytes ?? 0;
         public Game Game { get; }
         public Dictionary<string, RecordedPlayer> Players { get; } = new Dictionary<string, RecordedPlayer>(StringComparer.Ordinal);
 
@@ -358,8 +365,22 @@ namespace GreyBoxStrategy.Realm
                 if (!WritLegality.ArmyMoves(w, You, kv.Key).Contains(kv.Value))
                     throw new ArgumentException($"{kv.Key} cannot {kv.Value}: {WritLegality.WhyNotArmy(w, You, kv.Key, kv.Value) ?? "not on the list"}.");
             }
+            KeepAdvice();
             var p = pendingPlan; pendingPlan = null;
             p.SetResult(plan);
+        }
+
+        // The advice as it stood when your orders were given, kept once a turn for the recording (taken or not).
+        private void KeepAdvice()
+        {
+            var advice = Advice;
+            if (advice == null || advice.Items.Count == 0 || adviceKeptTurns.Contains(advice.Turn)) return;
+            adviceKeptTurns.Add(advice.Turn);
+            foreach (var item in advice.Items)
+            {
+                var d = AdviceDecision(item);
+                if (d != null) adviceKept.Add(d);
+            }
         }
 
         // Merge and split (#20): while the writs turn waits for your orders, before they are given.
@@ -437,6 +458,10 @@ namespace GreyBoxStrategy.Realm
             Started = true;
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             log = DecisionLog.Start(LogPath, includePrompt: true);
+            // The recording is built from this file, so it never rolls over: past the framework's 16 MiB cap (about
+            // turn 40 of a writs game, prompts included) the early turns went to the rollover file, out of the
+            // recording, and the replay could not rebuild the game.
+            log.MaxFileBytes = long.MaxValue;
             try
             {
                 var providers = new Dictionary<string, ILLMProvider>(StringComparer.Ordinal);
@@ -964,6 +989,8 @@ namespace GreyBoxStrategy.Realm
                 w.DevEdits.AddRange(devApplied);
                 w.FreeOrders = Game.Rules.FreeOrders;
                 w.ArmyOrders.AddRange(armyOrders);
+                w.Advice.AddRange(adviceKept);
+                w.YourRuler = YourRuler; w.YourBanner = YourBanner;
                 w.Dev = Dev;
                 if (story != null) w.StoryArm = arm;
                 return w;

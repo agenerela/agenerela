@@ -69,11 +69,55 @@ namespace GreyBoxStrategy.Replay
 
         /// <summary>5. Memory.</summary>
         public int MemorySent, MemoryDropped;
+        /// <summary>The exchanges sent with the call, word for word, oldest first; empty when the recording kept no request.</summary>
+        public List<string> Memory = new List<string>();
+
+        /// <summary>
+        /// The answer a field a line, in the order the model wrote them, each "name": value as JSON; empty when the reply
+        /// is not one JSON object, and the inspector then shows it as it came.
+        /// </summary>
+        public List<(string Name, string Line)> AnswerFields = new List<(string, string)>();
 
         /// <summary>6. Model and time.</summary>
         public string Model;
         public float LatencySeconds, QueueWaitSeconds;
         public int QueuedAhead, PromptTokens, CompletionTokens;
+
+        /// <summary>
+        /// The advisor's decision behind a move of yours, as any ruler's card, marked as advice: <paramref name="you"/>'s
+        /// realm, its agent the advisor's. The live council's "Why?" and the replay's move of yours show the same card.
+        /// </summary>
+        public static DecisionCard FromAdvice(RecordedDecision advice, string you, ReplayEvent e = null)
+        {
+            if (advice == null) throw new ArgumentException("There is no advice behind this move.");
+            var card = From(new ReplayEvent
+            {
+                Turn = advice.Turn, Country = you, Decision = advice, Kind = advice.ArmyId != null ? ReplayEventKind.ArmyOrder : ReplayEventKind.Hold,
+                Text = "Your advisor's suggestion", After = e?.After,
+            });
+            // Your realm's card: the inspector looks the country up by its id.
+            card.Country = you;
+            card.Moment = card.Moment + ", as your advisor gave it: advice, not a move"; // "The ruler · the council, as your advisor gave it: …"
+            if (card.Model != null && !card.Model.EndsWith(AdviceModelMark, StringComparison.Ordinal)) card.Model += AdviceModelMark;
+            return card;
+        }
+
+        /// <summary>Added to the model's name on an advice card.</summary>
+        public const string AdviceModelMark = " · advice";
+
+        /// <summary>A reply's fields a line each, in its own order, or none when it is not one JSON object.</summary>
+        public static List<(string Name, string Line)> FieldsOf(string json)
+        {
+            var fields = new List<(string, string)>();
+            Newtonsoft.Json.Linq.JObject o;
+            try { o = Newtonsoft.Json.Linq.JToken.Parse(json ?? "") as Newtonsoft.Json.Linq.JObject; }
+            catch (Newtonsoft.Json.JsonException) { return fields; }
+            if (o == null) return fields;
+            var props = o.Properties().ToList();
+            for (int i = 0; i < props.Count; i++)
+                fields.Add((props[i].Name, $"  {Newtonsoft.Json.JsonConvert.SerializeObject(props[i].Name)}: {props[i].Value.ToString(Newtonsoft.Json.Formatting.None)}{(i < props.Count - 1 ? "," : "")}"));
+            return fields;
+        }
 
         public static DecisionCard From(ReplayEvent e)
         {
@@ -93,6 +137,8 @@ namespace GreyBoxStrategy.Replay
             };
             string reply = (string)d.Raw?["reply"];
             c.AnswerJson = !string.IsNullOrWhiteSpace(reply) ? reply.Trim() : "{\n  \"action\": \"" + c.Action + "\",\n  \"target\": \"" + c.Target + "\",\n  \"statement\": \"" + c.Statement.Replace("\"", "\\\"") + "\"\n}";
+            c.AnswerFields = FieldsOf(c.AnswerJson);
+            c.Memory = d.History.ToList();
             if (d.ModelAction != null && (d.ModelAction != d.Action || d.ModelTarget != d.Target))
                 c.ModelWrote = d.ModelAction + (string.IsNullOrEmpty(d.ModelTarget) || d.ModelTarget == RecordedDecision.NoTarget ? "" : " " + d.ModelTarget);
 

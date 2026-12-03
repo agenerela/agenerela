@@ -200,6 +200,11 @@ namespace GreyBoxStrategy.Replay
             }
             replay.Result = game.Result;
             replay.Chains = game.Chains.ToList();
+            // Rule mode: each move of yours with the advice behind it, for the inspector.
+            var advice = recording.AdviceForYourMoves();
+            if (advice.Count > 0)
+                foreach (var ev in replay.AllEvents)
+                    if (ev.Decision != null && advice.TryGetValue(ev.Decision, out var a)) ev.Advice = a;
             if (!partial) players.CheckAllUsed();
             return replay;
         }
