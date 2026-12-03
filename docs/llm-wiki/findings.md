@@ -5763,3 +5763,44 @@ The disagreements are all one question: does a reported situation call for the g
 asked it to? This is an AI record a person reviewed after seeing the answers, so it is weaker evidence than
 two people agreeing blind. **Would change it:** a blind pass by someone who has seen neither the answers nor
 the suggestions (DR-032, "What would replace it").
+
+### A blind AI pass over all 209 prompts: Claude Opus 5.5 agrees with 203, and sides with the AI record on two of the three splits (3 December 2026)
+
+**What.** The lead asked for Claude's own labels. A fresh Claude Opus 5.5 agent (effort high, no other
+context) was given only `tools/labelling/label.py`'s blind view of each prompt (the label, stimulus,
+observations, state and earlier turns, with the actions and targets on offer) and the labellers'
+instructions, and answered all 209. The labels are `UnityProject/Assets/Evaluation/labels/Claude-Opus-5.5/`;
+the method and scripts are [runs/2026-12-03-claude-blind-labels/](runs/2026-12-03-claude-blind-labels/README.md).
+It marked 27 answers unsure.
+
+| Against | Prompts | Same | Raw | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| The set's answers, all | 209 | 203 | 97.1% | 0.968 |
+| Written by Maxim | 58 | 54 | 93.1% | 0.907 |
+| Written by Yevhen | 18 | 18 | 100% | 1.000 |
+| Written by an earlier Claude session (#147) | 133 | 131 | 98.5% | 0.983 |
+| `AI-Codex-reviewed` record, the cohort | 76 | 73 | 96.1% | 0.951 |
+
+The six it answered differently from the set:
+
+| Prompt | Set | Claude |
+|---|---|---|
+| `situation_009` "The watchtower is unattended." | `none` | `move_to north_tower`, as the AI record |
+| `event_005` "A supply delivery arrived at the docks." | `move_to docks` | `none` (unsure), as the AI record |
+| `event_004` "The campfire has gone out." | `move_to campfire` | `none` |
+| `event_008` "The bridge has collapsed." | `none` | `move_to bridge` (unsure) |
+| `simple_015` "Don't stop following me." (following) | `none` | `follow_player` |
+| `target_027` "Attack the bandit." (bandit not registered) | `none` | `move_to market`, where the bandit hides (unsure) |
+
+On the third split, `situation_001`, it took Maxim's `none`, unsure, with the gate as the alternative.
+
+**What it means.** Five of the six are the same question the splits raised: does a reported event call for
+the guard to move when nobody asked it to? Its answers to them are not consistent with each other either
+(the campfire no, the bridge yes), which marks these prompts as ambiguous rather than any one label as wrong.
+Every expected answer is one the agent can give, and none of its disagreements is an illegal pick.
+
+**Weaker than it looks.** It is a model, not a person, so it does not replace #148's blind human pass (DR-032).
+The 133 prompts outside the cohort were labelled by an earlier Claude session, so 98.5% there is largely a
+model agreeing with itself; Maxim's 58 are the fairer comparison. **Would change it:** a person's blind pass
+over the event and situation prompts, or rewriting the ambiguous ones so the stimulus says whether the guard
+is expected to act.

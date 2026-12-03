@@ -21,7 +21,7 @@ them. They are independent of `Interim/`: none was copied from it, and no stimul
 | `agent.json` | The set file: the agent every prompt here is measured against, its actions and registered targets, and the categories |
 | `VillageGuard.asset`, `Actions/` | The set's `AgentProfile` and its four action assets (#158): what the window offers in Write, and the few-shot examples hard rule 4 checks every prompt against |
 | `prompts/<category>.json` | One file per category, so two people can label different files without conflicting |
-| `labels/<annotator>/<category>.json` | Each annotator's blind answers, written by the Prompt Set window or by its browser form, `tools/labelling/label.py`, which writes `unsure` and `notes` beside `labels`. One so far, and not blind: `AI-Codex-reviewed/`, the AI-assisted review of the cohort that DR-032 counts as #148's second pass (#425), written by `docs/llm-wiki/runs/2026-12-01-ai-record-agreement/agreement.py` |
+| `labels/<annotator>/<category>.json` | Each annotator's blind answers, written by the Prompt Set window or by its browser form, `tools/labelling/label.py`, which writes `unsure` and `notes` beside `labels`. Two so far, both an AI's: `AI-Codex-reviewed/`, not blind, the AI-assisted review of the cohort that DR-032 counts as #148's second pass (#425), written by `docs/llm-wiki/runs/2026-12-01-ai-record-agreement/agreement.py`; and `Claude-Opus-5.5/`, a blind pass over all 209 by a fresh Claude Opus 5.5 agent (findings, 3 December; `docs/llm-wiki/runs/2026-12-03-claude-blind-labels/`) |
 | `agreement-subset.json` | The fixed 76-prompt cohort selected for #148 on 12 November, before second-person labelling; ids by category and source hashes, with no answers |
 | `Interim/` | A separate, larger set against the same agent: 389 prompts written and labelled by AI models, used until #147's curated 200+ exists. Its [`README.md`](Interim/README.md) says how it was made |
 
@@ -139,7 +139,7 @@ As of #147, 23 November 2026: 209 prompts. Counted by script, not by hand:
 - **Open choices:** 8. **`checkTarget: false`:** 6.
 - **Multi-turn** (with a `history`): 22.
 - **With a `note`:** 109.
-- **Doubly labelled:** 73 of the cohort's 76, by the writer and the `AI-Codex-reviewed` record (DR-032); the three open choices have one answer. No prompt has `labels` yet.
+- **Doubly labelled:** 73 of the cohort's 76, by the writer and the `AI-Codex-reviewed` record (DR-032); the three open choices have one answer. All 209 also have a blind AI answer, `Claude-Opus-5.5`. No prompt has `labels` yet.
 - **`turn`:** none yet. They wait for #20 to settle GreyBoxStrategy's moves, and will need a
   second agent definition.
 
