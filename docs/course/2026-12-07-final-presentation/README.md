@@ -9,7 +9,7 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 - The demo is Painted Realm (`Demos/GreyBoxStrategy/`), shown as a **recorded video** of 4:31,
   built from a replay of a game played live on 1 December, so it has no model waits. It is embedded
-  on slide 12.
+  on slide 12, which is the video and nothing else, and plays full screen.
 - What the demo should show: **how the framework serves the game**, every decision and tool in it
   that goes through the framework (rulers, personas, storyteller, advisor, guards, memory,
   observations, the decision inspector), not the game for its own sake.
@@ -18,12 +18,12 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 | File | What it is |
 |---|---|
-| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes and the demo video embedded on slide 12 (about 52 MB, most of it the video). Present it from PowerPoint. Google Slides drops an embedded video on import: there, upload the .mp4 to Drive and insert it (Insert → Video) |
-| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint; slide 12 shows the video's first frame and says it plays in the .pptx. Submit the PDF you export after the team's edits, not this one |
+| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes and the demo video embedded on slide 12 (about 52 MB, most of it the video). Present it from PowerPoint. Google Slides drops an embedded video on import: there, upload the .mp4 to Drive, insert it on slide 12 (Insert → Video), then drag it to fill the whole slide (Format options → Size: 10 × 5.63 in, at 0, 0). Google Slides has no full-screen playback setting, so filling the slide is as close as it gets |
+| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint. Slide 12 is the video's poster filling the slide: the video plays only in the .pptx, and the slide itself no longer says so. Submit the PDF you export after the team's edits, not this one |
 | `contact-sheet.png` | All 21 slides on one page |
 | `build-deck.js` | Builds the .pptx. Every figure and chart is drawn here as shapes, so it stays editable after the import |
 | `figures/painted-realm-storyteller.jpg` | Figure 4: a frame of the demo video at 1:40, the storyteller's event on turn 3 |
-| `figures/painted-realm-video-poster.png` | The video's poster: its first chapter at 0:03, shown before it plays and in the PDF |
+| `figures/painted-realm-video-poster.png` | The video's poster: its first chapter at 0:03, filling slide 12 before the video plays, and in the PDF |
 | `figures/agenerela-logo-wordmark.png` | The logo and the name, for the title and Q & A slides: drawn from `tools/branding`'s traced geometry, the name in Bahnschrift as in the logo animation |
 | `numbers.md` | Every number on the slides and the command or page it came from |
 | `numbers/` | `fetch_gh.py`, `stats.py` and `months.py`, which pull and count the GitHub data |
@@ -36,6 +36,7 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 - title and Q & A slides on the logo's navy, with the logo and the name
 - a blue kicker over each title, and the presenter in a pill at the top right
 - a source line at the bottom of each slide
+- except slide 12, which is the demo video full screen: no title, pill, page number or caption
 - figures drawn the way `docs/design/` draws them
 - Arial only, so Google Slides doesn't reflow the text; code names are bold, not in a code font.
   The name on the title and Q & A slides is part of the logo image, so it keeps its Bahnschrift
@@ -66,8 +67,8 @@ the placeholder text on each section slide.
 | 10 | Dark text; no light colours (yellow, light green, pink) in figures | Text is near-black, or white on dark. There are no yellow, light-green or pink fills |
 | 11 | Add reference information for others' work | References on slide 20, a source line on every content slide, and where the game's pictures came from in Figure 4's caption |
 | 12 | Questions may come before the end; prepare for questions on each slide | "Likely questions, by part" below gives a short answer for each part, and slide 21's notes hold the spoken answers to the likely questions |
-| 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20, and the outline's cards |
-| 14 | A source line at the bottom of a slide | On every content slide |
+| 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20 except 12, the full-screen video, and the outline's cards; slide 12's presenter is in the slide map |
+| 14 | A source line at the bottom of a slide | On every content slide except 12, the full-screen video; its source is slide 11's |
 | 15 | Speaking notes: the time, the presenter, and keywords to mention | **Partly, by choice.** At the lead's request (3 December) the notes are the script, the words to say and nothing else; each slide's presenter and time are in the slide map below and on the slide's pill |
 | 16 | Introduction: the project's background, with data, figures or tables from articles or reports showing why the topic matters | **Partly, by choice.** Our October presentation gave the background and the prototype's data; slide 3 is a short recap, at the lead's request |
 | 17 | Introduction: the problem to solve, in one sentence | Slide 3, the blue box |
@@ -80,7 +81,7 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, embedded, 4:31; with slides 11 and 12's spoken lines the demo takes about 5:35 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, embedded and played full screen, 4:31; with slides 11 and 12's spoken lines the demo takes about 5:35 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
@@ -101,10 +102,10 @@ the placeholder text on each section slide.
 | Title and acknowledgement slides | 1, 19 |
 | Introduction (2 pts) | 3–5: what Agenerela is, one decision through it, goals |
 | Requirements and design updates (5 pts) | 6 the six initial requirements, 7 the framework features added since; 8 design then and now, 9 decision records, 10 phase plan |
-| Demo (5 pts), about 5 minutes | 11 what to watch for, 12 the video (4:31, embedded) |
+| Demo (5 pts), about 5 minutes | 11 what to watch for, 12 the video (4:31, embedded, full screen) |
 | GitHub (4 pts) | 13 branches and merge rules, 14 pull requests and commits, 15 git problems and fixes |
 | Group management (4 pts) | 16 tools (GitHub Projects), 17 contribution table and two pie charts, 18 group-work problems |
-| Figures captioned and cited | Every figure has a caption and a source line; References on slide 20 |
+| Figures captioned and cited | Every figure has a caption and a source line; References on slide 20. Slide 12's video has neither on screen: slide 11 introduces it, and the video's own title card names it |
 | Accuracy | Every number is in `numbers.md`. The rubric doesn't ask for measured results, so no slide shows one; they are in the slide map's answers for questions, with n, the control and the noise floor (hard rule 2) |
 
 ### Slide map: who presents, for how long, and what to be ready for
@@ -146,7 +147,7 @@ mostly the video.
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
 | 11 | What to watch for in the demo | Yevhen | 0:40 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm | Yevhen → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). |
+| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size. Say the first paragraph, then press Next (or click) to start the video; it plays full screen (Play Full Screen is set) and returns to the slide when it ends. Say the second paragraph then, and press Next for slide 13. The video plays only in the .pptx; the PDF shows its poster. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
@@ -278,6 +279,9 @@ $env:NODE_PATH = "<that folder>\node_modules"; $env:DEMO_VIDEO = "<path to realm
 
 `DEMO_VIDEO` defaults to `.scratch/realm-demo-video/realm-v2-1080p60.mp4` at the repository root, where it
 is on the lead's machine; the build stops if the video is missing, so a rebuild never drops it silently.
+pptxgenjs writes no timing for a video, so the build adds slide 12's to the slide XML itself: a click
+effect that plays the video from the start (start on click), and `fullScrn="1"`, PowerPoint's Play
+Full Screen.
 
 ```powershell
 .\render-deck.ps1 -Pptx Agenerela-Final-Presentation.pptx -OutDir <scratch>\png -Pdf "$PWD\Agenerela-Final-Presentation.pdf"

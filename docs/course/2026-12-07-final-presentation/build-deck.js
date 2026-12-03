@@ -19,6 +19,7 @@
 const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
+const JSZip = require("jszip"); // ships with pptxgenjs
 const React = require("react");
 const RDS = require("react-dom/server");
 const sharp = require("sharp");
@@ -46,6 +47,8 @@ const TBD = "TBD";
 // Who presents each part (README "Slide map"); decided 1 December, part D on 3 December.
 const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: "Yevhen Mishchenko", E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
+let videoSlide = 0; // the full-screen video slide's number, for the timing added after the build
+const VIDEO_MS = 270634; // the video's length (ffprobe), the timing's play duration
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625 in, the template's size
@@ -595,13 +598,14 @@ async function build() {
 
   // 13 ── Demo: the video ────────────────────────────────────────────────────
   {
+    // "Demo: Painted Realm", part D (README, slide map). The video and nothing else, full screen: no
+    // title, pill or page number; it plays in PowerPoint's full screen (the timing added at the end).
     const s = pres.addSlide();
-    header(s, "4 · DEMO · VIDEO", "Demo: Painted Realm", "D");
+    slideNo++; videoSlide = slideNo;
+    s.background = { color: "000000" };
     if (!fs.existsSync(VIDEO)) throw new Error("Demo video not found: " + VIDEO + " (set DEMO_VIDEO; README, \"Rebuilding\")");
     const poster = "data:image/png;base64," + fs.readFileSync(FIG("painted-realm-video-poster.png")).toString("base64");
-    const vh = 3.85, vw = vh * 16 / 9;
-    s.addMedia({ type: "video", path: VIDEO, cover: poster, x: (10 - vw) / 2, y: 1.12, w: vw, h: vh, objectName: "Painted Realm demo video" });
-    source(s, "Video: our own replay of a Painted Realm game played on 1 Dec 2026, 4:31, silent. It plays in the .pptx; the PDF shows only its first frame.");
+    s.addMedia({ type: "video", path: VIDEO, cover: poster, x: 0, y: 0, w: 10, h: 5.625, objectName: "Painted Realm demo video" });
     notes(s, [
       "Here is the video. It has no sound, so the captions on screen explain each part. It runs about four and a half minutes.",
       "",
@@ -879,7 +883,29 @@ async function build() {
     ]);
   }
 
-  await pres.writeFile({ fileName: OUT });
+  // pptxgenjs writes no timing for a video, so PowerPoint would play it in its frame. Add the timing
+  // PowerPoint itself writes for "Start: In Click Sequence" with "Play Full Screen" on.
+  const zip = await JSZip.loadAsync(await pres.write({ outputType: "nodebuffer" }));
+  const sp = `ppt/slides/slide${videoSlide}.xml`;
+  let xml = await zip.file(sp).async("string");
+  const m = xml.match(/<p:cNvPr id="(\d+)" name="Painted Realm demo video"/);
+  if (!m) throw new Error("video shape not found in " + sp);
+  const tgt = `<p:tgtEl><p:spTgt spid="${m[1]}"/></p:tgtEl>`;
+  const timing = '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
+    '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' +
+    '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>' +
+    '<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
+    '<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
+    `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="${VIDEO_MS}" fill="hold"/>${tgt}</p:cBhvr></p:cmd>` +
+    '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>' +
+    '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
+    '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
+    `<p:video fullScrn="1"><p:cMediaNode vol="80000"><p:cTn id="7" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>${tgt}</p:cMediaNode></p:video>` +
+    '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
+  if (xml.includes("<p:timing")) throw new Error(sp + " already has a timing");
+  xml = xml.replace("</p:clrMapOvr>", "</p:clrMapOvr>" + timing);
+  zip.file(sp, xml);
+  fs.writeFileSync(OUT, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   console.log("wrote " + OUT + " (" + slideNo + " slides)");
 }
 
