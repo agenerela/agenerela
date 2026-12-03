@@ -1,0 +1,10 @@
+{
+  "about": "Who label.py asks which prompts. set: cohort (the 76 of agreement-subset.json, #148), ai-a or ai-b (each half of the prompts outside it, #147), or rest (all of those). A name here is the folder under labels/.",
+  "people": [
+    { "name": "Hunter", "set": "cohort" },
+    { "name": "Hero", "set": "cohort" },
+    { "name": "Tim", "set": "cohort" },
+    { "name": "Maxim", "set": "ai-a" },
+    { "name": "Tigran", "set": "ai-b" }
+  ]
+}
