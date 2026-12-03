@@ -5,6 +5,7 @@
     { "name": "Hero", "set": "cohort" },
     { "name": "Tim", "set": "cohort" },
     { "name": "Maxim", "set": "ai-a" },
-    { "name": "Tigran", "set": "ai-b" }
+    { "name": "Tigran", "set": "ai-b" },
+    { "name": "Yevhen", "set": "rest" }
   ]
 }

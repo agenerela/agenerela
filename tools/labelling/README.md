@@ -12,6 +12,7 @@ Who is asked what is [`assignments.json`](assignments.json):
 | Hunter, Hero, Tim | the 76 prompts of the agreement cohort (`agreement-subset.json`) | #148: a blind second label for agreement |
 | Maxim | half A of the prompts outside the cohort (67) | #147: a person's check of the AI-written labels |
 | Tigran | half B of them (66) | the same |
+| Yevhen | all 133 prompts outside the cohort, as many as time allows | a second person's check beside Maxim's or Tigran's; he wrote the cohort, so not that |
 
 ## Steps (about 20–30 minutes)
 
