@@ -128,6 +128,7 @@ when its `category` is not the id `agent.json` gives that file. Each prompt in i
 | `note` | Optional. Why the answer is what it is |
 | `labelledBy` | Who wrote the prompt; everyone who answered it, once it has been settled |
 | `labels` | Written when a split is settled: each person's own answer, `action/target` |
+| `retired` | Optional. Why the prompt is no longer scored: an ambiguous prompt, rewritten under a new id. The runner skips it; agreement still counts its answers |
 
 A field the format does not know is kept and written back, so nothing is lost when an older
 version of the window saves a newer file.
