@@ -43,8 +43,8 @@ const S = { title: 26, kicker: 11, head: 16, body: 14, table: 12, small: 12, cap
 
 const TEAM = ["Yevhen Mishchenko", "Hunter Hudson", "Timothy Brustinov", "Tigran Kolsuzyan", "Hero Jaiyen", "Maxim Goloubitsky"];
 const TBD = "TBD";
-// Who presents each part (README "Who presents what"); TBD until the team decides.
-const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: TBD, E: "Timothy Brustinov", F: "Hero Jaiyen" };
+// Who presents each part (README "Slide map"); decided 1 December, part D on 3 December.
+const PRESENTER = { A: "Tigran Kolsuzyan", B: "Hunter Hudson", C: "Maxim Goloubitsky", D: "Yevhen Mishchenko", E: "Timothy Brustinov", F: "Hero Jaiyen" };
 let TOTAL = 0; // set before the slides are drawn
 
 const pres = new pptxgen();
@@ -561,7 +561,7 @@ async function build() {
       "",
       "Other providers, samples and the polished demos follow next semester.",
       "",
-      "Now let's see what all of this looks like in a game.",
+      "Now Yevhen will show you what all of this looks like in a game.",
     ]);
   }
 

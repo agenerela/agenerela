@@ -66,7 +66,7 @@ the placeholder text on each section slide.
 | 10 | Dark text; no light colours (yellow, light green, pink) in figures | Text is near-black, or white on dark. There are no yellow, light-green or pink fills |
 | 11 | Add reference information for others' work | References on slide 20, a source line on every content slide, and where the game's pictures came from in Figure 4's caption |
 | 12 | Questions may come before the end; prepare for questions on each slide | "Likely questions, by part" below gives a short answer for each part, and slide 21's notes hold the spoken answers to the likely questions |
-| 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20, and the outline's cards; part D is still TBD |
+| 13 | The presenter's name on each content slide (a "Presenter:" box) | The pill on slides 2–20, and the outline's cards |
 | 14 | A source line at the bottom of a slide | On every content slide |
 | 15 | Speaking notes: the time, the presenter, and keywords to mention | **Partly, by choice.** At the lead's request (3 December) the notes are the script, the words to say and nothing else; each slide's presenter and time are in the slide map below and on the slide's pill |
 | 16 | Introduction: the project's background, with data, figures or tables from articles or reports showing why the topic matters | **Partly, by choice.** Our October presentation gave the background and the prototype's data; slide 3 is a short recap, at the lead's request |
@@ -116,8 +116,8 @@ directions and reminders in the slide map, and the answers to questions someone 
 "Likely questions, by part".
 
 Times are each script at about 130 words a minute, rounded to 5 s (`python notes_timing.py
-Agenerela-Final-Presentation.pptx`). Presenters were decided on 1 December for five parts; part D's
-is still TBD. To change one, edit `PRESENTER` in `build-deck.js`, which also fills slide 2's cards
+Agenerela-Final-Presentation.pptx`). Presenters were decided on 1 December, and part D (Yevhen) on
+3 December. To change one, edit `PRESENTER` in `build-deck.js`, which also fills slide 2's cards
 and the pill on each slide, and this table.
 
 | Part | Slides | Section | Presenter | Time |
@@ -125,7 +125,7 @@ and the pill on each slide, and this table.
 | A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 2:55 |
 | B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:40 |
 | C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
-| D | 11–12 | Demo: about 65 s of speaking and the 4:31 video | TBD | ≈ 5:35 |
+| D | 11–12 | Demo: about 65 s of speaking and the 4:31 video | Yevhen Mishchenko | ≈ 5:35 |
 | E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:15 |
 | F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
 | Everyone | 21 | Questions | | 3:00 |
@@ -144,9 +144,9 @@ mostly the video.
 | 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | Re-check the speech provider the day before: #436 was at Changes requested on 3 December, so it shows In work. |
 | 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
-| 10 | Phases: planned and done | Maxim → part D | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
-| 11 | What to watch for in the demo | TBD | 0:40 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm | TBD → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). |
+| 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
+| 11 | What to watch for in the demo | Yevhen | 0:40 | The list follows the video's chapters, with their times |
+| 12 | Demo: Painted Realm | Yevhen → Tim | 4:55 | Say the first paragraph, then click the video to start it; say the second when it ends. The video is silent: its callouts carry it, so don't talk over it. If the room's computer can't play it, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
@@ -182,7 +182,7 @@ noise floor with any measured number (hard rule 2).
 - **What about DR-001 to DR-008?** (slide 9) They came with the build plan from the prototype, before the course; DR-001, the in-process model, stays "probable" until Phase 6b.
 - **Why the evaluation harness before editor tools?** (slide 10) Every later accuracy claim depends on it: DR-006, the rule we won't cut.
 
-**Part D, Demo (TBD)**
+**Part D, Demo (Yevhen)**
 
 - **Can I play it?** (slide 12) Yes: open `Demos/GreyBoxStrategy` in Unity 6000.3.23f1 with Ollama running. A player build is a Phase 8 deliverable.
 
@@ -229,7 +229,6 @@ open" after the video (its hand-off is now slide 12's script, and the "Can I pla
 
 ### Still to do before presenting
 
-- **Presenter for part D** (slides 11–12): `PRESENTER.D` in `build-deck.js`, and the slide map.
 - **Rehearse from the scripts.** Each presenter reads their slides' notes aloud once with a timer; if
   a part runs long, shorten its script rather than speaking faster, and re-run `notes_timing.py`.
 - **Before presenting, re-check** slide 7's speech provider: it was in review on 3 December (#436,
