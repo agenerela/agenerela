@@ -143,14 +143,14 @@ mostly the video.
 | 4 | One decision, start to finish | Tigran | 1:10 | Follow the numbered steps on the figure. Source: build plan §2. |
 | 5 | Goals and where they stand | Tigran → Hunter | 0:50 | Status on test, 3 December: goal 5 partly (Ollama only), goal 8 is Phase 5. |
 | 6 | Our six starting requirements | Hunter | 0:35 | Source: the SRS of 10 September; build plan §6.6. |
-| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | Re-check the speech provider the day before: #436 was at Changes requested on 3 December, so it shows In work. |
+| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | The speech provider is Built: #436 merged on 3 December. |
 | 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
 | 11 | What to watch for in the demo | Yevhen | 0:40 | The list follows the video's chapters, with their times |
 | 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video is silent: its callouts carry it, so don't talk over it. If the room has no internet, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
-| 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. |
+| 14 | Pull requests and commits | Tim | 0:20 | 1,032 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
 | 16 | How we tracked the work | Hero | 0:40 |  |
 | 17 | Who did what, from GitHub | Hero | 0:45 | Counts from `numbers.md`. |
@@ -233,8 +233,7 @@ open" after the video (its hand-off is now slide 12's script, and the "Can I pla
 
 - **Rehearse from the scripts.** Each presenter reads their slides' notes aloud once with a timer; if
   a part runs long, shorten its script rather than speaking faster, and re-run `notes_timing.py`.
-- **Before presenting, re-check** slide 7's speech provider: it was in review on 3 December (#436,
-  changes requested), so it shows In work; if it merges, it becomes Built. Slides 7 and 8 list
+- **Slide 7's speech provider is Built**: #436 merged on 3 December, in the evening. Slides 7 and 8 list
   framework features only, the ones any game can use; a game's own features belong in the demo.
 - **Re-run the numbers** (`numbers.md` says how) if more merges land, and change the slides with them.
 - **#443**, the last four of #151's A/B runs, was queued on the home GPU server on 3 December. The answers

@@ -416,7 +416,7 @@ async function build() {
       ["**Prompt budget**", "Measures prompts; trims only what you list", "#151 · PR #392", "built"],
       ["**Provider retry, profiles**", "Waits out a busy server; settings profiles", "DR-026 · PR #395", "built"],
       ["**Image providers**", "An action can ask for a picture: a server or a local model", "DR-025, DR-028", "built"],
-      ["**Speech provider**", "A line read aloud by a voice provider", "DR-024, in review", "work"],
+      ["**Speech provider**", "A line read aloud by a voice provider", "DR-024, #436", "built"],
     ];
     table(s, ["New requirement", "What it gives the developer", "Status"],
       rows.map((r) => [r[0], r[1], { status: r[3] }]),
@@ -429,7 +429,7 @@ async function build() {
       "",
       "The guards became a pipeline, and developers can add their own. Our evaluation harness, two hundred and nine labelled test prompts and an A/B runner, was finished on December third.",
       "",
-      "The prompt budget trims only what the developer marked optional. Providers wait out a busy server. An action can ask for a picture, even from a model running inside Unity. And speech is designed, and in review.",
+      "The prompt budget trims only what the developer marked optional. Providers wait out a busy server. An action can ask for a picture, even from a model running inside Unity. And an agent's line can be read aloud by a speech provider.",
       "",
       "Now Maxim will show how the design changed to support all of this.",
     ]);
@@ -659,25 +659,25 @@ async function build() {
   {
     const s = pres.addSlide();
     header(s, "5 · GITHUB · THE WORK IN NUMBERS", "Pull requests and commits", "E");
-    const stats = [["338", "Pull requests merged"], ["1,021", "Commits on test, merges excluded"], ["97", "Issues, 64 closed as done"], ["4", "Release tags on main"]];
+    const stats = [["339", "Pull requests merged"], ["1,032", "Commits on test, merges excluded"], ["97", "Issues, 64 closed as done"], ["4", "Release tags on main"]];
     stats.forEach(([n, l], i) => {
       const y = 1.15 + i * 0.92;
       box(s, 0.4, y, 3.1, 0.8, C.fill);
       text(s, n, { x: 0.55, y, w: 1.15, h: 0.8, size: 26, bold: true, color: C.blue, valign: "middle" });
       text(s, l, { x: 1.65, y, w: 1.8, h: 0.8, size: S.small, valign: "middle" });
     });
-    s.addChart(pres.charts.BAR, [{ name: "Merged pull requests", labels: ["Sep", "Oct", "Nov", "Dec"], values: [28, 46, 251, 13] }], {
+    s.addChart(pres.charts.BAR, [{ name: "Merged pull requests", labels: ["Sep", "Oct", "Nov", "Dec"], values: [28, 46, 251, 14] }], {
       x: 3.75, y: 1.1, w: 3.3, h: 3.75, barDir: "col", chartColors: [C.blue],
       showValue: true, dataLabelFontSize: 12, dataLabelFontFace: F.sans, dataLabelColor: C.ink, dataLabelPosition: "outEnd",
       catAxisLabelFontSize: 12, catAxisLabelFontFace: F.sans, valAxisHidden: true, valGridLine: { style: "none" },
       showTitle: true, title: "Merged pull requests a month", titleFontSize: 12, titleFontFace: F.sans, titleColor: C.ink,
     });
     text(s, "MERGED INTO", { x: 7.3, y: 1.15, w: 2.3, h: 0.22, size: S.cap, bold: true, color: C.ink3, cs: 1 });
-    table(s, ["Base", "PRs"], [["test", "306"], ["demo branches", "26"], ["main", "6"]],
+    table(s, ["Base", "PRs"], [["test", "307"], ["demo branches", "26"], ["main", "6"]],
       { x: 7.3, y: 1.42, w: 2.35, colW: [1.6, 0.75], rowH: 0.36, size: S.table });
     source(s, "Source: GitHub API through gh, and git on origin/test, both 3 Dec 2026; December to the 3rd; first pull request 3 Sep 2026 (numbers.md).");
     notes(s, [
-      "In numbers: three hundred and thirty-eight merged pull requests, over a thousand commits, and ninety-seven issues, sixty-four of them done.",
+      "In numbers: three hundred and thirty-nine merged pull requests, over a thousand commits, and ninety-seven issues, sixty-four of them done.",
       "",
       "Most pull requests went straight into test. Twenty-six went through the demo branches first, and six went into main.",
     ]);
@@ -744,12 +744,12 @@ async function build() {
     const s = pres.addSlide();
     header(s, "6 · GROUP MANAGEMENT · CONTRIBUTION", "Who did what, from GitHub", "F");
     const who = [
-      ["Yevhen Mishchenko", "Draganoider", 912, 306, 27, 28],
+      ["Yevhen Mishchenko", "Draganoider", 954, 306, 27, 29],
       ["Hero Jaiyen", "phupanawat", 20, 10, 11, 0],
       ["Maxim Goloubitsky", "MaximGolubitsky", 57, 8, 6, 0],
-      ["Timothy Brustinov", "TimBrustinov", 23, 8, 8, 0],
-      ["Tigran Kolsuzyan", "JaySlifer", 6, 5, 6, 0],
-      ["Hunter Hudson", "Hunaveli", 2, 1, 2, 0],
+      ["Timothy Brustinov", "TimBrustinov", 28, 8, 8, 0],
+      ["Tigran Kolsuzyan", "JaySlifer", 11, 5, 6, 0],
+      ["Hunter Hudson", "Hunaveli", 5, 2, 2, 0],
     ];
     table(s, ["Member", "GitHub", "Commits", "PRs", "Issues", "Reviews"],
       who.map(([n, g, c, p, i, r]) => [`**${n}**`, g, c, p, i, r]),
@@ -761,13 +761,13 @@ async function build() {
     const names = ["Yevhen", "Hero", "Maxim", "Tim", "Tigran", "Hunter"];
     s.addChart(pres.charts.DOUGHNUT, [{ name: "PRs merged", labels: names, values: who.map((w) => w[3]) }], {
       x: 6.25, y: 1.05, w: 3.45, h: 1.95, chartColors: pieColors, holeSize: 50, showLegend: true, legendPos: "r", legendFontSize: 10, legendFontFace: F.sans,
-      showValue: false, showPercent: false, dataLabelColor: C.white, showTitle: true, title: "PRs merged (338)", titleFontSize: 11, titleFontFace: F.sans,
+      showValue: false, showPercent: false, dataLabelColor: C.white, showTitle: true, title: "PRs merged (339)", titleFontSize: 11, titleFontFace: F.sans,
     });
     s.addChart(pres.charts.DOUGHNUT, [{ name: "Issues done", labels: names, values: who.map((w) => w[4]) }], {
       x: 6.25, y: 3.05, w: 3.45, h: 1.95, chartColors: pieColors, holeSize: 50, showLegend: true, legendPos: "r", legendFontSize: 10, legendFontFace: F.sans,
       showValue: false, showPercent: false, showTitle: true, title: "Issues done, by assignee (60 of 64)", titleFontSize: 11, titleFontFace: F.sans,
     });
-    source(s, "Source: git log origin/test and the GitHub API through gh, 3 Dec 2026 (numbers.md). One commit by \"Claude\" is not in the table; 4 done issues had no assignee.");
+    source(s, "Source: git and the GitHub API through gh, 3 Dec 2026 (numbers.md). Commits: every commit on GitHub, in any branch or pull request, squashed ones too, merges excluded (1,079; 4 by \"Claude\" not in the table). 4 done issues had no assignee.");
     notes(s, [
       "Here is the work as GitHub records it, for each member: commits, merged pull requests, issues done, and reviews.",
       "",
@@ -783,7 +783,7 @@ async function build() {
     header(s, "6 · GROUP MANAGEMENT · PROBLEMS", "Group-work problems", "F");
     const rows = [
       ["Most of the core was built by one person (risk R01)", "From 27 Oct each member owns a **research area**: memory, targets, evaluation, observations, guards", "Areas own extension points; the core stays with the lead"],
-      ["Review before merge was agreed, **not enforced** (R12)", "Review after merge, with a follow-up issue per defect: #61 → #62, #65 → #66", "17 of 338 merged PRs had a formal review"],
+      ["Review before merge was agreed, **not enforced** (R12)", "Review after merge, with a follow-up issue per defect: #61 → #62, #65 → #66", "18 of 339 merged PRs had a formal review"],
       ["Labelling 200+ test prompts by hand is slow (R05)", "A Prompt Set window to write and label them, and an AI-written interim set to measure on meanwhile", "209 labelled prompts; Phase 4 closed on 3 Dec"],
       ["A framework plus several demo games is too much (R08)", "A cut order: art polish and the smaller demos go first, never the strategy game or evaluation", "Two small demos deferred; the strategy game kept its time"],
     ];
@@ -795,7 +795,7 @@ async function build() {
       "",
       "The biggest was that one person built most of the core. You saw it in the numbers. So from late October, each of us owns a research area: memory, targets, evaluation, observations, or guards.",
       "",
-      "Second, we agreed to review before merging, but we never made GitHub enforce it. Only seventeen of three hundred and thirty-eight merged pull requests had a formal review. So we found defects after merging, and each one got a follow-up issue.",
+      "Second, we agreed to review before merging, but we never made GitHub enforce it. Only eighteen of three hundred and thirty-nine merged pull requests had a formal review. So we found defects after merging, and each one got a follow-up issue.",
       "",
       "Third, labelling hundreds of test prompts by hand was slow. So we built a window for writing and labelling them, and measured on an AI-written set until ours was ready.",
       "",
