@@ -9,8 +9,8 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 - The demo is Painted Realm (`Demos/GreyBoxStrategy/`), shown as a **recorded video** of 4:31,
   built from a replay of a game played live on 1 December, so it has no model waits. It is on
-  YouTube in 4K, <https://youtu.be/m4adPIhzYlY> (unlisted, 3 December), and slide 12 is the
-  video and nothing else: its poster, which opens it on a click.
+  YouTube in 4K, <https://youtu.be/m4adPIhzYlY> (unlisted, 3 December). Slide 12 is its poster
+  alone, the link is in its speaker notes, and the presenter plays it in the browser.
 - What the demo should show: **how the framework serves the game**, every decision and tool in it
   that goes through the framework (rulers, personas, storyteller, advisor, guards, memory,
   observations, the decision inspector), not the game for its own sake.
@@ -19,12 +19,12 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 | File | What it is |
 |---|---|
-| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes (about 2 MB). Slide 12 is the demo video's poster with a "Watch on YouTube" badge, and the whole picture links to the video: a click in the slide show opens it in the browser, where **F** plays it full screen. In Google Slides the link survives the import; to play the video inside the slide instead, Insert → Video → By URL with the link, then size it to the whole slide (Format options → Size: 10 × 5.63 in, at 0, 0) and use the player's full-screen button |
-| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint. Slide 12's poster keeps its link, and slide 11's source and reference [11] give the address. Submit the PDF you export after the team's edits, not this one |
+| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes (about 2 MB). Slide 12 is the demo video's poster, filling the slide; the first line of its speaker notes is the YouTube link, and the presenter plays the video in the browser, where **F** plays it full screen |
+| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint. Slide 11's source and reference [11] give the video's address. Submit the PDF you export after the team's edits, not this one |
 | `contact-sheet.png` | All 21 slides on one page |
 | `build-deck.js` | Builds the .pptx. Every figure and chart is drawn here as shapes, so it stays editable after the import |
 | `figures/painted-realm-storyteller.jpg` | Figure 4: a frame of the demo video at 1:40, the storyteller's event on turn 3 |
-| `figures/painted-realm-video-poster.png` | The video's poster: its first chapter at 0:03. The build draws the "Watch on YouTube" badge on it and fills slide 12 with it |
+| `figures/painted-realm-video-poster.png` | The video's poster: its first chapter at 0:03. It fills slide 12 |
 | `figures/agenerela-logo-wordmark.png` | The logo and the name, for the title and Q & A slides: drawn from `tools/branding`'s traced geometry, the name in Bahnschrift as in the logo animation |
 | `numbers.md` | Every number on the slides and the command or page it came from |
 | `numbers/` | `fetch_gh.py`, `stats.py` and `months.py`, which pull and count the GitHub data |
@@ -82,7 +82,7 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:31, on YouTube in 4K and opened from the slide (embedded in the slide if it is inserted in Google Slides, see the deck's files), played full screen; with slides 11 and 12's spoken lines the demo takes about 5:35 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:31, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:35 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
@@ -148,7 +148,7 @@ mostly the video.
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
 | 11 | What to watch for in the demo | Yevhen | 0:40 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size, with "Watch on YouTube". Say the first paragraph, then click the poster: YouTube opens in the browser; press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, go back to the slide show, say the second paragraph and press Next for slide 13. The video is silent: its callouts carry it, so don't talk over it. If the room has no internet, play the backup .mp4 (see "The demo video"). |
+| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video is silent: its callouts carry it, so don't talk over it. If the room has no internet, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,021 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
@@ -240,7 +240,7 @@ open" after the video (its hand-off is now slide 12's script, and the "Can I pla
 - **#443**, the last four of #151's A/B runs, was queued on the home GPU server on 3 December. The answers
   for slide 21 call it in progress; if results land, they go in findings first, and on no slide
   without a control arm and the noise floor (hard rule 2).
-- **Play the video once on the room's computer**, from slide 12's link, and check YouTube offers
+- **Play the video once on the room's computer**, from the link in slide 12's notes, and check YouTube offers
   2160p (it adds 4K some time after the upload). If the room has no internet, the backup is the
   .mp4 on a USB stick (`.scratch/final-deck/demo-video.mp4` or `demo-video-4k60.mp4` on the lead's machine).
 
@@ -281,8 +281,8 @@ npm install pptxgenjs react react-dom react-icons sharp
 $env:NODE_PATH = "<that folder>\node_modules"; node build-deck.js
 ```
 
-The build needs no video: slide 12 links to `DEMO_URL` at the top of `build-deck.js`, and draws
-the "Watch on YouTube" badge on the poster with sharp.
+The build needs no video: slide 12 is the poster, and its notes give `DEMO_URL`, set at the top of
+`build-deck.js`.
 
 ```powershell
 .\render-deck.ps1 -Pptx Agenerela-Final-Presentation.pptx -OutDir <scratch>\png -Pdf "$PWD\Agenerela-Final-Presentation.pdf"

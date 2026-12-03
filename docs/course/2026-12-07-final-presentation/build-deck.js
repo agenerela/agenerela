@@ -26,7 +26,7 @@ const fa = require("react-icons/fa6");
 const HERE = __dirname;
 const FIG = (n) => path.join(HERE, "figures", n);
 const OUT = process.env.DECK_OUT || path.join(HERE, "Agenerela-Final-Presentation.pptx");
-// The demo video is on YouTube, in 4K (3 December): slide 12 is its poster, and a click opens it (README, "The demo video").
+// The demo video is on YouTube, in 4K (3 December): slide 12 is its poster, and its notes give the link (README, "The demo video").
 const DEMO_URL = "https://youtu.be/m4adPIhzYlY";
 
 // ---------- design tokens ----------
@@ -170,18 +170,6 @@ function table(s, head, rows, o) {
 async function icon(Comp, color = "#FFFFFF") {
   const svg = RDS.renderToStaticMarkup(React.createElement(Comp, { color, size: "256" }));
   const buf = await sharp(Buffer.from(svg)).png().toBuffer();
-  return "image/png;base64," + buf.toString("base64");
-}
-// The video's poster with a "Watch on YouTube" badge below the title card, in the game's colours.
-async function videoPoster() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
-    <rect x="455" y="468" width="370" height="58" rx="4" fill="#15110C" fill-opacity="0.94" stroke="#B8945A" stroke-width="1.5"/>
-    <circle cx="491" cy="497" r="19" fill="#C9A45C"/>
-    <path d="M484 486 L484 508 L503 497 Z" fill="#15110C"/>
-    <text x="524" y="494" font-family="Georgia, serif" font-size="21" fill="#F2E3C2">Watch on YouTube</text>
-    <text x="524" y="515" font-family="Georgia, serif" font-size="14" fill="#B8A888">youtu.be/m4adPIhzYlY · 4:31 · 4K</text>
-  </svg>`;
-  const buf = await sharp(FIG("painted-realm-video-poster.png")).composite([{ input: Buffer.from(svg), top: 0, left: 0 }]).png().toBuffer();
   return "image/png;base64," + buf.toString("base64");
 }
 async function iconDot(s, x, y, d, data, fill = C.blue) {
@@ -606,15 +594,16 @@ async function build() {
 
   // 13 ── Demo: the video ────────────────────────────────────────────────────
   {
-    // "Demo: Painted Realm", part D (README, slide map). The video and nothing else: no title, pill
-    // or page number. The video is on YouTube, so the slide is its poster, full size, and a click on
-    // it opens the video; in Google Slides, insert the YouTube video over it (README, the deck).
+    // "Demo: Painted Realm", part D (README, slide map). The video's poster, full size, and nothing
+    // else: no title, pill or page number. The presenter plays the video from YouTube in the browser;
+    // the link is the notes' first line (the lead, 3 December).
     const s = pres.addSlide();
     slideNo++;
     s.background = { color: "000000" };
-    s.addImage({ data: await videoPoster(), x: 0, y: 0, w: 10, h: 5.625, hyperlink: { url: DEMO_URL, tooltip: "Play the demo video on YouTube" },
-      altText: "Painted Realm demo video, 4:31: click to play it on YouTube (" + DEMO_URL + ")" });
+    s.addImage({ path: FIG("painted-realm-video-poster.png"), x: 0, y: 0, w: 10, h: 5.625, altText: "Painted Realm demo video, 4:31, the title card" });
     notes(s, [
+      "Video: " + DEMO_URL,
+      "",
       "Here is the video. It has no sound, so the captions on screen explain each part. It runs about four and a half minutes.",
       "",
       "That was Painted Realm. Every ruler, picture and story in it came from one Unity package. Now Tim will show how we used GitHub.",
