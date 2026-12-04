@@ -244,6 +244,31 @@ namespace GreyBoxStrategy.Tests
         }
 
         [Test]
+        public void TheStorytellersTemperature_IsSeededAndReachesOnlyItsOwnCalls()
+        {
+            var g = AtTurnTwo(Rules());
+            var plain = new Storyteller(g, new ScriptedProvider(), ModelSeatOptions.Named("default"));
+            Assert.That((plain.OptionsForCall().Temperature, plain.OptionsForCall().Seed, plain.TitleOptions().Temperature, plain.TitleOptions().Seed),
+                Is.EqualTo(((float?)null, (int?)null, (float?)null, (int?)null)), "the default sends neither, as before");
+
+            var options = ModelSeatOptions.Named("default+storyteller-temperature-0.8");
+            var warm = new Storyteller(g, new ScriptedProvider(), options);
+            Assert.That((warm.OptionsForCall().Temperature, warm.TitleOptions().Temperature), Is.EqualTo(((float?)0.8f, (float?)0.8f)));
+            Assert.That(warm.OptionsForCall().Seed, Is.Not.Null);
+            Assert.That(warm.OptionsForCall().Seed, Is.EqualTo(new Storyteller(g, new ScriptedProvider(), options).OptionsForCall().Seed), "a game replays");
+            Assert.That(warm.OptionsForCall().Seed, Is.EqualTo(new Storyteller(g, new ScriptedProvider(), ModelSeatOptions.Named("default+storyteller-temperature-0")).OptionsForCall().Seed),
+                "both arms of one seed draw the same seeds");
+            Assert.That(warm.OptionsForCall().Seed, Is.Not.EqualTo(warm.TitleOptions().Seed), "each call its own seed");
+            Assert.That(warm.OptionsForCall().Seed, Is.Not.EqualTo(new Storyteller(AtTurnTwo(Rules(), seed: 2), new ScriptedProvider(), options).OptionsForCall().Seed),
+                "another game, another seed");
+
+            var council = g.BeginTurn();
+            var ruler = new CountryAgent(g.World, "valen", new ScriptedProvider(), options);
+            var asked = ruler.OptionsFor(For(council, "valen"));
+            Assert.That((asked.Temperature, asked.Seed), Is.EqualTo(((float?)null, (int?)null)), "the rulers stay at the provider's 0");
+        }
+
+        [Test]
         public void TheGameDealsEachTurn_ATale_ADilemma_OrAnOrdinaryEvent()
         {
             var d = AtTurnTwo(Rules(r => r.Choices = true));

@@ -466,7 +466,16 @@ namespace GreyBoxStrategy
             CheckTarget = false,
             StatementRulesWording = options.RulesWording,
             MaxReplyTokens = options.StorytellerMaxReplyTokens,
+            Temperature = options.StorytellerTemperature,
+            Seed = SamplingSeed("title"),
         };
+
+        /// <summary>
+        /// The seed of one storyteller call under <see cref="ModelSeatOptions.StorytellerTemperature"/>, from the game's
+        /// dice (game seed, turn, call), so a game replays and the arms of one seed draw alike; null without a temperature.
+        /// </summary>
+        public int? SamplingSeed(string call) => options.StorytellerTemperature == null ? (int?)null
+            : Dice.Int(game.Seed, game.NextTurn, AgentId, "sampling-" + call, 0, int.MaxValue);
 
         public DecideOptions OptionsForCall() => new DecideOptions
         {
@@ -479,6 +488,8 @@ namespace GreyBoxStrategy
             StatementRulesWording = options.RulesWording,
             PairTargetsWithActions = true,
             MaxReplyTokens = options.StorytellerMaxReplyTokens,
+            Temperature = options.StorytellerTemperature,
+            Seed = SamplingSeed("event"),
         };
 
         // --- Asking it ------------------------------------------------------------------------

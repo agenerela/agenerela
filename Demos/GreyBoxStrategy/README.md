@@ -322,7 +322,15 @@ framework writes the moves as one line among the facts, `LegalTargets = Observat
 [request 006](../../docs/run-requests/006-court-prompt-budget/results.md): no illegal answers, play within noise, no time
 saved, every court prompt under 1,600): `+budget-<n>` sets the budget, `+budget-0` takes it away, `+no-trim` leaves it
 measuring only. In the game, Settings → Game → **Court prompts** (Trimmed by default, or Full, which adds `+budget-0`) sets
-it for the next new game. A model run writes everything a scripted run writes, and adds three things:
+it for the next new game. Four more are #443's A/B switches, each off in `default`, so the default game sends what it
+always sent: `+storyteller-temperature-<t>` (0 to 2) sets the temperature of the storyteller's event and title calls, each
+with a seed from the game's dice (game seed, turn, call), so a game replays and both arms of one seed draw the same seeds;
+the rulers stay at 0 (run 2). `+history-<n>` sets every ruler's `RollingHistory` window in exchanges (the one-move seat
+keeps 6 by default, each of a writs ruler's two agents 4) and leaves its 256-token cap alone (run 4). `+examples` gives
+the one-move ruler a few-shot example per move (`RulerExamples`: the council's own "Your move.", the first offered
+target, no statement), and `+example-situations` shows each example's situation (`DecideOptions.ExampleObservations`,
+#216 item 1), the one thing run 3's arms differ in; the writs ruler has no examples yet. A model run writes everything
+a scripted run writes, and adds three things:
 
 - the model's own table in `summary.md`;
 - `model.csv`, every model decision with its latency, guard and execution;

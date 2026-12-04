@@ -76,6 +76,41 @@ namespace GreyBoxStrategy
         public RememberedDecision Remembers = RememberedDecision.Whole;
 
         /// <summary>
+        /// How many exchanges a ruler's <see cref="RollingHistory"/> keeps (its <c>turns</c>), or null for the seat's
+        /// own: <see cref="WritRuler.MemoryDecisions"/> for each of a writs ruler's two agents, six for the one-move
+        /// seat. <c>+history-&lt;n&gt;</c> sets it for every ruler seat, never the storyteller, for #443's run 4
+        /// (§2.9: on against off is measured; window sizes are not). The token cap is left as it is.
+        /// </summary>
+        public int? HistoryTurns;
+
+        /// <summary>A ruler's history window: <see cref="HistoryTurns"/> when an arm set it, else the seat's own.</summary>
+        public int HistoryTurnsOr(int seatDefault) => HistoryTurns ?? seatDefault;
+
+        /// <summary>
+        /// <c>+examples</c>: the one-move ruler's moves carry a few-shot example each (<see cref="RulerExamples"/>,
+        /// #443's run 3), shown with the first offered target its move may take
+        /// (<see cref="DecideOptions.ExampleTargetFallback"/>). Off: the default game has never sent a ruler an example,
+        /// and no A/B has measured one. It is the base both of run 3's arms stand on. The writs ruler has none yet.
+        /// </summary>
+        public bool Examples;
+
+        /// <summary>
+        /// <c>+example-situations</c>: a ruler's examples show the situation they were written for
+        /// (<see cref="DecideOptions.ExampleObservations"/>, #216 item 1), the one thing run 3's arms differ in.
+        /// Nothing without <see cref="Examples"/>, which writes them.
+        /// </summary>
+        public bool ExampleSituations;
+
+        /// <summary>
+        /// <c>+storyteller-temperature-&lt;t&gt;</c>: the sampling temperature of the storyteller's own calls, its event
+        /// call and its title call, each with a seed of its own from the game's dice so a game replays
+        /// (<see cref="DecideOptions.Temperature"/> and <see cref="DecideOptions.Seed"/>, #266 item 7; #443's run 2).
+        /// Null, the default, sends neither, as before. The rulers' calls never carry it: they stay at the
+        /// provider's 0.
+        /// </summary>
+        public float? StorytellerTemperature;
+
+        /// <summary>
         /// <see cref="DecideOptions.StatementRulesWording"/>: how the persona's statement rules are
         /// introduced (#244 item 8, gap N9). The framework's default unless an arm sets another.
         /// </summary>
@@ -292,6 +327,8 @@ namespace GreyBoxStrategy
         /// <c>+multi</c>, <c>+history</c>, <c>+traits</c>, <c>+title-call</c>, <c>+chains-free</c>,
         /// <c>+chains-skeleton</c>, <c>+preset-&lt;name&gt;</c>, and <c>+s2</c> for all but the chains on
         /// <c>even_hand</c> ("default+storyteller+s2+chains-free").
+        /// For #443: <c>+storyteller-temperature-&lt;t&gt;</c> (0 to 2, seeded), <c>+history-&lt;n&gt;</c> (a ruler's
+        /// history window), <c>+examples</c> and <c>+example-situations</c> ("default+examples+example-situations").
         /// </summary>
         public static ModelSeatOptions Named(string arm)
         {
@@ -350,6 +387,15 @@ namespace GreyBoxStrategy
                         options.CourtBudget = budget;
                     else if (modifier == "trim") options.CourtTrims = true;
                     else if (modifier == "no-trim") options.CourtTrims = false;
+                    else if (modifier.StartsWith("storyteller-temperature-")
+                             && float.TryParse(modifier.Substring("storyteller-temperature-".Length), System.Globalization.NumberStyles.Float,
+                                 System.Globalization.CultureInfo.InvariantCulture, out float temperature)
+                             && temperature >= 0f && temperature <= 2f)
+                        options.StorytellerTemperature = temperature;
+                    else if (modifier.StartsWith("history-") && int.TryParse(modifier.Substring("history-".Length), out int turns) && turns >= 1)
+                        options.HistoryTurns = turns;
+                    else if (modifier == "examples") options.Examples = true;
+                    else if (modifier == "example-situations") options.ExampleSituations = true;
                     else if (modifier == "no-inspiration") options.Inspiration = false;
                     else if (modifier == "history-in-game") options.HistoryGuard = false;
                     else if (modifier == "no-reply-cap") options.StorytellerMaxReplyTokens = null;
