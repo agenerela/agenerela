@@ -9,7 +9,9 @@
         "GreyBoxStrategy.Chart",
         "GreyBoxStrategy.Screen",
         "GreyBoxStrategy",
-        "Agenerela"
+        "Agenerela",
+        "Agenerela.ComfyUI",
+        "Agenerela.SdCpp"
     ],
     "includePlatforms": [
         "Editor"

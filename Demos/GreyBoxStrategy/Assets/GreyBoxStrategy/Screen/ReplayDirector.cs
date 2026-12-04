@@ -76,6 +76,7 @@ namespace GreyBoxStrategy.Realm
             cam = Camera.main;
             // A generated world is made, played and drawn behind a loading card, off the main thread
             // where it can be, so the screen never freezes while it waits.
+            if (pendingWorld == null) RulerArtServer.Clear(); // the court art is a generated world's alone
             if (pendingWorld != null) yield return LoadGeneratedWorld();
             else if (pendingClassic != null) yield return LoadClassicWrits();
             StartScreen();
@@ -109,16 +110,23 @@ namespace GreyBoxStrategy.Realm
             ApplyFonts(root);
             ui = new ScreenUI(root, style, portraits, game.CountryIds, game.ProvinceIds, game.Players, game.Title)
             {
+                ArtSeed = game.Seed,
                 ProvinceToPanel = ProvinceToPanel,
+                // The first-turn hints: dismissed once, gone for good (saved with the settings).
+                HintSeen = id => settings != null && settings.HintSeen(id),
+                DismissHint = id => { if (settings == null) return; settings.SeeHint(id); settingsStore?.Save(settings); },
+                StripFolded = () => settings != null && settings.TurnStripFolded,
+                FoldStrip = f => { if (settings == null) return; settings.TurnStripFolded = f; settingsStore?.Save(settings); },
                 PlayPressed = () => { playing = !playing; ui.SetPlaying(playing, speed); },
                 StepPressed = () => { playing = false; stepOnce = true; ui.SetPlaying(false, speed); },
                 SpeedPressed = () => { speed = speed >= 4 ? 1 : speed * 2; ui.SetPlaying(playing, speed); },
                 LinePressed = l =>
                 {
                     if (l.Event.Kind == ReplayEventKind.Story) { OpenEvent(l.Event); return; }
+                    if (l.Event.Table != null) { OpenEvent(TableCard(l.Event)); return; } // a harvest, bandits, unrest: its card
                     if (l.Event.Kind == ReplayEventKind.Battle) { if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); ui.ShowBattle(l.Event); return; }
                     if (l.Event.ProvinceIndex >= 0) PanTo(l.Event.ProvinceIndex); else if (l.Country != null) PanTo(ui.CapitalIndex(l.Country));
-                    if (CanInspect(l.Event)) ui.ShowCard(DecisionCard.From(l.Event));
+                    if (CanInspect(l.Event)) ui.ShowCard(CardFor(l.Event));
                 },
                 CountryPressed = id => { OpenCountry(id); FrameCountry(id); },
                 ProvincePressed = p => { PanTo(p); OpenProvince(p); },
@@ -133,10 +141,19 @@ namespace GreyBoxStrategy.Realm
             if (world != null) ui.ProvinceLabelSize = i => labelSizes[i];
             ui.Land = world?.Geometry != null ? world : null;
             ui.BuildPanels();
+            // The world's name and story at the head of the chronicle, when the loremaster gave any (#20, world lore).
+            if (world != null && worldLore != null && worldLore.Any) ui.SetWorld(world.Name, world.Backstory);
             ui.ModePressed = SetMode;
             ui.FollowPressed = Follow;
             ui.DiplomacyPressed = ToggleDiplomacy;
-            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(DecisionCard.From(e)); };
+            // A move of yours opens the advice behind it, in a replay of a rule game that kept it.
+            ui.DecisionPressed = e => { if (CanInspect(e)) ui.ShowCard(CardFor(e)); };
+            // The showcase one click (or I) away: the newest decision you may read, in the inspector.
+            ui.InspectPressed = () =>
+            {
+                var e = played.LastOrDefault(x => x.Decision != null && CanInspect(x));
+                if (e != null) ui.ShowCard(CardFor(e)); else ui.ShowNotice("No decision to show yet.");
+            };
             ui.AddMenuButton(OpenPause);
             ui.NextArmyPressed = NextArmyJump;
             ui.EdgeMarkPressed = m => { PanTo(m.Province, closer: true); if (m.Event != null) ui.ShowBattle(m.Event); };
@@ -274,7 +291,164 @@ namespace GreyBoxStrategy.Realm
         private MapMode mode = MapMode.Political;
         private string followed;
         private readonly List<ReplayEvent> played = new List<ReplayEvent>();
-        private Vector2 clickStart;
+        private Vector2 clickStart, rightClickStart;
+
+        // The wheel's zoom: the size it eases toward (NaN when still), and the size it last set, so a pan-to or a fit
+        // that changes the camera's size cancels it rather than being pulled back.
+        private float zoomTarget = float.NaN, zoomLastSet = float.NaN;
+
+        /// <summary>
+        /// A notch of the wheel is a clear step toward the cursor, eased over about a tenth of a second
+        /// (ScreenModels.WheelNotches, ZoomTarget, EaseZoom). The wheel over a panel scrolls the panel, not the map.
+        /// </summary>
+        private void WheelZoom(Mouse mouse)
+        {
+            var at = mouse.position.ReadValue();
+            if (!float.IsNaN(zoomTarget) && Mathf.Abs(cam.orthographicSize - zoomLastSet) > 1e-4f) zoomTarget = float.NaN;
+            float notches = ScreenModels.WheelNotches(mouse.scroll.ReadValue().y);
+            if (notches != 0 && OverMap(at))
+                zoomTarget = ScreenModels.ZoomTarget(float.IsNaN(zoomTarget) ? cam.orthographicSize : zoomTarget, notches, zoomMin, zoomMax);
+            if (float.IsNaN(zoomTarget)) return;
+            var before = cam.ScreenToWorldPoint(at);
+            cam.orthographicSize = ScreenModels.EaseZoom(cam.orthographicSize, zoomTarget, Time.unscaledDeltaTime);
+            if (Mathf.Abs(cam.orthographicSize - zoomTarget) <= zoomTarget * 0.002f) cam.orthographicSize = zoomTarget;
+            cam.transform.position += before - cam.ScreenToWorldPoint(at);
+            zoomLastSet = cam.orthographicSize;
+            if (cam.orthographicSize == zoomTarget) zoomTarget = float.NaN;
+        }
+
+        /// <summary>A left click (not a drag) at a screen point: it selects and never orders (ScreenModels.OnMapClick).</summary>
+        public void ClickAt(Vector2 screen)
+        {
+            int p = map.ProvinceAt(cam.ScreenToWorldPoint(screen));
+            switch (ScreenModels.OnMapClick(!OverMap(screen), ui.InspectorOpen, p))
+            {
+                case ScreenModels.MapClick.CloseInspector: ui.CloseInspector(); break;
+                case ScreenModels.MapClick.OpenProvince: if (ui.ChosenArmies.Count > 0) Choose(null, open: false); OpenProvince(p); break;
+                case ScreenModels.MapClick.ClearSelection: Choose(null, open: false); ui.CloseSide(); map.SetSelected(-1); break;
+            }
+        }
+
+        /// <summary>
+        /// A right click (not a drag) at a screen point: every chosen army that can march to the province is ordered there;
+        /// those that cannot are named in a notice (ScreenModels.OnRightClick, ScreenUI.OrderChosenTo).
+        /// </summary>
+        public void RightClickAt(Vector2 screen)
+        {
+            if (rule == null || ui.OrdersRequest == null) return;
+            int p = map.ProvinceAt(cam.ScreenToWorldPoint(screen));
+            if (ScreenModels.OnRightClick(!OverMap(screen), p, ui.ChosenArmies.Count) != ScreenModels.MapClick.OrderMarch) return;
+            var (ordered, refused) = ui.OrderChosenTo(p);
+            ui.ShowNotice(ScreenUI.GroupNotice(Cap(game.ProvinceIds[p]), refused));
+            if (ordered.Count > 0) { ui.CloseSide(); ApplyMode(); lastOrdersStatus = null; RuleTick(); }
+        }
+
+        /// <summary>A left-drag between two screen points: every army of yours inside is chosen (with Shift, added).</summary>
+        public void BoxAt(Vector2 from, Vector2 to, bool shift)
+        {
+            if (rule == null) return;
+            Vector2 a = ToPanel(from), b = ToPanel(to);
+            var box = new ScreenModels.Box(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
+            Choose(ScreenModels.BoxSelect(ui.PiecePoints(), rule.You, box, ui.ChosenArmies, shift));
+        }
+
+        // ---- merge and split: the rules are the build session's (RuleSession.CanMerge/Merge/CanSplit/Split) ----
+
+        private void WireArmyOrders()
+        {
+            bool open = rule != null && ui.OrdersRequest != null;
+            ui.CanMergeArmies = open ? ids => rule.CanMerge(ids) : (Func<IReadOnlyList<string>, string>)null;
+            ui.CanSplitArmy = open ? (id, n) => rule.CanSplit(id, n) : (Func<string, int, string>)null;
+            ui.MergePressed = () => MergeChosen();
+            ui.SplitPressed = n => SplitChosen(n);
+        }
+
+        /// <summary>
+        /// Merges the chosen armies (the Merge button, M, the CLI): null, or why not, said in a notice. The merged army
+        /// stays chosen; orders planned for the armies it took in are dropped, and the map, outliner and council redraw.
+        /// </summary>
+        public string MergeChosen()
+        {
+            if (rule == null || ui.OrdersRequest == null) return "not in your council";
+            var ids = ui.ChosenArmies.ToList();
+            string why = rule.Merge(ids);
+            if (why != null) { ui.ShowNotice("Cannot merge: " + why); return why; }
+            var w = rule.Orders?.World ?? ui.OrdersRequest.World;
+            foreach (var id in ids) if (w.FindArmy(id) == null) ui.Plan.Armies.Remove(id);
+            AfterArmyOrder(rule.Game.ArmyOrdersGiven.LastOrDefault()?.Army ?? ids.FirstOrDefault(id => w.FindArmy(id) != null));
+            return null;
+        }
+
+        /// <summary>
+        /// Splits so many soldiers off the chosen army (the split's button, the CLI): null, or why not, said in a notice.
+        /// The new army is chosen, so a right click sends it off.
+        /// </summary>
+        public string SplitChosen(int soldiers)
+        {
+            if (rule == null || ui.OrdersRequest == null || ui.ChosenArmies.Count != 1) return "choose one army of yours in your council";
+            string id = ui.ChosenArmies[0];
+            string why = rule.Split(id, soldiers);
+            if (why != null) { ui.ShowNotice("Cannot split: " + why); return why; }
+            var given = rule.Game.ArmyOrdersGiven.LastOrDefault();
+            AfterArmyOrder(given?.Others != null && given.Others.Count > 0 ? given.Others[0] : id);
+            return null;
+        }
+
+        private void AfterArmyOrder(string choose)
+        {
+            var w = rule.Orders?.World ?? ui.OrdersRequest.World;
+            Show(ReplayBuilder.StateOf(w, game.ProvinceIds, shown), null);
+            Choose(choose == null ? null : new[] { choose });
+        }
+
+        private Vector2 ToPanel(Vector2 screen) => RuntimePanelUtils.ScreenToPanel(document.rootVisualElement.panel, new Vector2(screen.x, Screen.height - screen.y));
+
+        /// <summary>
+        /// Chooses these armies: one opens its panel, several the group view, none closes it; the map, the outliner and
+        /// the council redraw. The box, Shift-click, Esc and the sea come here.
+        /// </summary>
+        public void Choose(IEnumerable<string> ids, bool open = true)
+        {
+            ui.ChooseArmies(ids);
+            WireArmyOrders();
+            if (open)
+            {
+                if (ui.ChosenArmies.Count > 1) ui.ShowGroup(shown);
+                else if (ui.ChosenArmies.Count == 1)
+                {
+                    ui.ShowArmy(ui.ChosenArmies[0], shown, played);
+                    if (shown?.Army(ui.ChosenArmies[0])?.Owner == rule?.You) ui.AddSplitControl(ui.ChosenArmies[0], shown);
+                }
+            }
+            ui.RefreshChoice();
+            ApplyMode(); lastOrdersStatus = null;
+            if (rule != null) RuleTick();
+        }
+
+        /// <summary>
+        /// The map pans while the pointer touches the window's edge (a setting, on by default). Off without focus, and
+        /// over a panel other than the top bar, which spans the top edge (ScreenModels.EdgeScroll).
+        /// </summary>
+        private void EdgeScrolling(Mouse mouse)
+        {
+            var at = mouse.position.ReadValue();
+            var hit = document?.rootVisualElement?.panel?.Pick(ToPanel(at));
+            bool overPanel = hit != null && !InTopBar(hit);
+            var (x, y) = ScreenModels.EdgeScroll(at.x, at.y, Screen.width, Screen.height, settings?.EdgeScroll ?? true, Application.isFocused, overPanel);
+            if (x == 0 && y == 0) return;
+            float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+            cam.transform.position += (Vector3)(new Vector2(x, y).normalized * cam.orthographicSize * 1.4f * dt);
+        }
+
+        private static bool InTopBar(VisualElement e)
+        {
+            for (; e != null; e = e.parent) if (e.ClassListContains("topbar")) return true;
+            return false;
+        }
+
+        /// <summary>For the CLI: the size the wheel is easing toward, or NaN.</summary>
+        public float ZoomTarget => zoomTarget;
+        public (float min, float max) ZoomRange => (zoomMin, zoomMax);
         private int selected = -1;
 
         /// <summary>For the Unity CLI: switch the map mode, follow a country (null for none), open a panel.</summary>
@@ -296,6 +470,7 @@ namespace GreyBoxStrategy.Realm
         }
         public void OpenCountry(string id)
         {
+            SoundManager.Play(SoundCues.PanelOpen);
             var persona = game.Players.TryGetValue(id, out var pl) ? pl.Persona : null;
             GreyBoxStrategy.Persona p = null;
             try { if (persona != null) p = GreyBoxStrategy.Personas.Named(persona); } catch (ArgumentException) { }
@@ -315,13 +490,15 @@ namespace GreyBoxStrategy.Realm
         }
         public void OpenProvince(int province)
         {
+            SoundManager.Play(SoundCues.PanelOpen);
             selected = province; sideCountry = null; map.SetSelected(province);
             ui.ShowProvince(province, shown, played);
         }
         public void ToggleDiplomacy()
         {
             if (ui.DiplomacyOpen) { ui.CloseDiplomacy(); return; }
-            int turn = turnIndex < game.Turns.Count ? game.Turns[turnIndex].Turn : game.Result.Turns;
+            // In a rule game the council's turn is not played yet, and there is no result: the turn is the one being decided.
+            int turn = turnIndex < game.Turns.Count ? game.Turns[turnIndex].Turn : game.Result?.Turns ?? (rule != null ? rule.Resolved + 1 : game.Turns.Count);
             ui.ShowDiplomacy(shown, turn, played.Where(e => e.Turn == turn && (e.Kind == ReplayEventKind.PeaceOffered || e.Kind == ReplayEventKind.PeaceAccepted || e.Kind == ReplayEventKind.PeaceRefused || e.Kind == ReplayEventKind.PeaceMutual)));
         }
 
@@ -390,49 +567,39 @@ namespace GreyBoxStrategy.Realm
                 if (kb.digit3Key.wasPressedThisFrame) SetMode(MapMode.Forts);
                 if (kb.digit4Key.wasPressedThisFrame) SetMode(MapMode.Reach);
                 if (kb.dKey.wasPressedThisFrame) ToggleDiplomacy();
-                if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && rule != null) EndTurn();
+                if (kb.iKey.wasPressedThisFrame) { if (ui.InspectorOpen) ui.CloseInspector(); else ui.InspectPressed?.Invoke(); }
+                if (kb.mKey.wasPressedThisFrame && ui.ChosenArmies.Count > 1) MergeChosen();
+                if (kb.sKey.wasPressedThisFrame && ui.ChosenArmies.Count == 1 && shown?.Army(ui.ChosenArmies[0])?.Owner == rule?.You) ui.ToggleSplit(shown);
+                // Enter dismisses a storyteller's event window first; only then is it End turn.
+                if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && ui.EventOpen) ui.DismissEvent();
+                else if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && rule != null && !ui.MenuOpen) EndTurn(); // Enter on a menu presses its button
             }
-            if (kb != null && !ui.Typing) CameraKeys(kb);
+            if (kb != null && !ui.Typing && !ui.MenuOpen) CameraKeys(kb); // the arrows walk a menu's buttons
             if (mouse != null)
             {
-                float wheel = mouse.scroll.ReadValue().y;
-                // The wheel over a panel scrolls the panel (a long chronicle, a world's lists), not the map.
-                if (Mathf.Abs(wheel) > 0.01f && OverMap(mouse.position.ReadValue()))
-                {
-                    var before = cam.ScreenToWorldPoint(mouse.position.ReadValue());
-                    cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * Mathf.Exp(-wheel * 0.0015f), zoomMin, zoomMax);
-                    var after = cam.ScreenToWorldPoint(mouse.position.ReadValue());
-                    cam.transform.position += before - after;
-                }
+                WheelZoom(mouse);
+                EdgeScrolling(mouse);
+                if (mouse.rightButton.wasPressedThisFrame) rightClickStart = mouse.position.ReadValue();
+                // A right click (not a drag) on a province orders every chosen army there (the lead, 17 November:
+                // right click orders, left click selects); those that cannot go are named in a notice.
+                var rd = mouse.position.ReadValue() - rightClickStart;
+                if (mouse.rightButton.wasReleasedThisFrame && !ScreenModels.IsDrag(rd.x, rd.y)) RightClickAt(mouse.position.ReadValue());
                 if (mouse.middleButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) { dragging = true; dragStart = cam.ScreenToWorldPoint(mouse.position.ReadValue()); }
                 if (mouse.middleButton.wasReleasedThisFrame || mouse.rightButton.wasReleasedThisFrame) dragging = false;
                 if (dragging) cam.transform.position += dragStart - cam.ScreenToWorldPoint(mouse.position.ReadValue());
-                // A left click on the map (not on a panel) opens the province's panel; a left drag pans, as the other buttons do.
-                if (mouse.leftButton.wasPressedThisFrame)
+                // A left press on the map starts a box; past 6 px it is drawn, and on release every army of yours inside
+                // is chosen (Shift adds). Shorter, it is a click: it selects and never orders. Panning is right or
+                // middle drag, the arrow keys and the window's edges.
+                if (mouse.leftButton.wasPressedThisFrame) { clickStart = mouse.position.ReadValue(); leftDrag = OverMap(clickStart); }
+                var ld = mouse.position.ReadValue() - clickStart;
+                if (leftDrag && mouse.leftButton.isPressed && ScreenModels.IsDrag(ld.x, ld.y)) ui.ShowBox(ToPanel(clickStart), ToPanel(mouse.position.ReadValue()));
+                if (mouse.leftButton.wasReleasedThisFrame && leftDrag && ScreenModels.IsDrag(ld.x, ld.y))
                 {
-                    clickStart = mouse.position.ReadValue();
-                    leftDrag = OverMap(clickStart);
-                    leftDragStart = cam.ScreenToWorldPoint(clickStart);
+                    ui.HideBox(); leftDrag = false;
+                    BoxAt(clickStart, mouse.position.ReadValue(), Keyboard.current != null && Keyboard.current.shiftKey.isPressed);
                 }
-                if (leftDrag && mouse.leftButton.isPressed && (mouse.position.ReadValue() - clickStart).sqrMagnitude >= 25)
-                    cam.transform.position += leftDragStart - cam.ScreenToWorldPoint(mouse.position.ReadValue());
-                if (mouse.leftButton.wasReleasedThisFrame) leftDrag = false;
-                if (mouse.leftButton.wasReleasedThisFrame && (mouse.position.ReadValue() - clickStart).sqrMagnitude < 25)
-                {
-                    var sp = mouse.position.ReadValue();
-                    var panelPos = RuntimePanelUtils.ScreenToPanel(document.rootVisualElement.panel, new Vector2(sp.x, Screen.height - sp.y));
-                    if (document.rootVisualElement.panel.Pick(panelPos) == null)
-                    {
-                        int p = map.ProvinceAt(cam.ScreenToWorldPoint(sp));
-                        if (p >= 0 && rule != null && rule.Writs && ui.OrdersRequest != null && ui.SelectedArmy != null)
-                        {
-                            // An army is chosen: the click orders its march, or says why it cannot go there.
-                            string why = ui.OrderArmyTo(p);
-                            ui.ShowNotice(why == null ? null : $"{Cap(game.ProvinceIds[p])}: {why}");
-                        }
-                        else if (p >= 0) OpenProvince(p); else { ui.CloseSide(); map.SetSelected(-1); }
-                    }
-                }
+                else if (mouse.leftButton.wasReleasedThisFrame && !ScreenModels.IsDrag(ld.x, ld.y)) { leftDrag = false; ClickAt(mouse.position.ReadValue()); }
+                else if (mouse.leftButton.wasReleasedThisFrame) { leftDrag = false; ui.HideBox(); }
             }
             ClampCamera();
             ui.HostScale = HostScaleNow();
@@ -499,7 +666,9 @@ namespace GreyBoxStrategy.Realm
 
         private IEnumerator Gate()
         {
+            AtGate = true;
             while (!playing && !stepOnce) yield return null;
+            AtGate = false;
             stepOnce = false;
         }
 
@@ -565,6 +734,8 @@ namespace GreyBoxStrategy.Realm
                     yield return Wait(0.9f);
                     ui.SetThinking(false);
                 }
+                // Each event's own picture, asked for as the turn begins to land, painted while it plays (EventArt).
+                if (turn.Turn >= skipUntilTurn) PaintEvents(turn.Events);
                 for (eventIndex = 0; eventIndex < turn.Events.Count; eventIndex++)
                 {
                     var e = turn.Events[eventIndex];
@@ -582,11 +753,15 @@ namespace GreyBoxStrategy.Realm
                         continue;
                     }
                     if (pauseBefore != null && e.Kind.ToString() == pauseBefore) { pauseBefore = null; playing = false; ui.SetPlaying(false, speed); }
+                    if (DemoHoldBefore != null && DemoHoldBefore(e)) { DemoHoldBefore = null; playing = false; ui.SetPlaying(false, speed); }
                     yield return Gate();
                     Current = e.Kind.ToString();
                     yield return Land(e);
                     Current = "";
+                    if (DemoHoldAfter != null && DemoHoldAfter(e)) { DemoHoldAfter = null; playing = false; ui.SetPlaying(false, speed); }
                 }
+                // The turn strip: what each realm did, once the turn has landed (ScreenUI.TurnStrip.cs).
+                ui.ShowTurnStrip(turn.Turn, turn.Events, turn.End);
             }
             ui.GameOver = true;
             if (rule != null) RuleOver();
@@ -725,16 +900,27 @@ namespace GreyBoxStrategy.Realm
         }
 
         /// <summary>A banner's click: open the decision behind it.</summary>
-        private Action Why(ReplayEvent e) => !CanInspect(e) ? null : (Action)(() => ui.ShowCard(DecisionCard.From(e)));
+        private Action Why(ReplayEvent e) => !CanInspect(e) ? null : (Action)(() => ui.ShowCard(CardFor(e)));
 
         /// <summary>Whether a decision opens in the inspector: always in watch mode; in rule mode, a model ruler's once the game is over (fog of war).</summary>
         private bool CanInspect(ReplayEvent e) =>
-            e?.Decision != null && e.Decision.ModelName != RuleSession.YourModel && ui.Fog.KnowsDecision(e.Decision.AgentId, ui.GameOver);
+            e?.Decision != null && (!IsYours(e) || e.Advice != null) && ui.Fog.KnowsDecision(e.Decision.AgentId, ui.GameOver);
+
+        private static bool IsYours(ReplayEvent e) => e?.Decision != null && e.Decision.ModelName == RuleSession.YourModel;
+
+        /// <summary>
+        /// The inspector's card for a decision, however it was opened (its chronicle line, the map, the why link, the
+        /// CLI): a move of yours shows the advice behind it, as the advisor gave it; any other shows the model's answer.
+        /// </summary>
+        public static DecisionCard CardFor(ReplayEvent e) =>
+            IsYours(e) && e.Advice != null ? DecisionCard.FromAdvice(e.Advice, e.Country, e) : DecisionCard.From(e);
 
         /// <summary>A chronicle line, unless fog of war hides it. False when hidden.</summary>
         private bool AddLine(ReplayEvent e, ChronicleLine line)
         {
             if (!ui.Fog.KnowsUpkeep(e)) return false;
+            // A rival's army order beyond your sight: the map hides the army, so the chronicle does not tell it either.
+            if (!ui.SeesArmyOrder(e, e.After)) return false;
             ui.AddLine(line);
             return true;
         }
@@ -744,7 +930,7 @@ namespace GreyBoxStrategy.Realm
         {
             var e = game.AllEvents.FirstOrDefault(x => x.Turn == turn && x.Country == country && x.Decision != null);
             if (e == null) return "no decision for " + country + " on turn " + turn;
-            ui.ShowCard(DecisionCard.From(e));
+            ui.ShowCard(CardFor(e));
             return e.Kind + ": " + e.Text;
         }
 

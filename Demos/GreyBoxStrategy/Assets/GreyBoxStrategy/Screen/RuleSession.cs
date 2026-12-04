@@ -36,7 +36,13 @@ namespace GreyBoxStrategy.Realm
             public Move Court = Move.Hold;
             public readonly Dictionary<string, Move> Armies = new Dictionary<string, Move>(StringComparer.Ordinal);
             public Move Court2 = Move.Hold;
+            /// <summary>
+            /// Free orders (<see cref="GameRules.FreeOrders"/>): every court order, in order. When it has any, the court's
+            /// requests take these one by one and then none; <see cref="Court"/> and <see cref="Court2"/> are not read.
+            /// </summary>
+            public readonly List<Move> Courts = new List<Move>();
             internal bool CourtTaken;
+            internal int CourtsTaken;
             /// <summary>The armies whose orders the rules asked for and this plan answered, this turn.</summary>
             internal readonly HashSet<string> Asked = new HashSet<string>(StringComparer.Ordinal);
 
@@ -45,6 +51,8 @@ namespace GreyBoxStrategy.Realm
             {
                 var plan = new WritsPlan { Court = advice?.Court ?? Move.Hold };
                 if (advice != null) foreach (var kv in advice.Armies) plan.Armies[kv.Key] = kv.Value;
+                // Free orders: every court order the advisor proposed, in order (empty on the writs turn).
+                if (advice != null) plan.Courts.AddRange(advice.Courts);
                 return plan;
             }
 
@@ -57,6 +65,7 @@ namespace GreyBoxStrategy.Realm
                     m = r.ArmyId != null && Armies.TryGetValue(r.ArmyId, out var a) ? a : Move.Hold;
                     if (r.ArmyId != null) Asked.Add(r.ArmyId);
                 }
+                else if (Courts.Count > 0) m = CourtsTaken < Courts.Count ? Courts[CourtsTaken++] ?? Move.Hold : Move.Hold;
                 else if (!CourtTaken) { CourtTaken = true; m = Court ?? Move.Hold; }
                 else m = Court2 ?? Move.Hold;
                 // Only what the rules offer on this request lands; anything else holds, as for a model.
@@ -89,6 +98,18 @@ namespace GreyBoxStrategy.Realm
         public TimeSpan RoundTimeout { get; set; } = TimeSpan.FromSeconds(150);
 
         public const string YourModel = "you";
+        /// <summary>Free orders: the court orders your court may give a turn, as good as no limit: gold decides.</summary>
+        public const int YourCourtOrders = 1000;
+
+        /// <summary>Free orders: how many model rulers are still deciding this council (the screen's "2 rulers still deciding").</summary>
+        public int RulersDeciding => rulersDeciding.Count;
+        /// <summary>Free orders: the model rulers still deciding this council, by country id.</summary>
+        public IReadOnlyCollection<string> RulersStillDeciding => rulersDeciding.ToList();
+        /// <summary>Free orders: seconds the last End turn waited after your orders were in, treaty answers included.</summary>
+        public double EndTurnWaitSeconds { get; private set; }
+        /// <summary>Free orders: of <see cref="EndTurnWaitSeconds"/>, the seconds spent on treaty answers.</summary>
+        public double TreatyWaitSeconds { get; private set; }
+        private readonly HashSet<string> rulersDeciding = new HashSet<string>(StringComparer.Ordinal);
 
         private readonly TableDefinition table;
         private readonly Func<string, World, ILLMProvider> providerFor;
@@ -100,6 +121,8 @@ namespace GreyBoxStrategy.Realm
         private Exception failure;
         private readonly List<string> devQueue = new List<string>();
         private readonly List<DevEdit> devApplied = new List<DevEdit>();
+        // Your merges and splits (#20), as the recording keeps them.
+        private readonly List<GreyBoxStrategy.Replay.RecordedArmyOrder> armyOrders = new List<GreyBoxStrategy.Replay.RecordedArmyOrder>();
         private DecisionLog log;
         private readonly string arm;
         private readonly StoryRules story;
@@ -117,12 +140,22 @@ namespace GreyBoxStrategy.Realm
 
         private Advisor advisor;
         private CancellationTokenSource adviceCancel;
+        private readonly List<RecordedDecision> adviceKept = new List<RecordedDecision>();
+        private readonly HashSet<int> adviceKeptTurns = new HashSet<int>();
 
         /// <summary>
         /// Whether your advisor proposes each turn's plan, on the writs turn. Set before the game or during it; the
         /// next turn follows it. Off: no call is made.
         /// </summary>
         public bool AdvisorOn { get; set; }
+        /// <summary>
+        /// The ruler you described in New game → Rule, as a persona for the advisor on your seat, so its counsel and its
+        /// words are in your ruler's character; null keeps your country's own one-line personality. Set before the game.
+        /// </summary>
+        public Persona YourPersona { get; set; }
+        /// <summary>Your ruler and banner as you described them (cleaned), kept in the recording so its replay paints them; null when not described.</summary>
+        public string YourRuler { get; set; }
+        public string YourBanner { get; set; }
         /// <summary>This turn's advice, once it is in; null while the advisor thinks, when it is off, or when it failed.</summary>
         public Advice Advice { get; private set; }
         /// <summary>True while the advisor is deciding this turn's advice.</summary>
@@ -209,6 +242,12 @@ namespace GreyBoxStrategy.Realm
             map = map ?? MapDefinition.Standard();
             this.map = map;
             if (map.Countries.All(c => c.Id != you)) throw new ArgumentException($"No country '{you}'.", nameof(you));
+            // Free orders: your court follows gold alone; the model courts keep MaxCourtOrders, their pacing.
+            if (rules != null && rules.FreeOrders)
+            {
+                rules = rules.Clone();
+                rules.CourtOrdersOverride[you] = YourCourtOrders;
+            }
             Game = new Game(seed, map, rules);
             recorder = new WritsRecorder(seed);
             this.arm = arm;
@@ -232,6 +271,8 @@ namespace GreyBoxStrategy.Realm
         public string Model { get; }
         public int Seed { get; }
         public string LogPath { get; }
+        /// <summary>The size past which the decision log would roll over, once the game has started; it never does.</summary>
+        public long LogFileCap => log?.MaxFileBytes ?? 0;
         public Game Game { get; }
         public Dictionary<string, RecordedPlayer> Players { get; } = new Dictionary<string, RecordedPlayer>(StringComparer.Ordinal);
 
@@ -324,8 +365,64 @@ namespace GreyBoxStrategy.Realm
                 if (!WritLegality.ArmyMoves(w, You, kv.Key).Contains(kv.Value))
                     throw new ArgumentException($"{kv.Key} cannot {kv.Value}: {WritLegality.WhyNotArmy(w, You, kv.Key, kv.Value) ?? "not on the list"}.");
             }
+            KeepAdvice();
             var p = pendingPlan; pendingPlan = null;
             p.SetResult(plan);
+        }
+
+        // The advice as it stood when your orders were given, kept once a turn for the recording (taken or not).
+        private void KeepAdvice()
+        {
+            var advice = Advice;
+            if (advice == null || advice.Items.Count == 0 || adviceKeptTurns.Contains(advice.Turn)) return;
+            adviceKeptTurns.Add(advice.Turn);
+            foreach (var item in advice.Items)
+            {
+                var d = AdviceDecision(item);
+                if (d != null) adviceKept.Add(d);
+            }
+        }
+
+        // Merge and split (#20): while the writs turn waits for your orders, before they are given.
+        private string OrdersOpen() =>
+            !Writs ? "armies merge and split only on the writs turn"
+            : WaitingFor != Waiting.Orders || pendingPlan == null ? "the game is not waiting for your orders" : null;
+
+        /// <summary>
+        /// Whether your armies can merge now: null, or why not. Two or more of your armies in one province, none
+        /// marching, at most <see cref="GameRules.ArmyMax"/> soldiers together (<see cref="ArmyOrders"/>).
+        /// </summary>
+        public string CanMerge(IReadOnlyList<string> armyIds) => OrdersOpen() ?? Game.CanMerge(You, armyIds);
+
+        /// <summary>Whether your army can split <paramref name="soldiers"/> (1 to its size − 1) off as a new army now: null, or why not.</summary>
+        public string CanSplit(string armyId, int soldiers) => OrdersOpen() ?? Game.CanSplit(You, armyId, soldiers);
+
+        /// <summary>
+        /// Merges your armies into the senior general's army (longest in command, then the larger, then the lower id), at
+        /// once and for no writ; the other generals are dismissed.
+        /// Null, or why not and nothing changed. Give it before <see cref="Plan"/>: the plan then orders the merged army.
+        /// Recorded, so the replay gives it again.
+        /// </summary>
+        public string Merge(IReadOnlyList<string> armyIds)
+        {
+            if (CanMerge(armyIds) is string why) return why;
+            var ids = armyIds.Distinct(StringComparer.Ordinal).ToList();
+            why = Game.Merge(You, ids);
+            if (why == null) armyOrders.Add(new GreyBoxStrategy.Replay.RecordedArmyOrder { Turn = Game.World.Turn, Kind = ArmyOrderRecord.MergeKind, Country = You, Armies = ids });
+            return why;
+        }
+
+        /// <summary>
+        /// Splits <paramref name="soldiers"/> off your army as a new army in the same province, at once and for no writ;
+        /// the new army gets a general of its own, as a newly raised army does, and holds. Null, or why not. Its id is the last of
+        /// <see cref="Game.ArmyOrdersGiven"/>' <see cref="ArmyOrderRecord.Others"/>. Recorded, so the replay gives it again.
+        /// </summary>
+        public string Split(string armyId, int soldiers)
+        {
+            if (CanSplit(armyId, soldiers) is string why) return why;
+            why = Game.Split(You, armyId, soldiers);
+            if (why == null) armyOrders.Add(new GreyBoxStrategy.Replay.RecordedArmyOrder { Turn = Game.World.Turn, Kind = ArmyOrderRecord.SplitKind, Country = You, Armies = { armyId }, Soldiers = soldiers });
+            return why;
         }
 
         /// <summary>Your answer to the peace offer.</summary>
@@ -361,6 +458,10 @@ namespace GreyBoxStrategy.Realm
             Started = true;
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             log = DecisionLog.Start(LogPath, includePrompt: true);
+            // The recording is built from this file, so it never rolls over: past the framework's 16 MiB cap (about
+            // turn 40 of a writs game, prompts included) the early turns went to the rollover file, out of the
+            // recording, and the replay could not rebuild the game.
+            log.MaxFileBytes = long.MaxValue;
             try
             {
                 var providers = new Dictionary<string, ILLMProvider>(StringComparer.Ordinal);
@@ -386,7 +487,7 @@ namespace GreyBoxStrategy.Realm
                 if (Writs)
                 {
                     if (!providers.TryGetValue(Model, out var advisorProvider)) providers[Model] = advisorProvider = providerFor(Model, Game.World);
-                    advisor = new Advisor(Game.World, You, advisorProvider, table.Options);
+                    advisor = new Advisor(Game.World, You, advisorProvider, table.Options, YourPersona);
                 }
                 // The storyteller tells on the session's model, through the same provider and queue.
                 if (story != null)
@@ -500,6 +601,7 @@ namespace GreyBoxStrategy.Realm
         // are answered from one plan you give at the first, while the model rulers decide theirs.
         private async Awaitable PlayWritsTurn()
         {
+            if (Game.Rules.FreeOrders) { await PlayFreeTurn(); return; }
             ApplyDev();
             if (story != null)
             {
@@ -558,6 +660,95 @@ namespace GreyBoxStrategy.Realm
             foreach (var seat in writSeats.Values) seat.EndTurn();
             WaitingFor = Waiting.Nothing;
             Resolved++;
+        }
+
+        // Free orders: the model rulers decide from the moment the council opens, while you plan; End turn waits only for
+        // what is left, then the treaty answers, then the turn lands.
+        private async Awaitable PlayFreeTurn()
+        {
+            ApplyDev();
+            if (story != null)
+            {
+                if (!devApplied.Any(d => d.Turn == Game.NextTurn && DevEdits.QueuesEvent(d.Command))) await Tell();
+                if (Game.PendingChoices.Count > 0) await WritsChoices();
+            }
+            var requests = Game.BeginTurn();
+            if (story == null) DevEdits.AfterBeginTurn(Game);
+            var models = DecideFreely(requests.Where(r => writSeats.ContainsKey(r.CountryId)).ToList());
+
+            WritsPlan plan = null;
+            var mine = requests.FirstOrDefault(r => r.CountryId == You);
+            if (mine != null)
+            {
+                Advise(mine);
+                plan = await AskPlan(mine);
+                EndAdvice();
+                planRefusals.Clear();
+                foreach (string id in plan.Armies.Keys)
+                    if (Game.Recall(You, id) is string why) planRefusals.Add($"{id}: {why}");
+                for (var r = mine; r != null;)
+                {
+                    var move = plan.For(r);
+                    recorder.Person(r, move, YourModel);
+                    r = Game.Answer(new CountryAnswer(r, move));
+                }
+                foreach (var m in plan.Courts.Skip(plan.CourtsTaken))
+                    planRefusals.Add($"court: {m} was not given; the court's orders ended before it");
+            }
+            var endTurn = DateTime.UtcNow;
+            WaitingFor = Waiting.Models;
+            WaitingSince = endTurn;
+            await models;
+
+            // Treaty terms ordered this turn, put to the other side: the rulers' in one call each, yours on a card.
+            var treatyStart = DateTime.UtcNow;
+            var envoys = Game.TreatyRequests.ToList();
+            var answers = new List<CountryAnswer>();
+            answers.AddRange(await DecideWrits(envoys.Where(r => writSeats.ContainsKey(r.CountryId)).ToList()));
+            foreach (var r in envoys.Where(r => r.CountryId == You))
+            {
+                OfferStatement = writSeats.TryGetValue(r.OfferedBy, out var by)
+                    ? by.Decisions.LastOrDefault(d => d.Turn == r.Turn && Actions.IsTerm(d.Action))?.Statement : null;
+                var move = await Ask(Waiting.Envoy, () => Offer = r);
+                Offer = null; OfferStatement = null;
+                answers.Add(new CountryAnswer(r, move));
+                recorder.Person(r, move, YourModel);
+            }
+            if (envoys.Count > 0) Game.Submit(answers);
+            TreatyWaitSeconds = (DateTime.UtcNow - treatyStart).TotalSeconds;
+            EndTurnWaitSeconds = (DateTime.UtcNow - endTurn).TotalSeconds;
+
+            if (plan != null)
+                foreach (string id in plan.Armies.Keys.Where(id => !plan.Asked.Contains(id) && !PlanRefusals.Any(x => x.StartsWith(id + ":", StringComparison.Ordinal))))
+                    planRefusals.Add($"{id}: the rules did not ask for its orders this turn");
+            var report = Game.Resolve();
+            foreach (var seat in writSeats.Values) seat.Learn(report);
+            foreach (var seat in writSeats.Values) seat.EndTurn();
+            WaitingFor = Waiting.Nothing;
+            Resolved++;
+        }
+
+        // Free orders: each model ruler's requests one after another, the rulers taken in turn by country id, each answer
+        // giving that ruler's next request; done when none is left.
+        private async Awaitable DecideFreely(List<CountryRequest> first)
+        {
+            var open = first.OrderBy(r => r.CountryId, StringComparer.Ordinal).ToList();
+            rulersDeciding.Clear();
+            foreach (var r in open) rulersDeciding.Add(r.CountryId);
+            ModelsThinking = open.Count > 0;
+            while (open.Count > 0)
+            {
+                var next = new List<CountryRequest>();
+                foreach (var r in open)
+                {
+                    var answer = (await DecideWrits(new List<CountryRequest> { r }))[0];
+                    var following = Game.Answer(answer);
+                    if (following != null) next.Add(following);
+                    else rulersDeciding.Remove(r.CountryId);
+                }
+                open = next;
+            }
+            ModelsThinking = false;
         }
 
         private async Awaitable<WritsPlan> AskPlan(CountryRequest court)
@@ -796,6 +987,10 @@ namespace GreyBoxStrategy.Realm
                     w.Decisions.AddRange(GreyBoxStrategy.Replay.Recording.FromDecisionLog(lines, Seed, Players).Decisions.Where(d => d.IsStory || d.IsTitle));
                 w.Decisions.AddRange(recorder.Decisions(lines));
                 w.DevEdits.AddRange(devApplied);
+                w.FreeOrders = Game.Rules.FreeOrders;
+                w.ArmyOrders.AddRange(armyOrders);
+                w.Advice.AddRange(adviceKept);
+                w.YourRuler = YourRuler; w.YourBanner = YourBanner;
                 w.Dev = Dev;
                 if (story != null) w.StoryArm = arm;
                 return w;

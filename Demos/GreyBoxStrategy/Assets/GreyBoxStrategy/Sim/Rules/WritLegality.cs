@@ -32,7 +32,7 @@ namespace GreyBoxStrategy
                     if (rules.UnitTypes) return "with unit types, recruit pikes, riders or bows";
                     if (move.Target != null) return "recruit takes no target";
                     if (RecruitSite(world, countryId) == null) return "we hold no province of ours to recruit in";
-                    return world.Levy(me) >= rules.MinLevy ? null : $"recruiting needs {rules.MinLevy * rules.GoldPerSoldier} gold";
+                    return world.Levy(me) >= rules.MinLevy ? null : ShortOfMen(world, me) ?? $"recruiting needs {rules.MinLevy * rules.GoldPerSoldier} gold";
 
                 case Actions.RecruitPikes:
                 case Actions.RecruitRiders:
@@ -43,10 +43,44 @@ namespace GreyBoxStrategy
                     if (RecruitSite(world, countryId) == null) return "we hold no province of ours to recruit in";
                     var type = Actions.RecruitsType(move.Action).Value;
                     return world.Levy(me, type) >= rules.MinLevy ? null
-                        : $"recruiting {Units.Name(type)} needs {rules.MinLevy * rules.GoldPerSoldier * Units.CostFactor(rules, type)} gold";
+                        : ShortOfMen(world, me) ?? $"recruiting {Units.Name(type)} needs {rules.MinLevy * rules.GoldPerSoldier * Units.CostFactor(rules, type)} gold";
+                }
+
+                case Actions.BuildMarket:
+                case Actions.BuildBarracks:
+                case Actions.BuildFarm:
+                {
+                    if (!rules.EconomyOn) return "buildings are the economy's";
+                    var p = world.Province(move.Target);
+                    var what = Actions.BuildsWhat(move.Action).Value;
+                    string name = what.ToString().ToLowerInvariant();
+                    if (p == null) return $"{move.Action} needs one of our provinces";
+                    if (p.Owner != countryId) return $"{p.Id} is not ours";
+                    if (p.Occupier != null) return $"{p.Id} is occupied by {p.Occupier}";
+                    if (p.Has(what)) return $"{p.Id} already has a {name}";
+                    int cost = BuildingCost(rules, what);
+                    return me.Spendable >= cost ? null : $"a {name} needs {cost} gold";
+                }
+
+                case Actions.TaxesLow:
+                case Actions.TaxesNormal:
+                case Actions.TaxesHigh:
+                {
+                    if (!rules.EconomyOn) return "tax levels are the economy's";
+                    if (move.Target != null) return $"{move.Action} takes no target";
+                    var level = Actions.SetsTaxes(move.Action).Value;
+                    // A change sticks for TaxLockTurns: offered every turn, the courts toggled it (run request 002).
+                    int wait = world.TaxTurnsLeft(me);
+                    if (wait > 0)
+                    {
+                        int ago = world.Turn - me.TaxesSetTurn;
+                        return $"taxes were set {(ago <= 0 ? "this turn" : ago == 1 ? "1 turn ago" : $"{ago} turns ago")}; they can change in {wait}";
+                    }
+                    return me.Taxes == level ? $"taxes are already {level.ToString().ToLowerInvariant()}" : null;
                 }
 
                 case Actions.RaiseTaxes:
+                    if (rules.EconomyOn) return "with the economy, taxes are a standing level";
                     if (move.Target != null) return "raise_taxes takes no target";
                     return me.Stability >= rules.MinStabilityToTax ? null : $"taxes need stability {rules.MinStabilityToTax}";
 
@@ -56,7 +90,7 @@ namespace GreyBoxStrategy
                     if (p == null) return "fortify needs one of our provinces";
                     if (p.Owner != countryId) return $"{p.Id} is not ours";
                     if (p.Occupier != null) return $"{p.Id} is occupied by {p.Occupier}";
-                    if (me.Gold < rules.FortCost) return $"a fort needs {rules.FortCost} gold";
+                    if (me.Spendable < rules.FortCost) return $"a fort needs {rules.FortCost} gold";
                     if (p.Forts >= rules.MaxFortsPerProvince) return $"{p.Id} already has {p.Forts} forts";
                     if (!world.IsBorder(p)) return $"{p.Id} borders no one";
                     return null;
@@ -100,11 +134,91 @@ namespace GreyBoxStrategy
             }
         }
 
+        /// <summary>
+        /// Free orders (<see cref="GameRules.FreeOrders"/>): the gold a court order holds back when it is given, paid when
+        /// it lands. A levy at its type's price, a fort at its cost, every other order nothing.
+        /// </summary>
+        public static int CourtOrderCost(World world, string countryId, Move order)
+        {
+            var me = world.Country(countryId);
+            if (me == null || order == null) return 0;
+            if (Actions.RecruitsType(order.Action) is UnitType type) return world.Levy(me, type) * world.Rules.GoldPerSoldier * Units.CostFactor(world.Rules, type);
+            if (order.Action == Actions.Recruit) return world.Levy(me) * world.Rules.GoldPerSoldier;
+            if (order.Action == Actions.Fortify) return world.Rules.FortCost;
+            if (Actions.BuildsWhat(order.Action) is Building b) return BuildingCost(world.Rules, b);
+            return 0;
+        }
+
+        /// <summary>
+        /// Free orders: the court orders still offered once <paramref name="given"/> are given this turn: legal with their
+        /// gold held back, and none already given offered again (a levy may repeat). What the court's next request would
+        /// be offered; <paramref name="world"/> is left as it was.
+        /// </summary>
+        public static List<Move> CourtMovesAfter(World world, string countryId, IReadOnlyList<Move> given)
+        {
+            var me = world.Country(countryId);
+            if (me == null) return new List<Move> { Move.Hold };
+            int held = (given ?? Array.Empty<Move>()).Sum(m => CourtOrderCost(world, countryId, m));
+            int men = (given ?? Array.Empty<Move>()).Sum(m => CourtOrderManpower(world, countryId, m));
+            me.Reserved += held;
+            me.ReservedManpower += men;
+            try { return NotGivenAgain(CourtMoves(world, countryId), given); }
+            finally { me.Reserved -= held; me.ReservedManpower -= men; }
+        }
+
+        /// <summary>Economy, E2: what a building would add in this province: gold for a market or a farm, men for a barracks.</summary>
+        public static int BuildingGain(World world, Province p, Building b)
+        {
+            var r = world.Rules;
+            if (b == Building.Market) return p.Info.IsCoastal ? r.MarketCoastYield : r.MarketYield;
+            if (b == Building.Farm) return p.Info.Terrain == Terrain.Plains ? r.FarmPlainsYield : r.FarmYield;
+            return r.BarracksManpower;
+        }
+
+        /// <summary>Economy, E2: what a building costs.</summary>
+        public static int BuildingCost(GameRules r, Building b) => b == Building.Market ? r.MarketCost : b == Building.Barracks ? r.BarracksCost : r.FarmCost;
+
+        /// <summary>Economy: the manpower a court order holds back when it is given: a levy's soldiers, nothing else.</summary>
+        public static int CourtOrderManpower(World world, string countryId, Move order)
+        {
+            var me = world.Country(countryId);
+            if (!world.Rules.EconomyOn || me == null || order == null) return 0;
+            if (Actions.RecruitsType(order.Action) is UnitType type) return world.Levy(me, type);
+            if (order.Action == Actions.Recruit) return world.Levy(me);
+            return 0;
+        }
+
+        /// <summary>Free orders: court moves less those already given this turn; levies and none may repeat.</summary>
+        public static List<Move> NotGivenAgain(List<Move> moves, IReadOnlyList<Move> given)
+        {
+            if (given == null || given.Count == 0) return moves;
+            return moves.Where(m => m.Action == Actions.None || m.Action == Actions.Recruit || Actions.RecruitsType(m.Action) != null
+                                    || !given.Any(g => g.Action == m.Action && (m.Action == Actions.RaiseTaxes || g.Target == m.Target)))
+                .Where(m => Actions.SetsTaxes(m.Action) == null || !given.Any(g => Actions.SetsTaxes(g.Action) != null))
+                // Economy, E2: one building order a province a turn, a fort among them.
+                .Where(m => !IsBuildOrder(m.Action) || !given.Any(g => IsBuildOrder(g.Action) && g.Target == m.Target && (Actions.BuildsWhat(g.Action) != null || Actions.BuildsWhat(m.Action) != null)))
+                .ToList();
+        }
+
+        private static bool IsBuildOrder(string action) => action == Actions.Fortify || Actions.BuildsWhat(action) != null;
+
+        /// <summary>
+        /// Economy: why a levy is too small when manpower, not gold, is what runs short ("recruiting needs 5 manpower; we
+        /// have 2"), or null. The screen shows this reason to the player.
+        /// </summary>
+        private static string ShortOfMen(World world, Country me)
+        {
+            var r = world.Rules;
+            if (!r.EconomyOn) return null;
+            int men = me.Manpower - me.ReservedManpower;
+            return men < r.MinLevy ? $"recruiting needs {r.MinLevy} manpower; we have {System.Math.Max(0, men)}" : null;
+        }
+
         /// <summary>Every legal court order, the actions in <see cref="Actions.Court"/>'s order, targets in id order, none last.</summary>
         public static List<Move> CourtMoves(World world, string countryId)
         {
             var legal = new List<Move>();
-            foreach (string action in world.Rules.UnitTypes ? Actions.Court.Concat(Actions.RecruitTypes) : Actions.Court)
+            foreach (string action in Actions.CourtFor(world.Rules))
             {
                 if (action == Actions.None) continue;
                 IEnumerable<Move> candidates = Actions.TargetsProvince(action)
@@ -115,6 +229,11 @@ namespace GreyBoxStrategy
                 var open = candidates.Where(m => WhyNotCourt(world, countryId, m) == null).ToList();
                 // At most six forts offered (a large realm borders many provinces): those facing an
                 // enemy first, then capitals, then by id, so the list stays the dozen targets a model reads well.
+                // Economy, E2: at most MaxBuildTargets provinces a building, those that would yield the most first.
+                if (Actions.BuildsWhat(action) is Building building)
+                    open = open.Select(m => world.Province(m.Target))
+                        .OrderByDescending(p => BuildingGain(world, p, building)).ThenBy(p => p.Id, StringComparer.Ordinal)
+                        .Take(world.Rules.MaxBuildTargets).OrderBy(p => p.Id, StringComparer.Ordinal).Select(p => new Move(action, p.Id)).ToList();
                 if (action == Actions.Fortify)
                     open = open.Select(m => world.Province(m.Target))
                         .OrderByDescending(p => world.Neighbours(p).Any(n => n.Controller != null && n.Controller != countryId && world.AtWar(countryId, n.Controller)))

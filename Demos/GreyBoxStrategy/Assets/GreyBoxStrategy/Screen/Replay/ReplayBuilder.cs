@@ -42,6 +42,14 @@ namespace GreyBoxStrategy.Replay
         {
             map = map ?? MapDefinition.Standard();
             rules = rules ?? RecordedRules();
+            // A free-orders game replays with free orders, the person's court unlimited as it played.
+            if (recording.FreeOrders)
+            {
+                rules = rules.Clone();
+                rules.FreeOrders = true;
+                foreach (var kv in recording.Players.Where(p => p.Value?.Model == "you"))
+                    rules.CourtOrdersOverride[kv.Key] = 1000;
+            }
             var game = new Game(recording.Seed, map, rules);
             // A storyteller game: no random table, the storyteller's rules, its recorded events.
             var story = StoryArms.Rules(recording.StoryArm);
@@ -192,6 +200,11 @@ namespace GreyBoxStrategy.Replay
             }
             replay.Result = game.Result;
             replay.Chains = game.Chains.ToList();
+            // Rule mode: each move of yours with the advice behind it, for the inspector.
+            var advice = recording.AdviceForYourMoves();
+            if (advice.Count > 0)
+                foreach (var ev in replay.AllEvents)
+                    if (ev.Decision != null && advice.TryGetValue(ev.Decision, out var a)) ev.Advice = a;
             if (!partial) players.CheckAllUsed();
             return replay;
         }
@@ -254,6 +267,17 @@ namespace GreyBoxStrategy.Replay
 
         private static string CapitalOf(MapDefinition map, string country) => map.Provinces.FirstOrDefault(p => p.IsCapital && p.StartOwner == country)?.Id;
 
+        // The random table event an upkeep line tells ("valen: good harvest, +40 gold."), by its country and its kind's words.
+        private static EventRecord TableEventOf(TurnReport tr, string country, string line)
+        {
+            if (country == null) return null;
+            foreach (var r in tr.Events)
+                if (r.Source == EventRecord.FromTable && r.Hit.Count > 0 && r.Hit[0] == country && r.Template != null
+                    && line.IndexOf(": " + r.Template.Replace('_', ' '), StringComparison.Ordinal) >= 0)
+                    return r;
+            return null;
+        }
+
         private static List<ReplayEvent> UpkeepEvents(TurnReport tr, ReplayState before, ReplayState council, ReplayGame replay, int turn)
         {
             var events = new List<ReplayEvent>();
@@ -285,6 +309,7 @@ namespace GreyBoxStrategy.Replay
                 {
                     int colon = line.IndexOf(':');
                     e.Country = colon > 0 ? line.Substring(0, colon) : null;
+                    e.Table = TableEventOf(tr, e.Country, line);
                 }
                 e.After = running.Clone();
                 events.Add(e);
@@ -580,6 +605,9 @@ namespace GreyBoxStrategy.Replay
             {
                 Owners = provinceIds.Select(id => w.Province(id).Owner).ToArray(),
                 Forts = provinceIds.Select(id => w.Province(id).Forts).ToArray(),
+                Buildings = w.Rules.EconomyOn
+                    ? provinceIds.Select(id => string.Join(",", w.Province(id).Buildings.OrderBy(b => b).Select(b => b.ToString().ToLowerInvariant()))).ToArray()
+                    : null,
                 Garrisons = provinceIds.Select(id => w.Province(id).Garrison).ToArray(),
                 Occupiers = provinceIds.Select(id => w.Province(id).Occupier).ToArray(),
                 Armies = w.Armies.Select(a => new ArmyState
@@ -607,6 +635,8 @@ namespace GreyBoxStrategy.Replay
                 {
                     Id = c.Id, Gold = c.Gold, Army = c.Army, Stability = c.Stability, Alive = c.Alive,
                     Provinces = w.ProvinceCount(c.Id), Income = w.Income(c), Upkeep = w.Upkeep(c),
+                    Manpower = w.Rules.EconomyOn ? c.Manpower : 0, ManpowerCap = w.Rules.EconomyOn ? w.ManpowerCap(c) : 0,
+                    ManpowerGrowth = w.Rules.EconomyOn ? w.ManpowerGrowth(c) : 0, Taxes = c.Taxes,
                 };
             var ids = w.CountryList.Select(c => c.Id).ToList();
             for (int i = 0; i < ids.Count; i++)
@@ -646,9 +676,12 @@ namespace GreyBoxStrategy.Replay
         private readonly Dictionary<string, RecordedDecision> told = new Dictionary<string, RecordedDecision>(StringComparer.Ordinal);
         // Each turn's army orders, in the order the game asked them.
         private readonly Dictionary<int, List<RecordedDecision>> armyOrders = new Dictionary<int, List<RecordedDecision>>();
+        // The human player's merges and splits (#20), in the order given.
+        private readonly List<RecordedArmyOrder> merges;
 
         public RecordedPlayers(Recording recording)
         {
+            merges = recording.ArmyOrders.ToList();
             foreach (var d in recording.Decisions)
             {
                 if (!d.IsMove)
@@ -698,6 +731,22 @@ namespace GreyBoxStrategy.Replay
                 string why = game.Recall(d.Country, d.ArmyId);
                 if (why != null)
                     throw new InvalidOperationException($"Turn {turn}: the recording has an order for {d.ArmyId}, but {why}: it is from a different game or different rules.");
+            }
+        }
+
+        /// <summary>
+        /// The writs turn: gives again every merge and split the recording shows in this turn's council, in the order
+        /// given (<see cref="Game.Merge"/>, <see cref="Game.Split"/>). A recording from before them has none.
+        /// </summary>
+        public void GiveArmyOrders(Game game, int turn)
+        {
+            foreach (var o in merges.Where(o => o.Turn == turn))
+            {
+                string why = o.Kind == ArmyOrderRecord.MergeKind ? game.Merge(o.Country, o.Armies)
+                    : o.Kind == ArmyOrderRecord.SplitKind ? game.Split(o.Country, o.Armies.FirstOrDefault(), o.Soldiers)
+                    : $"'{o.Kind}' is not an army order";
+                if (why != null)
+                    throw new InvalidOperationException($"Turn {turn}: the recording has {o}, but {why}: it is from a different game or different rules.");
             }
         }
 

@@ -58,6 +58,14 @@ namespace Agenerela.Tests
                 "SubsystemRegistration) and as it ends. A second reset at SubsystemRegistration could drop a " +
                 "provider a game built in its own SubsystemRegistration method, and split its config in two.",
                 BuiltIsEmptiedByForgetAll),
+            ["Agenerela.LiveAgent.live"] = new KeptField(
+                "Holds LiveAgent components, which this test cannot make up a value of. LiveAgent's own " +
+                "ResetForPlaySession empties it (#190, Living Vale #15); the check proves that with a real one.",
+                LiveAgentsAreClearedByTheirReset),
+            ["Agenerela.SpeechSettings.Provider"] = new KeptField(
+                "Holds an ISpeechProvider, which this test cannot make up a value of. SpeechSettings' own " +
+                "ResetOnDomainReload clears it (#358); the check proves that with a scripted provider.",
+                SpeechSettingsProviderIsCleared),
         };
 
         [Test]
@@ -364,6 +372,43 @@ namespace Agenerela.Tests
         }
 
         // Null when ProviderConfig.ForgetAll empties Built and the config builds again; otherwise what went wrong.
+        // A real LiveAgent on the list, then the reset Unity calls as Play mode starts.
+        private static string LiveAgentsAreClearedByTheirReset()
+        {
+            var live = (List<LiveAgent>)typeof(LiveAgent).GetField("live", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            var before = live.ToList();
+            var obj = new GameObject("LiveAgentResetCheck");
+            try
+            {
+                live.Add(obj.AddComponent<LiveAgent>());
+                LiveAgent.ResetForPlaySession();
+                return live.Count == 0 ? null : "LiveAgent.ResetForPlaySession left " + live.Count + " entry(ies) on the list.";
+            }
+            finally
+            {
+                live.Clear();
+                live.AddRange(before);
+                Object.DestroyImmediate(obj);
+            }
+        }
+
+        private static string SpeechSettingsProviderIsCleared()
+        {
+            var before = SpeechSettings.Provider;
+            try
+            {
+                SpeechSettings.Provider = new ScriptedSpeechProvider();
+                typeof(SpeechSettings)
+                    .GetMethod("ResetOnDomainReload", BindingFlags.NonPublic | BindingFlags.Static)
+                    .Invoke(null, null);
+                return SpeechSettings.Provider == null ? null : "SpeechSettings.ResetOnDomainReload left the provider set.";
+            }
+            finally
+            {
+                SpeechSettings.Provider = before;
+            }
+        }
+
         private static string BuiltIsEmptiedByForgetAll()
         {
             var built = Built();

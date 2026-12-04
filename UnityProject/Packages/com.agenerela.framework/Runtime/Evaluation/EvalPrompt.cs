@@ -41,6 +41,16 @@ namespace Agenerela.Evaluation
         [JsonProperty("preconditionState")] public JObject PreconditionState = new JObject();
 
         /// <summary>
+        /// Optional. The earlier exchanges a multi-turn prompt stages before its stimulus, oldest
+        /// first (#147). Null, and left out of the file, for a prompt asked with no history, as every
+        /// prompt was before. <see cref="PreconditionState"/> is the state after the last turn.
+        /// </summary>
+        [JsonProperty("history", NullValueHandling = NullValueHandling.Ignore)] public List<HistoryTurn> History;
+
+        /// <summary>True when <see cref="History"/> has at least one turn.</summary>
+        public bool HasHistory => History != null && History.Count > 0;
+
+        /// <summary>
         /// Null when the file leaves it out, which means true. False only for a case that tests a
         /// decision with the grounding guard off (DR-016).
         /// </summary>
@@ -57,6 +67,17 @@ namespace Agenerela.Evaluation
         /// Null until the prompt is settled; never edited after.
         /// </summary>
         [JsonProperty("labels", NullValueHandling = NullValueHandling.Ignore)] public Dictionary<string, string> Labels;
+
+        /// <summary>
+        /// Optional. Why the prompt is no longer scored, or null while it is. A prompt two annotators
+        /// read differently, with neither wrong, measures the prompt rather than the model: it is
+        /// rewritten under a new id and the old one retired (findings, 8 October). The runner skips a
+        /// retired prompt; agreement still counts its answers, and an agreement cohort keeps its id.
+        /// </summary>
+        [JsonProperty("retired", NullValueHandling = NullValueHandling.Ignore)] public string Retired;
+
+        /// <summary>Whether the runner asks this prompt: true unless it is <see cref="Retired"/>.</summary>
+        [JsonIgnore] public bool IsScored => string.IsNullOrEmpty(Retired);
 
         /// <summary>Fields this version of the format does not know, kept so a save loses nothing.</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Extra = new Dictionary<string, JToken>();

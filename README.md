@@ -72,6 +72,9 @@ beside `Guard`, assign the profile, and call `DecideAsync` on it. It finds targe
 cancels the request if the GameObject is destroyed
 ([how](UnityProject/Packages/com.agenerela.framework/Documentation~/agents-in-a-scene.md)).
 
+New to it? [Getting started](UnityProject/Packages/com.agenerela.framework/Documentation~/getting-started.md)
+goes from an empty scene to a decision, with the New Agent wizard or by hand.
+
 ## How it works
 
 <p align="center">
@@ -121,7 +124,7 @@ In Unity 6 (6000.0 or later), open *Window → Package Manager → + → Install
 URL* and paste:
 
 ```
-https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.3.0
+https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.5.0
 ```
 
 The part after `#` is the release tag. Use the one on the release badge above for the latest

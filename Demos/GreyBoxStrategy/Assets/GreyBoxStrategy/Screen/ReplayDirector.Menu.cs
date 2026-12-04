@@ -25,10 +25,12 @@ namespace GreyBoxStrategy.Realm
             settings = settingsStore.Load();
             speed = settings.PlaybackSpeed;
             ApplySettings(settings, null);
+            SoundManager.Apply(settings); // the sound's volumes
+            RulerArtServer.Backend = settings.Art;
         }
 
         /// <summary>The UI scale now: the settings' fixed step, or automatic from the screen's size.</summary>
-        private float CurrentUiScale() => settings != null && settings.UiScale > 0 ? settings.UiScale : UiScale.For(Screen.width, Screen.height);
+        private float CurrentUiScale() => (settings != null && settings.UiScale > 0 ? settings.UiScale : UiScale.For(Screen.width, Screen.height)) * demoUiScale;
 
         private void ApplyScale()
         {
@@ -59,7 +61,10 @@ namespace GreyBoxStrategy.Realm
         {
             var before = settings;
             settings = next.Normalised();
+            SoundManager.Apply(settings); // the sound's volumes, at once
             ApplySettings(settings, before);
+            if (settings.Art != before.Art) UseArtBackend(settings.Art);
+            if (!settings.EventPictures || settings.Art == ArtBackend.Off) EventArt.Stop();
             if (!settings.DisplayDiffers(before) || Application.isEditor)
             {
                 settingsStore.Save(settings);
@@ -115,7 +120,7 @@ namespace GreyBoxStrategy.Realm
         /// <summary>The game's first screen.</summary>
         public void ShowMainMenu()
         {
-            ui.ShowMainMenu(MenuTitle(), ShowNewGame, StartReplay, () => OpenSettings(ShowMainMenu), Quit);
+            OpenTitle(); // the start menu: ReplayDirector.StartMenu.cs
         }
 
         /// <summary>Set by the end screen's "New game": the next start opens New game, not the main menu.</summary>
@@ -129,6 +134,7 @@ namespace GreyBoxStrategy.Realm
         {
             if (game == null) return;
             var summary = EndSummary.From(game, CountryLook.NameOf);
+            SaveFinished(summary); // kept for Load a replay
             ui.ShowEnd(summary, rule?.You, WatchReplay, () => { newGameNext = true; LeaveToMenu(); });
         }
 
@@ -175,19 +181,20 @@ namespace GreyBoxStrategy.Realm
 
         public void ShowNewGame()
         {
-            if (live != null) { newGame.Model = live.Model; }
-            ui.ShowNewGame(newGame, StartNewGame, ShowMainMenu);
+            OpenNewGame(null); // the start menu's window: ReplayDirector.StartMenu.cs
         }
 
         private void StartNewGame(NewGameChoice c)
         {
-            string arm = StoryArms.For(c.Storyteller);
+            string arm = (settings ?? new GameSettings()).CourtArm(StoryArms.For(c.Storyteller)); // the court's budget: Settings, Game
             yourWritsUnlimited = c.YourWritsUnlimited;
             advisorNext = c.AdvisorFor;
             nextUnitTypes = c.UnitTypes;
             nextGenerals = c.Generals;
             nextSieges = c.Sieges;
             nextSupply = c.Supply;
+            nextFreeOrders = c.YourFreeOrders;
+            described = c.Rule ? RulerDescription.From(c.RulerPersona, c.RulerBanner) : null; // painted, and the advisor's persona
             switch (c.Route(out string why))
             {
                 case NewGameRoute.None: ui.ShowMenuStatus(why); return;
@@ -224,12 +231,14 @@ namespace GreyBoxStrategy.Realm
             if (!ui.MenuOpen) { pausedByMenu = playing; playing = false; ui.SetPlaying(false, speed); }
             bool advisable = rule != null && rule.Writs && rule.Model != "scripted";
             if (rule != null && rule.Writs) ui.ShowPauseHelp(() => { ResumeFromPause(); ShowHelp(); });
+            EnsureMenuKeys();
             ui.ShowPause(ResumeFromPause, () => OpenSettings(OpenPause), LeaveToMenu, DevTools.Available ? "F1 opens the dev menu (editor and development builds)" : null,
-                advisable ? () => rule.AdvisorOn : (System.Func<bool>)null, advisable ? SetAdvisor : (System.Action<bool>)null);
+                advisable ? () => rule.AdvisorOn : (System.Func<bool>)null, advisable ? SetAdvisor : (System.Action<bool>)null, Quit, LostByLeaving());
         }
 
         private void ResumeFromPause()
         {
+            SoundManager.Play(SoundCues.PanelClose);
             ui.HideMenu();
             if (pausedByMenu) { playing = true; ui.SetPlaying(true, speed); }
             pausedByMenu = false;
@@ -245,9 +254,10 @@ namespace GreyBoxStrategy.Realm
             if (ui.HelpOpen) { ui.CloseHelp(); return; }
             if (ui.MenuOpen) { ui.MenuBack?.Invoke(); return; }
             // The choice card closes only by choosing: Esc opens the pause menu over it.
-            if (ui.EventOpen) { ui.CloseEvent(); return; }
+            if (ui.EventOpen) { ui.DismissEvent(); return; }
             if (ui.BattleOpen) { ui.CloseBattle(); return; }
             if (ui.TalesOpen) { ui.CloseTales(); return; }
+            if (ui.ChosenArmies.Count > 0 && !ui.InspectorOpen) { Choose(null, open: false); ui.CloseSide(); return; } // the chosen armies first
             if (ui.InspectorOpen || ui.SideOpen || ui.DiplomacyOpen)
             {
                 ui.CloseInspector(); ui.CloseSide(); ui.CloseDiplomacy(); map.SetSelected(-1);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GreyBoxStrategy
@@ -127,6 +128,15 @@ namespace GreyBoxStrategy
         public int EventWindfallMin = 20;
         public int EventWindfallMax = 60;
         public double EventPlagueShare = 0.15;
+        /// <summary>
+        /// Whether the storyteller chooses how hard an event with an amount strikes (DR-023's A/B,
+        /// question 5): <see cref="EventStrengthForm.None"/>, today's game, by default; with
+        /// <see cref="EventStrengthForm.Bundled"/> the strength is in the action's id
+        /// (<c>windfall_major</c>), with <see cref="EventStrengthForm.Parameter"/> it is a parameter
+        /// of the action (<c>windfall</c>, <c>strength: major</c>). The same rule and amounts either way
+        /// (<see cref="EventRules.WhyNotStrength"/>, <see cref="EventRules.StrengthFactor"/>).
+        /// </summary>
+        public EventStrengthForm EventStrength = EventStrengthForm.None;
         /// <summary>A sickness needs an army of this size, so it never takes the last soldiers.</summary>
         public int EventMinArmyForPlague = 20;
         public int EventVolunteersMax = 30;
@@ -144,6 +154,85 @@ namespace GreyBoxStrategy
         /// (rules v2 1.6: the screen's "unlimited writs" for the person alone, an easy setting). Empty by default.
         /// </summary>
         public Dictionary<string, int> WritsOverride = new Dictionary<string, int>();
+
+        // --- Free orders (the turn rework, slice 1, 17 November) ---------------------------------
+        /// <summary>
+        /// The writs turn without writs: a realm gives court orders one at a time until it answers none (at most
+        /// <see cref="MaxCourtOrders"/>), each on the council's snapshot with the gold its earlier orders spend held back,
+        /// then an order for each army with no standing order (not marching, not besieging) or woken. Human and model
+        /// realms play the same rules. Off: the writs turn exactly as before.
+        /// </summary>
+        public bool FreeOrders;
+        /// <summary>
+        /// With <see cref="FreeOrders"/>: court orders a realm may give a turn. A pacing setting for the model seats, which
+        /// bounds their calls a turn: the person's court follows gold alone (<see cref="CourtOrdersOverride"/>).
+        /// </summary>
+        public int MaxCourtOrders = 3;
+        /// <summary>
+        /// With <see cref="FreeOrders"/>: a holding army keeps its order, as a marching or besieging one does, and is asked
+        /// again when a wake rule fires or after standing this many turns unasked. A pacing setting: each ask is a call.
+        /// </summary>
+        public int AskHoldingArmyEvery = 3;
+        /// <summary>
+        /// With <see cref="FreeOrders"/>: a court's later request in a turn is told what its earlier orders settled: "Taxes
+        /// are raised this turn" once they are, and the gold held back for its orders. On by default since 24 November, the
+        /// lead's call as game feel after request 003: every answer legal in both arms, court orders a realm a turn 1.31 to
+        /// 0.98, model seconds a turn 21.2 to 19.2 (findings, "Painted Realm free orders, the court's prompt A/B").
+        /// <c>-strategyRules "CourtTurnFacts=false"</c> is that run's control arm.
+        /// </summary>
+        public bool CourtTurnFacts = true;
+        /// <summary>
+        /// With <see cref="FreeOrders"/>, an A/B arm (17 November, off): a court's later request in a turn asks for "the
+        /// court's next order, or none when the court is done" in place of repeating the turn's headline.
+        /// </summary>
+        public bool CourtNoneWording;
+
+        // --- Economy (the turn rework, slice 2, E1; every number a starting sketch) ------------------------------
+        /// <summary>
+        /// With <see cref="FreeOrders"/> on the writs turn: manpower limits recruiting, provinces yield by terrain, and taxes
+        /// are a standing level (low, normal, high) set by a court order in place of the one-off <c>raise_taxes</c>.
+        /// Off: the game as before. <see cref="EconomyOn"/> says whether it applies.
+        /// </summary>
+        public bool Economy;
+        /// <summary>Whether <see cref="Economy"/> applies: it needs <see cref="FreeOrders"/> and the writs turn.</summary>
+        public bool EconomyOn => Economy && FreeOrders && Turn == TurnStyle.Writs;
+        /// <summary>Economy: manpower a realm gains each upkeep for every province it holds, and its cap per province held.</summary>
+        public int ManpowerPerProvince = 2;
+        public int ManpowerCapPerProvince = 10;
+        /// <summary>Economy: gold a held province yields on top of <see cref="IncomePerProvince"/>: plains, hills and mountains, a coast.</summary>
+        public int PlainsYield = 2;
+        public int MineYield = 3;
+        public int CoastYield = 3;
+        /// <summary>Economy: the income factor of low and high taxes (normal is 1).</summary>
+        public double LowTaxIncome = 0.8;
+        public double HighTaxIncome = 1.3;
+        /// <summary>
+        /// Economy: once a court sets the tax level, the tax orders are not offered for this many turns (0: offered every turn).
+        /// A free change offered every turn was toggled high and normal 79 times in 448 council answers (run request 002).
+        /// </summary>
+        public int TaxLockTurns = 5;
+        /// <summary>Economy, E2: what a market, a barracks and a farm cost, bought at once with gold by a court order.</summary>
+        public int MarketCost = 40;
+        public int BarracksCost = 40;
+        public int FarmCost = 30;
+        /// <summary>Economy: a market's gold a turn in its province, more on a coast.</summary>
+        public int MarketYield = 5;
+        public int MarketCoastYield = 8;
+        /// <summary>Economy: a farm's gold a turn in its province, more on plains.</summary>
+        public int FarmYield = 3;
+        public int FarmPlainsYield = 5;
+        /// <summary>Economy: a barracks' manpower a turn, and what it adds to the realm's manpower cap.</summary>
+        public int BarracksManpower = 3;
+        public int BarracksCap = 10;
+        /// <summary>Economy: with this many farms a realm's stability recovers 1 more a turn (to its maximum).</summary>
+        public int FarmsForStability = 3;
+        /// <summary>Economy: at most this many provinces listed for each building order, best yield first.</summary>
+        public int MaxBuildTargets = 6;
+        /// <summary>With <see cref="FreeOrders"/>: a realm's court orders a turn in place of <see cref="MaxCourtOrders"/> (the person's, no limit).</summary>
+        public Dictionary<string, int> CourtOrdersOverride = new Dictionary<string, int>();
+        /// <summary>With <see cref="FreeOrders"/>: the court orders this country may give a turn.</summary>
+        public int CourtOrdersFor(string countryId) =>
+            countryId != null && CourtOrdersOverride != null && CourtOrdersOverride.TryGetValue(countryId, out int n) ? System.Math.Max(1, n) : MaxCourtOrders;
         /// <summary>An army asks for orders again after this many turns on one order (wake condition 8), and a hold lasts this long.</summary>
         public int WakeAfterTurns = 4;
         /// <summary>A march may be ordered to a province at most this many steps away.</summary>
@@ -317,11 +406,30 @@ namespace GreyBoxStrategy
         /// <summary>The rules as designed.</summary>
         public static GameRules Standard => new GameRules();
 
+        /// <summary>
+        /// Today's rules with the named fields set, from "Field=value;Field=value", as a run's <c>-strategyRules</c> gives
+        /// them (an A/B arm, such as <c>"FreeOrders=true;CourtTurnFacts=false"</c>). An unknown field throws.
+        /// </summary>
+        public static GameRules With(string settings)
+        {
+            var rules = Standard;
+            foreach (string part in settings.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) throw new ArgumentException($"-strategyRules: \"{part}\" is not Field=value.");
+                string name = part.Substring(0, eq).Trim();
+                var field = typeof(GameRules).GetField(name) ?? throw new ArgumentException($"-strategyRules: GameRules has no field {name}.");
+                field.SetValue(rules, Convert.ChangeType(part.Substring(eq + 1).Trim(), field.FieldType, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            return rules;
+        }
+
         /// <summary>A copy, for a test that changes one number.</summary>
         public GameRules Clone()
         {
             var copy = (GameRules)MemberwiseClone();
             copy.WritsOverride = new Dictionary<string, int>(WritsOverride);
+            copy.CourtOrdersOverride = new Dictionary<string, int>(CourtOrdersOverride);
             return copy;
         }
     }

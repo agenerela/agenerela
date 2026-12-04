@@ -101,14 +101,16 @@ namespace GreyBoxStrategy.Realm
             {
                 var a = shown?.Army(id);
                 if (a == null) return;
-                // Rule mode: your army with a writ is chosen for orders; anything else opens where it stands.
-                if (rule != null && rule.Writs && ui.OrdersRequest != null && a.Owner == rule.You && (ui.ArmiesWithWrits(ui.OrdersRequest).Contains(id) || ui.CanRecall(ui.OrdersRequest, id)))
+                // Rule mode: your army is chosen for orders (Shift adds or removes it); anything else opens where it stands.
+                if (rule != null && ui.OrdersRequest != null && a.Owner == rule.You)
                 {
-                    if (ui.SelectedArmy != id) { ui.SelectedArmy = id; ApplyMode(); lastOrdersStatus = null; RuleTick(); }
+                    bool shift = UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.shiftKey.isPressed;
+                    Choose(ScreenModels.ClickArmy(id, ui.ChosenArmies, shift));
+                    if (ui.ChosenArmies.Count == 0) ui.ShowArmy(id, shown, played);
                     return;
                 }
-                int at = game.IndexOf(a.Location);
-                if (at >= 0) OpenProvince(at);
+                // The UI draft (#20): an army opens its own panel on the left, as a province does.
+                ui.ShowArmy(id, shown, played);
             };
         }
 
@@ -150,7 +152,8 @@ namespace GreyBoxStrategy.Realm
                 case ReplayEventKind.ArmyOrder:
                 {
                     // Many a turn: quick, and spoken only when the marshal said something.
-                    var banner = string.IsNullOrWhiteSpace(e.Statement) ? null : ui.Say(e.Country, e.Statement, Index(shown.Army(e.Army)?.Location), Why(e));
+                    // A rival's marshal beyond your sight says nothing on the map: its words would show where the army is.
+                    var banner = string.IsNullOrWhiteSpace(e.Statement) || !ui.SeesArmyOrder(e, e.After) ? null : ui.Say(e.Country, e.Statement, Index(shown.Army(e.Army)?.Location), Why(e));
                     Show(e.After, null);
                     AddLine(e, line);
                     yield return Wait(banner == null ? 0.12f : Mathf.Max(0.6f, Reading(e.Statement) * 0.6f));

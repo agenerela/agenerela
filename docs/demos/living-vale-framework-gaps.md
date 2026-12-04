@@ -35,7 +35,8 @@ workaround became. In short:
 | 23 | one memory per agent (#205), provider swap (#198) | deleted: the second agent per NPC and `SwitchableNpcDecisionDriver` |
 | G6 | `ScriptedProvider` (#194) | deleted: the scripted driver's own decide-and-execute path |
 | G7 | `DecisionLog` (#229) | the game had no log of its own; it now writes one |
-| 10, 12, 15, 18 | not built | unchanged |
+| 10, 12, 18 | not built | unchanged |
+| 15 | `LiveAgent` and the sample `ZoneObservationSource` (built after the adoption, #190) | not adopted yet: `NavigationTargets` still finds every `NpcSpeaker` itself (entry 15) |
 
 **What did not fit**, each kept as game code and written down at its entry:
 
@@ -119,7 +120,7 @@ Give each entry the next number and these parts:
 | 12 | Decisions carry no parameters (quantity, price) | Low for now | Large |
 | 13 | A code-built agent shows the model no `none` example unless the developer passes one | Medium | Small |
 | 14 | An identity has no slot for what the agent knows, or for how it must speak | Medium | Small |
-| 15 | Where an agent is and what it is doing has no standard shape | Low to medium | Small |
+| 15 | Where an agent is and what it is doing has no standard shape (**done**: `LiveAgent`, sample `ZoneObservationSource`) | Low to medium | Small |
 | 16 | No "propose, then the player confirms" step; every game builds its own cards | High | Medium |
 | 17 | Knowledge an NPC holds cannot be tied to the action that reveals it | High (quest integrity) | Medium |
 | 18 | The model cannot tell a player's claim from a game-verified fact | High | Small to medium |
@@ -437,6 +438,16 @@ model reads; the framework's A/B (findings, 9 November) found it no worse.
 
 ### 15. Where an agent is and what it is doing has no standard shape
 
+**Status:** done in the framework (#190), as the proposal below asked: nothing in the core, two
+pieces in `Runtime/Unity/` (`Documentation~/agents-in-a-scene.md`). `LiveAgent` is an opt-in
+component that puts an agent's GameObject on `LiveAgent.All` while it is enabled, with `Joined`,
+`Left`, and `Find` by agent or id; its `Agent` is one code assigns, as Living Vale's driver-owned
+agents need, or a sibling `AgentBehaviour`'s. `ZoneObservationSource` is the sample "where am I"
+source: the line of the innermost zone the agent stands in. No default prompt changes: neither is
+added unless a game adds it. Not adopted in Living Vale yet; adopting would replace
+`NavigationTargets`' own `NpcSpeaker` search with `LiveAgent.All`, and give each NPC a zone source
+over the game's places so the persona no longer states where it usually is.
+
 - **Needed:** NPCs now walk routines (G4b), so "you are at your workshop" is true at one stop and
   not at the next; later, an NPC should know it is mid-task, or that the traveler found it far
   from its post.
@@ -531,6 +542,10 @@ would make her forget it once told, because the card target leaves; that is a co
 - **Size and risk:** small in code, but it changes the prompt, so it needs an A/B run (hard
   rule 2). The settled field order is untouched.
 - **Research area:** observations, with evaluation for the A/B.
+- **Framework, 25 November (DR-031):** built off by default as `DecideOptions.StimulusIsClaim`, which
+  marks the call's stimulus as a claim and adds two framework-owned lines (system prompt and stimulus), rather
+  than as a second facts channel: the observations already are the game's facts. Living Vale keeps
+  its status lines until run request 007 says whether the lines can replace them.
 
 ### 19. Per-target conditions live outside the framework; an absent action cannot say why
 

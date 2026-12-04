@@ -113,7 +113,12 @@ namespace GreyBoxStrategy.Replay
                     break;
                 case ReplayEventKind.Taxes:
                     line.Category = ChronicleCategory.Economy;
-                    line.Text = $"{N(e.Country)} raises taxes";
+                    // The economy: a standing level set; without it, the one-off raise.
+                    line.Text = e.TaxLevel != null ? $"{N(e.Country)} sets taxes {e.TaxLevel}" : $"{N(e.Country)} raises taxes";
+                    break;
+                case ReplayEventKind.Build:
+                    line.Category = ChronicleCategory.Building;
+                    line.Text = $"{N(e.Country)} builds a {e.Building} in {P(e.Province)}";
                     break;
                 case ReplayEventKind.General:
                     line.Category = ChronicleCategory.War;
@@ -151,6 +156,22 @@ namespace GreyBoxStrategy.Replay
                     line.Text = $"“{r.Title}”: {who} {what}{(r.Province != null ? " in " + P(r.Province) : "")}"
                                 + (r.Choices.Count > 0 ? $"; chose {string.Join(", ", r.Choices.Select(kv => $"{N(kv.Key)} {kv.Value.Replace('_', ' ')}"))}" : "");
                     line.Quote = r.Story ?? "";
+                    break;
+                }
+                case ReplayEventKind.ArmiesMerged:
+                {
+                    var o = e.ArmyOrder;
+                    line.Category = ChronicleCategory.War;
+                    line.Text = $"{N(e.Country)} merges {string.Join(", ", o.Others.Select(Host))} into {Host(o.Army)} at {P(o.Province)}"
+                                + (o.Dismissed.Count > 0 ? $"; {string.Join(", ", o.Dismissed)} {(o.Dismissed.Count == 1 ? "is" : "are")} dismissed" : "");
+                    break;
+                }
+                case ReplayEventKind.ArmySplit:
+                {
+                    var o = e.ArmyOrder;
+                    line.Category = ChronicleCategory.War;
+                    line.Text = $"{N(e.Country)} splits {o.Soldiers} soldiers from {Host(o.Army)} at {P(o.Province)} as {Host(o.Others[0])}"
+                                + (o.After.Count > 1 && o.After[1].General != null ? $", led by {o.After[1].General}" : "");
                     break;
                 }
                 case ReplayEventKind.ArmyOrder:
@@ -278,7 +299,7 @@ namespace GreyBoxStrategy.Replay
 
         /// <summary>The kinds that are a ruler's own orders: grouped by ruler and turn in the chronicle.</summary>
         public static bool IsOrder(ReplayEventKind k) =>
-            k == ReplayEventKind.Recruit || k == ReplayEventKind.Taxes || k == ReplayEventKind.Fort || k == ReplayEventKind.Hold
+            k == ReplayEventKind.Recruit || k == ReplayEventKind.Taxes || k == ReplayEventKind.Fort || k == ReplayEventKind.Build || k == ReplayEventKind.Hold
             || k == ReplayEventKind.ArmyOrder || k == ReplayEventKind.WarDeclared || k == ReplayEventKind.TermOffered || k == ReplayEventKind.Refused;
 
         /// <summary>

@@ -5,6 +5,17 @@ using System.Text.RegularExpressions;
 
 namespace GreyBoxStrategy
 {
+    /// <summary>How the storyteller says how hard an event strikes (<see cref="GameRules.EventStrength"/>).</summary>
+    public enum EventStrengthForm
+    {
+        /// <summary>It does not: every event has the game's one amount (today's game).</summary>
+        None,
+        /// <summary>In the action's id, two actions an event: <c>windfall_minor</c>, <c>windfall_major</c>.</summary>
+        Bundled,
+        /// <summary>As a parameter of the action, <c>strength: minor | major</c> (DR-023).</summary>
+        Parameter,
+    }
+
     /// <summary>What kind of thing an event template takes as its target.</summary>
     [Flags]
     public enum EventTargetKind
@@ -92,6 +103,9 @@ namespace GreyBoxStrategy
         /// <summary>The title from a second call (<c>+title-call</c>), or null when the statement carries it.</summary>
         public string Title { get; }
 
+        /// <summary><see cref="EventRules.Minor"/> or <see cref="EventRules.Major"/> when the game asks a strength (<see cref="GameRules.EventStrength"/>), else null.</summary>
+        public string Strength { get; set; }
+
         public string Template { get; }
         public string Target { get; }
         /// <summary>The model's statement: "A title: one or two sentences."</summary>
@@ -136,11 +150,17 @@ namespace GreyBoxStrategy
         public string Statement;
         /// <summary>What the story check did: <c>kept</c>, <c>no title</c>, or <c>replaced: ...</c> with the reason.</summary>
         public string StoryVerdict;
+        /// <summary>Per country hit, the line it was told ("Event "The Golden Star": a windfall of 30 gold reached our treasury."); a storyteller event only.</summary>
+        public Dictionary<string, string> HitLines = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>The news every other living country was told; a storyteller event only.</summary>
+        public string News;
 
         // --- Stage S2 ---
 
-        /// <summary>The storyteller's action when it was not the effect itself (begin_&lt;skeleton&gt;); else the template.</summary>
+        /// <summary>The storyteller's action when it was not the effect itself (begin_&lt;skeleton&gt;, windfall_major); else the template.</summary>
         public string Action;
+        /// <summary>How hard it struck, when the game asks a strength (<see cref="GameRules.EventStrength"/>); else null.</summary>
+        public string Strength;
         /// <summary>The title the model wrote (before a colon, or from the title call); null when it wrote none.</summary>
         public string ModelTitle;
         /// <summary>For a dilemma: the option each country hit took.</summary>
@@ -216,8 +236,8 @@ namespace GreyBoxStrategy
             switch (group)
             {
                 case Everyone: return alive.Select(c => c.Id).ToList();
-                case North: return alive.Where(c => c.Id == "valen" || c.Id == "orsk").Select(c => c.Id).ToList();
-                case South: return alive.Where(c => c.Id == "kesh" || c.Id == "ilvar").Select(c => c.Id).ToList();
+                case North: { var r = Region(w, north: true); return alive.Where(c => r.Contains(c.Id)).Select(c => c.Id).ToList(); }
+                case South: { var r = Region(w, north: false); return alive.Where(c => r.Contains(c.Id)).Select(c => c.Id).ToList(); }
                 case Leader:
                 case Weakest:
                 {
@@ -231,6 +251,30 @@ namespace GreyBoxStrategy
                 default: return new List<string>();
             }
         }
+
+        /// <summary>
+        /// The countries a region means, alive or not: on the Classic board valen and orsk in the north, kesh and
+        /// ilvar in the south, as S1 and S2 measured. On any other map (a generated world, whose countries have other
+        /// names) the countries are ranked by their capital's row: the northern half, rounded down, is the north, the
+        /// southern half the south, and a middle country on an odd count is in neither, as merrow is on Classic.
+        /// </summary>
+        public static IReadOnlyList<string> Region(World w, bool north)
+        {
+            if (w.Country("valen") != null && w.Country("orsk") != null && w.Country("kesh") != null && w.Country("ilvar") != null)
+                return north ? new[] { "valen", "orsk" } : new[] { "kesh", "ilvar" };
+            var ranked = w.CountryList
+                .Select(c => (c.Id, row: w.ProvinceList.Where(p => p.IsCapital && p.Info.StartOwner == c.Id).Select(p => (int?)p.Info.Row).FirstOrDefault()))
+                .Where(x => x.row != null)
+                .OrderBy(x => x.row).ThenBy(x => x.Id, StringComparer.Ordinal)
+                .Select(x => x.Id).ToList();
+            int half = ranked.Count / 2;
+            return north ? ranked.Take(half).ToList() : ranked.Skip(ranked.Count - half).ToList();
+        }
+
+        /// <summary>The storyteller's knowledge line for the groups, with this map's regions.</summary>
+        public static string KnowledgeLine(World w) =>
+            $"The groups: everyone; the_north is {EventRules.Join(Region(w, true))}; the_south is {EventRules.Join(Region(w, false))}; "
+            + "the_leader and the_weakest are whoever alone holds the most and the fewest provinces; all_at_war is every country at war.";
 
         /// <summary>The group's line in the storyteller's target list.</summary>
         public static string Describe(World w, string group)
@@ -758,6 +802,79 @@ namespace GreyBoxStrategy
             if (rules == null || !rules.IsS2) return Open(w, ledger, turn);
             var ids = TargetIds(w, ledger).ToList();
             return TemplatesFor(rules).SelectMany(t => ids.Where(id => WhyNot(w, ledger, turn, t.Id, id, rules) == null).Select(id => (t.Id, id))).ToList();
+        }
+
+        // --- How hard: a strength (DR-023's A/B) -------------------------------------------------
+
+        public const string Minor = "minor";
+        public const string Major = "major";
+        public static readonly IReadOnlyList<string> Strengths = new[] { Minor, Major };
+
+        /// <summary>The events with an amount to scale; the others (stability, a fort) keep theirs and take no strength.</summary>
+        public static bool TakesStrength(string template) =>
+            template == Windfall || template == BadHarvest || template == Plague || template == Volunteers;
+
+        /// <summary>What a strength multiplies the event's amount by: half for minor, one and a half for major.</summary>
+        public static double StrengthFactor(string strength) =>
+            strength == Minor ? 0.5 : strength == Major ? 1.5 : 1.0;
+
+        /// <summary>The action id of an event and a strength in the bundled form: <c>windfall_major</c>.</summary>
+        public static string BundledId(string template, string strength) => template + "_" + strength;
+
+        /// <summary>An action id of the bundled form split into its event and strength; false for any other id.</summary>
+        public static bool TryParseBundled(string id, out string template, out string strength)
+        {
+            template = strength = null;
+            if (id == null) return false;
+            foreach (string s in Strengths)
+                if (id.EndsWith("_" + s, StringComparison.Ordinal) && TakesStrength(id.Substring(0, id.Length - s.Length - 1)))
+                {
+                    template = id.Substring(0, id.Length - s.Length - 1);
+                    strength = s;
+                    return true;
+                }
+            return false;
+        }
+
+        /// <summary>
+        /// Why this strength may not go with this event now, or null. In a game that asks none
+        /// (<see cref="EventStrengthForm.None"/>), none may be given; in one that does, an event with an
+        /// amount needs one and the others take none. A major event is never followed by another (the
+        /// storyteller's last event decides it, whoever it struck): the rule needs no target, so it is
+        /// the same in both forms, a target's availability in the bundled one and a value's in the parameter one.
+        /// </summary>
+        public static string WhyNotStrength(World w, EventLedger ledger, string template, string strength)
+        {
+            var form = w.Rules.EventStrength;
+            if (form == EventStrengthForm.None)
+                return strength == null ? null : $"this game asks no strength, and {template} was given {strength}";
+            if (!TakesStrength(template)) return strength == null ? null : $"{template} takes no strength";
+            if (strength == null) return $"{template} needs a strength";
+            if (!Strengths.Contains(strength)) return $"{strength} is not a strength";
+            if (strength == Major && ledger.LastTold(1).FirstOrDefault()?.Strength == Major) return "two major events in a row";
+            return null;
+        }
+
+        /// <summary><see cref="Plan(World, string, string)"/> with a strength: the amount scaled by <see cref="StrengthFactor"/>, at least 1.</summary>
+        public static (int amount, int value, string effect) Plan(World w, string template, string countryId, string strength)
+        {
+            var (amount, value, effect) = Plan(w, template, countryId);
+            if (strength == null || !TakesStrength(template)) return (amount, value, effect);
+            var r = w.Rules;
+            var c = w.Country(countryId);
+            int scaled = Math.Max(1, (int)Math.Round(amount * StrengthFactor(strength), MidpointRounding.AwayFromZero));
+            switch (template)
+            {
+                case Windfall: return (scaled, scaled, $"{scaled} gold");
+                case BadHarvest:
+                    scaled = Math.Min(scaled, w.Income(c));
+                    return (scaled, -scaled, $"{scaled} gold of income");
+                case Plague:
+                    scaled = Math.Min(scaled, c.Army);
+                    return (scaled, -scaled * r.GoldPerSoldier, $"{scaled} soldiers");
+                case Volunteers: return (scaled, scaled * r.GoldPerSoldier, $"{scaled} soldiers");
+                default: return (amount, value, effect);
+            }
         }
 
         // --- How strong, and what it does --------------------------------------------------------

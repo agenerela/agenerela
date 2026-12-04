@@ -17,8 +17,8 @@ namespace GreyBoxStrategy.Realm
     {
         /// <summary>Your orders for this writs turn, as the panel builds them; sent with End turn.</summary>
         public RuleSession.WritsPlan Plan = new RuleSession.WritsPlan();
-        /// <summary>The army the map's clicks order, or null.</summary>
-        public string SelectedArmy;
+        /// <summary>The first army chosen, or null; setting it chooses that army alone (ScreenUI.Group.cs keeps the group).</summary>
+        public string SelectedArmy { get => chosenArmies.Count > 0 ? chosenArmies[0] : null; set => ChooseArmies(value == null ? null : new[] { value }); }
         /// <summary>The panel changed what is selected or planned: the director redraws the map's highlights.</summary>
         public Action PlanChanged;
         /// <summary>Which provinces border which: for fog of war and the panel.</summary>
@@ -34,6 +34,7 @@ namespace GreyBoxStrategy.Realm
         public List<string> ArmiesWithWrits(CountryRequest court)
         {
             var w = court.World;
+            if (w.Rules.FreeOrders) return w.ArmiesOf(court.CountryId).Select(a => a.Id).ToList();
             // As the rules ask them (#327): the armies your plan orders first (the court recalls any that has not woken),
             // then those awaiting orders, the most urgent first, one writ each until one is left for the court.
             var planned = Plan.Armies.Keys.Where(id => w.FindArmy(id)?.Owner == court.CountryId).ToList();
@@ -89,6 +90,8 @@ namespace GreyBoxStrategy.Realm
         private void ShowWritsOrders(string status)
         {
             var req = OrdersRequest;
+            // Free orders (the lead's turn, 17 November): no writs; ScreenUI.FreeCouncil.cs draws the council.
+            if (req.World.Rules.FreeOrders) { ShowFreeOrders(status); return; }
             // 7. A march ordered now is drawn at once, lighter than one under way.
             marchLines?.MarkDirtyRepaint();
             var w = req.World;
@@ -101,6 +104,7 @@ namespace GreyBoxStrategy.Realm
             if (showReport) rep.AddToClassList("on");
             head.Add(rep);
             orders.Add(head);
+            // The council's orders scroll; its head and its foot (End turn) never give way to them (PaintedRealm.uss).
             var body = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, style = { paddingLeft = 10, paddingRight = 10, paddingTop = 7, paddingBottom = 8, maxHeight = 560 } };
             orders.Add(body);
             if (showReport)
@@ -123,7 +127,12 @@ namespace GreyBoxStrategy.Realm
             }
             else
             {
-                for (int k = 0; k < req.Writs; k++) { var pip = new VisualElement(); pip.AddToClassList("writ-pip"); pip.EnableInClassList("on", k < used); writs.Add(pip); }
+                // Each writ a seal: red once your plan spends it, dim while it is left.
+                for (int k = 0; k < req.Writs; k++)
+                {
+                    var seal = new Icon(IconKind.Seal, 20) { Tint = k < used ? new Color32(181, 64, 44, 255) : new Color32(90, 70, 40, 255), tooltip = k < used ? "A writ spent" : "A writ left" };
+                    seal.AddToClassList("writ-seal"); writs.Add(seal);
+                }
                 writs.Add(new Label($"{used} of {req.Writs} used") { style = { marginLeft = 6, fontSize = 12, color = new Color(0.86f, 0.8f, 0.66f) } });
                 writs.tooltip = $"Writs a turn: {w.Rules.BaseWrits} + 1 for every {w.Rules.ProvincesPerWrit} provinces you own, at most {w.Rules.MaxWrits}. " +
                                 "The court's order takes one; each army awaiting orders takes one, the most urgent first, until one is left for the court; unused writs are lost.";
@@ -162,7 +171,7 @@ namespace GreyBoxStrategy.Realm
             // How many more armies this turn's writs can order (one writ is the court's; an army awaiting orders holds one already).
             int armyWrits = Math.Max(0, req.Writs - 1);
             string ordered = req.Writs == GameRules.UnlimitedWrits ? "" : $"{Math.Max(0, armyWrits - withWrits.Count)} of {armyWrits} army writs left · ";
-            body.Add(SectionHead("YOUR ARMIES", ordered + (withWrits.Count < awaiting.Count ? $"{awaiting.Count - withWrits.Count} wait: no writ left" : "click one, then a lit province")));
+            body.Add(SectionHead("YOUR ARMIES", ordered + (withWrits.Count < awaiting.Count ? $"{awaiting.Count - withWrits.Count} wait: no writ left" : "click one, then right-click a lit province")));
             if (withWrits.Count > 0)
             {
                 // On a big world the army waiting may be anywhere: this finds it, as the N key does.
@@ -183,7 +192,7 @@ namespace GreyBoxStrategy.Realm
             {
                 var moves = WritLegality.ArmyMoves(w, You, SelectedArmy);
                 bool canMarch = moves.Any(m => m.Action == Actions.March);
-                var hint = Text(canMarch ? $"{Chronicle.Host(SelectedArmy)}: click a lit province to march there, or hold."
+                var hint = Text(canMarch ? $"{Chronicle.Host(SelectedArmy)}: right-click a lit province to march there, or hold."
                                          : $"{Chronicle.Host(SelectedArmy)}: no march is offered from {Cap(w.FindArmy(SelectedArmy)?.Location)}; it can only hold.", "src"); body.Add(hint);
                 var hold = new Button(() => { Plan.Armies[SelectedArmy] = moves.First(m => m.Action == Actions.None); PlanChanged?.Invoke(); ShowOrders(status); }) { text = "Hold", tooltip = "Hold where it stands; it waits for orders again when something wakes it" };
                 hold.AddToClassList("order-move"); hold.style.alignSelf = Align.FlexStart; hold.style.marginTop = 2;
@@ -206,8 +215,10 @@ namespace GreyBoxStrategy.Realm
             ordersStatus = st;
             var end = new Button(() => EndTurnPressed?.Invoke()) { text = "End turn", tooltip = "Send your orders (Enter). Every ruler's orders then land in the rules' order, and every army steps at once." };
             end.AddToClassList("menu-button"); end.AddToClassList("end-turn"); foot.Add(end);
+            foot.AddToClassList("orders-foot");
             orders.Add(foot);
-            foot.style.paddingLeft = 10; foot.style.paddingRight = 10; foot.style.paddingBottom = 8;
+            // The council's foot never shrinks: when the panel reaches its height, the body above scrolls instead.
+            foot.style.paddingLeft = 10; foot.style.paddingRight = 10; foot.style.paddingBottom = 8; foot.style.flexShrink = 0;
         }
 
         private VisualElement CourtRow(CountryRequest req, bool second, string status)
@@ -303,7 +314,7 @@ namespace GreyBoxStrategy.Realm
         {
             var row = new VisualElement(); row.AddToClassList("army-row");
             bool hasWrit = withWrits.Contains(army.Id), waits = awaiting.Contains(army.Id), recall = !hasWrit && !waits && CanRecall(req, army.Id);
-            if (army.Id == SelectedArmy) row.AddToClassList("pick");
+            if (IsChosen(army.Id)) row.AddToClassList("pick");
             // A fixed column: a long general's title wraps inside it rather than running under the state beside it.
             var head = new VisualElement { style = { width = 150, flexShrink = 0, marginRight = 6 } };
             head.Add(new Label($"{Chronicle.Host(army.Id)} · {army.Soldiers}") { style = { fontSize = 12, unityFontStyleAndWeight = FontStyle.Bold } });
@@ -328,7 +339,18 @@ namespace GreyBoxStrategy.Realm
             }
             row.Add(head);
             string state;
-            if (hasWrit)
+            if (req.World.Rules.FreeOrders)
+            {
+                // Free orders: no writs to count; an order given now, awaiting one, or the standing order it keeps.
+                var m = Plan.Armies.TryGetValue(army.Id, out var x) ? x : null;
+                string why = army.Wake.Count > 0 ? $" ({army.Wake[army.Wake.Count - 1]})" : "";
+                if (m != null) { state = m.Action == Actions.March ? $"orders: march to {Cap(m.Target)}" : "orders: hold"; row.AddToClassList("ordered"); }
+                else if (waits) { state = $"at {Cap(army.Location)}, awaiting orders{why}"; row.AddToClassList("needs"); }
+                else state = army.Marching
+                    ? $"standing order: march to {Cap(army.Destination)}" + (TurnsLeft != null && hostState?.Army(army.Id) is ArmyState fs ? $", {TurnsLeft(fs)} turn{(TurnsLeft(fs) == 1 ? "" : "s")}" : "")
+                    : $"standing order: hold at {Cap(army.Location)}";
+            }
+            else if (hasWrit)
             {
                 var m = Plan.Armies.TryGetValue(army.Id, out var x) ? x : null;
                 // Why it waits, in the rules' own words ("stores running low", "fought a battle"), newest first.
@@ -350,8 +372,15 @@ namespace GreyBoxStrategy.Realm
             if (ArmyLook.SiegeTag(hostState, IndexOf(army.Location)) is string siege && hostState.SiegedBy[IndexOf(army.Location)] == army.Owner)
                 state += $"; besieging it: {siege.Substring(0, 1).ToLowerInvariant()}{siege.Substring(1)}";
             var l = new Label(state) { style = { fontSize = 12, flexShrink = 1, whiteSpace = WhiteSpace.Normal } }; row.Add(l);
+            if (req.World.Rules.FreeOrders)
+            {
+                row.tooltip = (waits ? "Awaiting orders: " + string.Join(", ", army.Wake) + ". " : "") + "Click, then right-click a lit province on the map; it keeps an order until something wakes it.";
+                string fid = army.Id;
+                row.RegisterCallback<ClickEvent>(_ => { SelectedArmy = SelectedArmy == fid ? null : fid; PlanChanged?.Invoke(); ShowOrders(ordersStatus?.text); HostPressed?.Invoke(fid); });
+                return row;
+            }
             row.tooltip = (waits ? "Awaiting orders: " + string.Join(", ", army.Wake) + ". " : "") +
-                          (hasWrit ? "Click, then click a lit province on the map." : waits ? "The rules ask armies the most urgent first, one writ each, keeping one for the court."
+                          (hasWrit ? "Click, then right-click a lit province on the map." : waits ? "The rules ask armies the most urgent first, one writ each, keeping one for the court."
                            : recall ? "Carrying out its order. Click to give it new orders: the court recalls it, for a writ."
                            : "Carrying out its order: it costs no writ. Every writ an army may use is spent this turn; it awaits orders again when it arrives, fights, is blocked, or four turns pass.");
             string id = army.Id;
@@ -360,7 +389,7 @@ namespace GreyBoxStrategy.Realm
         }
 
         /// <summary>What the panel shows of the plan, so the director redraws it only when it changed.</summary>
-        public string WritsKey() => Plan.Court + "|" + Plan.Court2 + "|" + string.Join(",", Plan.Armies.Select(kv => kv.Key + ":" + kv.Value));
+        public string WritsKey() => Plan.Court + "|" + Plan.Court2 + "|" + string.Join(";", Plan.Courts) + "|" + string.Join(",", Plan.Armies.Select(kv => kv.Key + ":" + kv.Value));
 
         /// <summary>The council's "next army" button: the director does what the N key does.</summary>
         public Action NextArmyPressed;
@@ -433,7 +462,7 @@ namespace GreyBoxStrategy.Realm
             var t = new Label($"{look.Name.ToUpperInvariant()} PROPOSES A TREATY"); t.AddToClassList("panel-title"); head.Add(t);
             offerCard.Add(head);
             var row = new VisualElement { style = { flexDirection = FlexDirection.Row, paddingLeft = 12, paddingRight = 12, paddingTop = 10 } };
-            var face = new Image { image = portraits, uv = Faces.Uv(player?.Persona, look.Slot % 2), scaleMode = ScaleMode.ScaleAndCrop };
+            var face = RulerFace(from);
             face.AddToClassList("insp-face"); face.style.borderTopColor = face.style.borderBottomColor = face.style.borderLeftColor = face.style.borderRightColor = (Color)look.Colour;
             row.Add(face);
             var col = new VisualElement { style = { marginLeft = 12, flexShrink = 1 } };

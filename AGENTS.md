@@ -72,7 +72,9 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
   schema rather than forbidden in prose.
 - A model served through Ollama never reads the response schema: it only constrains
   sampling, so field and action descriptions in it reach no local model (findings,
-  10 October 2026). Anything a local model must read goes in the prompt. Re-run
+  10 October 2026). Anything a local model must read goes in the prompt, which is why the
+  prompt lists the offered actions and targets by default (`DecideOptions.ListActionsAndTargets`,
+  DR-027: +6.7 points on `qwen3.5:4b`, beyond noise). Re-run
   `tools/benchmarks/schema_visibility_probe.py` after an Ollama upgrade.
 
 ## Repo layout
@@ -80,12 +82,13 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
 | Path | Contents |
 |---|---|
 | `UnityProject/Packages/com.agenerela.framework/` | The package — everything shippable |
+| `UnityProject/Packages/com.agenerela.sdcpp/` | A second package, local image models: stable-diffusion.cpp in-process behind `IImageProvider` (DR-028). Its native builds and model files are downloaded into `StreamingAssets` and never committed |
 | `UnityProject/Assets/Evaluation/` | The labelled prompt set, its 76 prompts so far (#13, #85), and `agent.json`, the agent they are measured against; its `README.md` documents the format. The package's `EvalRunner` (#145) scores it in an A/B run, and the Prompt Set window (#134) writes and labels it. `Interim/` beside it is a 389-prompt set written and labelled by AI models, used until #147's curated set exists |
 | `Demos/<Game>/` | Demo games — one full Unity project each, loading the package by relative path (DR-010). So far `GreyBoxVillage/` (#153), `GreyBoxVillageClassic/` (the pre-v2 village, kept for comparison), `LivingVale/` (#69) and `GreyBoxStrategy/` (#20, headless so far, with a model seat); `Demos/README.md` lists the rest planned |
 | `docs/` | Build plan, llm-wiki, screen designs and course materials — [`docs/README.md`](docs/README.md) maps them |
 | `tools/benchmarks/` | Standalone Python probes, no Unity required |
 | `tools/branding/` | The logo as 3D-printable pins and signs, 4K stills and a 4K animation with sound, all built in Blender from the logo's traced geometry |
-| `tools/live-runs/` | Kits that `docs/run-requests/` points to, so any machine repeats a live run exactly: `model-sweep/` runs a list of models through `EvalRunner` |
+| `tools/live-runs/` | Kits that `docs/run-requests/` points to, so any machine repeats a live run exactly: `model-sweep/` runs a list of models through `EvalRunner`, and `runner/` plays requests on the RTX 5080 machine from a queue on `test`, resumably |
 | `tools/ci/` | `hygiene.py`, every check CI runs, runnable on your machine and as a pre-commit hook; `release.py`, the mechanical steps of a release |
 | `tools/comfyui/` | The asset server: ComfyUI in Docker on the lead's RTX 5080 machine, making 3D models, sounds and images for the demo games, and `comfy.py`, which agents call it with |
 | `tools/ollama-server/` | Ollama in Docker on the same RTX 5080 machine, behind a gateway that wants a key, so the laptop runs Unity, the live tests and `tools/live-runs/` on that card; `ollama_remote.py` checks it |
@@ -217,6 +220,10 @@ CI check or a test starts enforcing a lesson, delete it from this list.
   test whose `Task` ends cancelled as passed, so a cancelled decision hides a failure.
 - **After merging `test` into a branch, diff it against the branch's head before the merge.**
   A merge with `test` silently dropped #90's memory tests and docs; c9d6160 restored them.
+- **Before every push, read `git diff --stat origin/test...HEAD` and `git diff --diff-filter=D --name-only origin/test...HEAD`.**
+  The first must list only your files and the second is usually empty. A `git reset --soft origin/test` after
+  `test` has moved commits your old tree on top of the new head and silently reverts everything merged since:
+  #343 would have deleted typed parameters (#342) and #344 a UI slice, both on 16 November, both green in CI.
 - **Check a pull request is still open before pushing to it** (`gh pr view <n> --json state`).
   Green pull requests merge fast: a commit pushed to #37 after its merge never reached `test`
   and had to become #38.
@@ -228,7 +235,7 @@ CI check or a test starts enforcing a lesson, delete it from this list.
 
 ## Current state
 
-**Phases 1, 2 and 3 are complete.** Phase 1 (Core, Actions, Schema) closed on 11 October when
+**Phases 1 to 4 are complete.** Phase 1 (Core, Actions, Schema) closed on 11 October when
 the five checks in #11 passed. Phase 2 (Ollama provider, queue, memory) closed on 25 October
 when the live checks in its gate (#94) passed, and is released as 0.3.0. Its issues off the
 gate's path, observation sources (#91), the provider config asset (#92) and `AgentBehaviour`
@@ -238,8 +245,14 @@ gate's path, observation sources (#91), the provider config asset (#92) and `Age
 3 November** when its gate (#110) passed: the guards between the provider and the handler, that
 is the pipeline (#106), target grounding (#105), its fallback rule (#107), developer guards
 (#108) and contained refusals (#109). Its live run scored 19/20 on `qwen3.5:2b` with the guards
-on, 18/20 without (findings, 3 November). **Phase 4 (Evaluation harness) is next**, due
-7 December.
+on, 18/20 without (findings, 3 November). **Phase 4 (Evaluation harness) closed on 3 December**
+when its gate (#150) passed: 209 labelled prompts, more than half of them game-triggered (#147), the
+A/B runner and its report of five outcomes (#145), agreement with a second pass, the AI-assisted record
+DR-032 counts (#148), and the methodology checklist (`docs/llm-wiki/measuring.md`). Its live A/B, guards
+on against none, scored 184/184 on `qwen3.5:4b` and 149/149 on `qwen3.5:2b`, and every answer a guard
+stopped was wrong (findings, 1 December). The A/B runs it makes possible are #151. Phases 3 and 4 are released together as 0.5.0 (#445), since 0.4.0
+went out only as previews. **Phase 5 (Editor
+tooling) is next.**
 
 Beside the phases: the Prompt Set window, where the evaluation set's next prompts and second
 labels will come from (#134), the demo

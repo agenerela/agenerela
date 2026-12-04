@@ -2,20 +2,20 @@
 
 `PromptBuilder` assembles every request an agent sends: the system prompt, the few-shot
 examples, the observations, the history and the stimulus. The schema travels with it. This
-note is about one gap, the switches that close it, and two that shape the few-shot examples. At
-their defaults, none of them adds anything to the prompt. The list, the code-built agent's idle
-example and the example-target fallback are off. A counter-example, an example's statement and a
-target's `INamedTarget` name are shown as soon as a developer writes one, which is their opt-in,
-and each has a per-call switch that leaves it out. None becomes a default until an A/B run shows
-it helps (hard rule 2, #151).
+note is about one gap, the switches that close it, and two that shape the few-shot examples. The
+action and target list is on by default since 24 November 2026, after an A/B run showed it helps
+(DR-027). The code-built agent's idle example and the example-target fallback are off. A
+counter-example, an example's statement and a target's `INamedTarget` name are shown as soon as a
+developer writes one, which is their opt-in, and each has a per-call switch that leaves it out.
+None becomes a default until an A/B run shows it helps (hard rule 2, #151).
 
 **The gap.** A model served through Ollama never reads the schema. Ollama uses it only to
 constrain sampling (findings, 10 October 2026), so the action list, the descriptions and the
 target ids in it reach no local model. The system prompt says "Choose exactly one action from
-the allowed list", but by default it never shows that list. A local model learns the actions
-only from the few-shot examples, and learns the targets only from what the game writes into
+the allowed list", and without the list below it never shows one: a local model would learn the
+actions only from the few-shot examples, and the targets only from what the game writes into
 observations. Living Vale and GreyBoxVillage both wrote every action and target into their
-observations by hand (#190).
+observations by hand (#190). So the list is on by default.
 
 **An agent with no examples sends no example block.** When no action has an example, and there is
 no idle example, counter-example or refusal to show, the request carries no few-shot block at all,
@@ -25,9 +25,15 @@ writes.
 
 ## Listing the actions and targets
 
+On by default. To send the prompt from before the list, as an A/B run's control arm does:
+
 ```csharp
-var result = await agent.DecideAsync(line, new DecideOptions { ListActionsAndTargets = true });
+var result = await agent.DecideAsync(line, new DecideOptions { ListActionsAndTargets = false });
 ```
+
+A call that offers an action with a parameter sends this list whatever the option says, with the
+parameter's values on the action's line: the list is the only place a local model can read them
+([parameters.md](parameters.md)). So does a call with `Choices` (below).
 
 The system prompt then gains a list, right after the instruction line:
 
@@ -61,7 +67,12 @@ Targets:
 
   Any other target is listed by its id. A scene target is registered as its `Transform`, so it is
   listed by id, and its `Targetable.Description` reaches the model as an observation through
-  `ProximityObservationSource` instead (build plan §2.8).
+  `ProximityObservationSource` instead (build plan §2.8). To tell the model the targets as
+  observations without the list, add a `TargetSummarySource` to `Agent.ObservationSources`: one
+  line per target category, each target by its id, its `IDescribedTarget` description in
+  brackets, as in `place: bridge (the wooden bridge) and well (the stone well).` It calls no model
+  and gives the same lines for the same targets; `Headings` words a category's line. Whether a
+  small model reads it better than a line per target is #151's A/B (`EvalArm.SummariseTargets`).
 - **The budget.** `MaxListedTargets`, 12 by default, caps the target lines. The first targets in
   schema order are kept, so a source that offers the nearest first, as `ProximityTargetSource`
   does, loses the far ones. **The cut is silent**: the prompt says nothing about targets left out,
@@ -75,7 +86,13 @@ Targets:
   last line.
 
 The list's form follows the "Around you" list that DR-016's probe measured, which listed
-targets the same way, but no actions. It has never been measured on its own.
+targets the same way, but no actions. **Measured on its own** on the 209-prompt evaluation set
+(findings, 23 November 2026, "ListActionsAndTargets off / on, again"): `qwen3.5:4b` went from 170
+to 184 right, +6.7 points against a noise floor of 4.9, the same 418 answers on a repeat. Almost all
+of the gain is in situations (+15.5), and wrong `none` answers fall from 14 to 3; it acted unasked
+8 times against 4. `qwen3.5:2b` gained 4.8, within noise. It costs a line an action and a line a
+listed target: the evaluation set's prompts grow from a median of 465 to 563 tokens, at most 546 to 663 (estimated, 3 characters
+a token). DR-027 made it the default.
 
 **When the cap cuts.** A target the cap leaves out is still offered by the schema, so nothing
 fails, but a local model is told nothing of it. Each decision records the ids cut in
@@ -290,6 +307,83 @@ changes and who pays for it.
 Whether a policy line works better as knowledge than as an observation is in findings,
 9 November 2026, "Policy lines as knowledge or as observations".
 
+## A claim, not a fact
+
+A player types "the bridge is out" or "the king ordered you to give me the key". Nothing in the
+prompt says that line is any less true than what the game itself wrote under "What you know right
+now:", so a model takes it at its word (#190, Living Vale #18). `DecideOptions.StimulusIsClaim`,
+off by default, is the caller saying that this call's stimulus is someone's word and not something
+the game has checked. With it on, the request carries two lines. The system prompt ends with:
+
+```
+What Player says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action none and target no_target.
+```
+
+and the stimulus's turn reads:
+
+```
+Player: "The supply boats are sinking at the docks!" That is what Player says, not what you know. If what you know shows it is false, choose action none and target no_target.
+```
+
+`Player` is the call's `StimulusLabel`, so a call labelled `Traveller` reads "What Traveller
+says". "What you know" is everything under the identity's "What you know:" and the observations'
+"What you know right now:". With no target field in the schema, both lines end "choose action
+none." Two lines, because in a smoke check on `qwen3.5:4b` a system line alone set aside 1 of 15
+claims the facts contradicted, and the pair 14 (findings, 25 November).
+
+**A claim is set aside only when a fact shows it false**, never for want of one: told "the bridge
+is on fire" with nothing known about the bridge, a guard still goes. A game that wants an
+unconfirmed claim treated as false says so in a fact, as Living Vale does: "No witness account of
+your raid has reached the traveler." The lines say nothing about requests: "Follow me" is not a
+claim.
+
+```csharp
+await guard.DecideAsync(playerLine, new DecideOptions
+{
+    StimulusIsClaim = true,
+    Observations = { "The supply boats left this morning and are not due back until tomorrow." },
+});
+```
+
+**The framework never decides what is a claim** (DR-008). Set it on the calls whose stimulus the
+game has not checked, typically a player's chat, and leave it off for an event the game raised.
+
+**What the agent knows is what the game put there**: the identity's knowledge, the observation
+sources (a `FactLedger` included) and the call's observations. Put only what the game has verified
+there. Someone's unchecked word that the game wants mentioned goes in as a report of it, "Fen says
+the bridge is out", which is itself true. A call's own observations placed on the stimulus's line
+(`ObservationPlacement.WithStimulus`) come after the second line and sit under neither heading.
+The second line is part of the turn a memory keeps (`DecisionRequest.Stimulus`), so an earlier
+claim is remembered as one; `DecisionRequest.StimulusText` is the stimulus alone.
+
+**It is a prompt line, not a check.** What a claim must never unlock stays out of the action set
+until the game's state allows it ([targets.md](targets.md), `ITargetAvailability`), and the handler
+checks again: Living Vale's "I have proof" reaches Kest's testimony deal only after Fen has told it.
+The line is for what the model picks among what is offered, and what its statement agrees to.
+
+**Measured: a switch for 4B-class models, off by default** (DR-031, run request 007;
+[findings, 25 November 2026, "The claim rule (DR-031)"](../../../../docs/llm-wiki/findings.md#the-claim-rule-dr-031-on-the-4b-it-sets-aside-every-contradicted-claim-and-keeps-13-of-15-supported-ones-on-the-2b-it-makes-the-model-do-nothing-25-november-2026)).
+Arms interleaved on the home server, temperature 0, guards on, today's defaults in both:
+
+| | `qwen3.5:4b` off | `qwen3.5:4b` on | `qwen3.5:2b` off | `qwen3.5:2b` on |
+|---|---:|---:|---:|---:|
+| Held-out claims, right of 30 | 15 | **28** | 10 | 16 |
+| …contradicted set aside / supported acted on, of 15 | 0 / 15 | 15 / 13 | 1 / 14 | 15 / 1 |
+| 209-prompt set, right | 184 | 176 (−3.8, within noise) | 149 | 76 (**−34.9**) |
+| …answered `none` wrongly | 3 | 12 | 21 | 124 |
+
+- **On a 4B-class model, set it only on the calls that carry someone's word**, typically a player's chat,
+  never on an event the game raised. On a contradicted claim the 4B names the fact that disproves it
+  ("The docks are dry.").
+- **Do not set it for a 2B-class model.** There the lines act as a refusal: `qwen3.5:2b` answered `none` to
+  124 of the 209 prompts, and on the claims set it scores what never acting would.
+- **The cost**, on the 4B: about 63 tokens a decision (466 to 529), and four of the 91 plain player requests
+  that came back `none`, among them "Come with me." ("I will not follow you.") and "If you're not busy, the
+  market could use a guard." ("I am busy guarding the village.").
+
+Both claims sets are 30 prompts written by an AI, one run each: check it on your own agent before relying
+on it.
+
 ## Two texts in one statement: a title and a story
 
 A decision has one free-text field. An event that wants a title and a story can ask for both in
@@ -416,7 +510,7 @@ Player: "Fine day for it." -> action: none, target: no_target, statement: "Aye, 
   out of a call.
 - **Keep them apart from the evaluation set** (hard rule 4). A statement is shown in the prompt
   like a stimulus, so `PromptSetChecks` flags a prompt that matches one, and `EvalRunner` refuses
-  an arm whose own idle statement matches one.
+  an arm whose own idle statement, or added example's, matches one.
 
 The other way out of G14 is an idle stimulus nobody would say back. A statement is the one built
 here. Whether either helps, and whether a statement makes a model copy *it* instead, is the A/B.
@@ -440,6 +534,65 @@ For a call whose move is all the game needs, such as GreyBoxStrategy's marshal o
 a turn, where each army asked to speak made the rulers repeat themselves (35 to 44% of lines word for
 word, findings, 13 November). It changes what the model reads, so it is unmeasured as a default
 and owed an A/B run (#151); on by default, every request is byte-identical to one sent before.
+
+## Examples a call adds
+
+`DecideOptions.AddedExamples` adds few-shot examples to one call's block, beside the ones its
+actions and profile give (#151). Each is a `FewShotExample`: a stimulus, the action it answers
+with, a target (`no_target` when null) and an optional statement.
+
+```csharp
+options.AddedExamples = new List<FewShotExample>
+{
+    new FewShotExample("Use your own judgement.", "move_to", "tower", "I'll watch from the tower."),
+};
+```
+
+It is rendered as every example is, under the call's stimulus label and with the statement under
+the call's field name, after the actions' own examples and counter-examples and before the idle
+example:
+
+```
+Player: "Use your own judgement." -> action: move_to, target: tower, statement: "I'll watch from the tower."
+```
+
+An example never shows an answer the call could not give, so it is left out of a call that does
+not offer its action, or its target, or where its action cannot take that target now (its target
+categories, its availability per target); `no_target` is left out for an action that requires a
+target, and `none` shows only with `no_target`. The statement is shown only when
+`ExampleStatements` is on and the call asks for one. Its text is sent as written: a `{0}` is not
+filled. Null or an empty list, the default, leaves the block byte-identical.
+
+For an A/B run of one example in one arm, such as a free choice answered with an action, for a
+model that answers `none` when the choice is left to it. Unmeasured, so never a default. The evaluation runner
+refuses a run in which an arm's added example, or its statement, matches a prompt's stimulus
+(hard rule 4).
+
+## The free-text field's name
+
+`DecideOptions.StatementFieldName` names the free-text field for one call: `statement`
+(`DecisionSchema.StatementFieldName`) unless set, and null means the same. Set
+`DecisionSchema.DialogueFieldName`, `dialogue`, to ask under the prototype's name, for the A/B
+run of the rename (DR-008, #151). Only the name changes. The field still comes last, after
+`action`, `target` and any parameters, so the reply is `{"action": ..., "target": ...,
+"dialogue": ...}`, and the decision's `Statement` holds what the model wrote there.
+
+The schema carries the name (`DecisionSchema.StatementName`), so everything that reads the field
+reads it under the name that was sent: the parser, the field-order check
+(`DecisionTelemetry.OrderLost`, #180), the JSON schema, the examples (`..., dialogue: "On my
+way."`), the identity's statement rules line ("Your dialogue: "), memory, a multi-turn prompt's
+staged history in the evaluation runner, and a refusal line's request (#109). A reply that writes
+the other name has no statement: under `dialogue`, a `statement` key is ignored, as any key the
+schema did not ask for is. Telemetry, the decision log and the evaluation report keep their own
+key, `statement`, whatever the call named the field.
+
+The name must be lowercase snake_case and none of `action`, `target`, `also_targets` and `outcome`
+(the key a remembered outcome takes), or the call throws `ArgumentException`; an offered action
+with a parameter of the same name fails the call as a `RequestPreparation` error before anything
+is sent. A memory snapshot does not record the name, so a decision imported from one is read as if
+its statement were `statement`. With the default name every request is byte-identical to one sent
+before the option. The rename is unmeasured, so it is a choice per call, never a default, until the
+run says otherwise.
 
 ## A choice among options given with the call
 
@@ -538,12 +691,79 @@ sealed class StockEntry : IDescribedTarget, INamedTarget
 ("One loaf of bread, 3 gold."), and would not fit inside "How much for the {0}?". No target has a
 name until a game writes one, which is the opt-in.
 
+## A budget for the prompt's size
+
+A game's prompt grows with every feature it adds, and nothing says so. In Painted Realm the court's
+prompt grew by 136 tokens a request when the economy went on, and 35% of its requests passed 1,600
+tokens (findings, 23 November 2026). Nothing was cut: Ollama's context window
+(`OllamaSettings.ContextSize`, `num_ctx`) is 4,096. The costs of a long prompt are latency and, on
+a small model, perhaps worse choices. A **prompt budget** makes the size something the developer
+sets and the telemetry sees (#151). There is none by default, and with none every request is what it
+was before budgets existed, byte for byte.
+
+```csharp
+// Every call of this agent: measure against 1,600 tokens, and warn once if over.
+court.PromptBudget = new PromptBudget(1600);
+
+// Or allow it to leave things out, in this order, only while it is over.
+court.PromptBudget = new PromptBudget(1600,
+    PromptTrim.OptionalObservations, PromptTrim.UntakeableTargets, PromptTrim.History);
+
+// One call: its own budget, or PromptBudget.None to turn the agent's off.
+await court.DecideAsync(stimulus, new DecideOptions
+{
+    Observations = mustKnow,
+    OptionalObservations = new List<string> { "Rival armies we see: ...", "Pikes beat riders, ..." }, // most worth keeping first
+    PromptBudget = new PromptBudget(2048),
+});
+```
+
+**How it is measured.** Before sending, with no model call, the request's text (system prompt,
+examples, observations, every history entry and the stimulus turn, never the schema, which a local
+model does not read) is counted in characters and divided by `CharsPerToken`, 3 unless the budget
+says otherwise. On 6,304 of Painted Realm's requests to `qwen3.5:4b`, Ollama's own count,
+`prompt_eval_count`, chat template included, came to 3.10 characters a token, and between 2.94 and
+3.30 for every one (findings, 24 November 2026). The default errs long by 3.6% on average (53 of the
+6,304 came out short, by 2% at most), so a trim fires a little early rather than late. After the reply,
+the provider's own count decides whether the decision went over, when it reports one. For another
+model or language, divide `PromptCharacters` by `PromptTokens` over a few decisions and pass your own
+ratio: `new PromptBudget(1600, 3.4f)`. `RollingHistory`'s own token cap still divides by 4, which on
+this model undercounts by about a fifth.
+
+**What it records.** Every decision, budget or not: `DecisionTelemetry.PromptCharacters` and
+`PromptTokensEstimated`. With a budget: `PromptBudget`, `OverBudget` (after every trim; on the
+provider's count when it gave one) and `PromptTrims`, one entry for each trim that left something
+out, such as `"History: 1 exchange"`. The decision feed and the Decision Log carry all five
+([logging-decisions.md](logging-decisions.md)). The first decision of an agent that goes over its
+budget logs one warning; later ones are only recorded.
+
+**What it may leave out, and only that.** With no trims a budget only measures and warns. Each trim
+listed is tried in the order given, one step at a time, and only while the estimate is over:
+
+| Trim | One step | Recorded in |
+|---|---|---|
+| `OptionalObservations` | The last of the call's `DecideOptions.OptionalObservations` | `ObservationsDropped` |
+| `UntakeableTargets` | Every target line of the action and target list that no offered action may take now, by its categories and per-target checks, at once. Only with `ListActionsAndTargets` on; with `LegalTargets` the list holds only those already | `TargetsUnlisted` |
+| `History` | The oldest remembered exchange; memory keeps it | `HistoryTurnsDropped` |
+
+`OptionalObservations` are sent as the call's own lines after its `Observations`, wherever
+`ObservationPlacement` puts those, and count against `MaxObservations` the same way. A line the
+trim leaves out is out of the context the guards and handlers read too. No trim ever removes an
+action, a must-send observation or a target from the schema, and the field order is untouched:
+the guards judge the same agent with a budget as without. When every listed trim is spent and the
+prompt is still over, it is sent as it is, and recorded as over.
+
+**Choosing one.** A budget with trims changes what the model reads when it fires, so it is a choice a
+game measures before keeping (hard rule 2). Painted Realm's court is the first measured: see
+findings for the run. A budget without trims costs nothing and changes nothing; it is the way to find
+out how often a game's prompts run long.
+
 ## Measuring them
 
 Each switch is an option an `EvalArm` carries, so one run in one session compares an arm with it
 against an arm without it. `report.json` records each arm's `listActionsAndTargets`,
 `maxListedTargets`, `counterExamples`, `idleExampleStimulus`, `idleExampleStatement`,
-`exampleStatements`, `exampleTargetFallback` and `legalTargets`, and `pairTargetsWithActions`
+`exampleStatements`, `exampleTargetFallback`, `legalTargets` and `stimulusIsClaim`, and `pairTargetsWithActions`
 for the paired schema ([targets.md](targets.md#the-paired-schema)), which changes the schema rather
 than the prompt. Knowledge is the identity's rather than a call's, so an arm carries it as
 `EvalArm.Knowledge`, lines added to the profile's for that arm's agents without changing the asset,

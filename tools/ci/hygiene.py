@@ -37,6 +37,7 @@ not staged is not checked.
 import argparse
 import ast
 import collections
+import glob
 import html
 import json
 import os
@@ -543,8 +544,20 @@ def check_version():
               f"Between releases the version stays at the last release; docs/RELEASING.md says how to cut one.",
               file=changelog)
         fail = True
+    # Every other package that depends on the framework names this version (DR-028): Unity
+    # resolves an embedded framework older than the pin as an error, and a pin left at the last
+    # release says the package was built against a framework it was not.
+    for path in sorted(glob.glob("UnityProject/Packages/*/package.json")):
+        path = path.replace("\\", "/")
+        if path == f"{FRAMEWORK}/package.json":
+            continue
+        pin = (json.load(open(path, encoding="utf-8")).get("dependencies") or {}).get("com.agenerela.framework")
+        if pin is not None and pin != manifest:
+            error(f"This package depends on com.agenerela.framework {pin}, but the framework is {manifest}. "
+                  f"python tools/ci/release.py prepare <version> moves both; set it to {manifest}.", file=path)
+            fail = True
     if not fail:
-        print(f"OK: package.json, AgenerelaInfo.Version and CHANGELOG.md agree on {manifest}")
+        print(f"OK: package.json, AgenerelaInfo.Version and CHANGELOG.md agree on {manifest}, and every package pins it")
     return not fail
 
 
@@ -659,7 +672,9 @@ def check_scene():
     An agent must be able to exist with no scene: a country in GreyBoxStrategy has no
     Transform, and an EditMode test has no scene at all (DR-011, build plan section 1.2).
     So scene types and calls may appear only under Runtime/Unity/. UnityEngine itself is
-    fine - Awaitable, ScriptableObject and [Tooltip] need no scene.
+    fine - Awaitable, ScriptableObject and [Tooltip] need no scene. Audio playback counts as
+    scene work: an AudioSource is a Component, and DR-024 keeps providers to plain audio data,
+    with AudioClip and AudioSource only in Runtime/Unity/.
 
     Also: UnityEditor anywhere in Runtime/ must sit inside #if UNITY_EDITOR. Unguarded, it
     compiles in the editor and breaks every player build, and nothing else here would
@@ -672,6 +687,7 @@ def check_scene():
     scene = re.compile(
         r"\b(GameObject|MonoBehaviour|Component|Transform|RectTransform|Camera"
         r"|SceneManager|SceneManagement|Physics|Physics2D"
+        r"|AudioSource|AudioClip|AudioListener"
         r"|GetComponents?(?:InChildren|InParent)?|AddComponent"
         r"|Find(?:Any|First)?Objects?(?:Of|By)Type|FindWithTag|FindGameObjectsWithTag)\b")
     editor = re.compile(r"\bUnityEditor\b")
@@ -844,8 +860,14 @@ def check_probes():
         except SyntaxError as e:
             errors.append((f"Does not compile: {e.msg}", f, e.lineno))
             continue
+        here = posixpath.dirname(f)
         siblings = {posixpath.splitext(posixpath.basename(p))[0] for p in probes
-                    if posixpath.dirname(p) == posixpath.dirname(f)}
+                    if posixpath.dirname(p) == here}
+        # A kit's own package (a folder with __init__.py) beside the script or beside its folder,
+        # as tools/live-runs/runner/runner/ is to runq.py and to tests/: local code, not a dependency.
+        siblings |= {posixpath.basename(posixpath.dirname(p)) for p in probes
+                     if posixpath.basename(p) == "__init__.py"
+                     and posixpath.dirname(posixpath.dirname(p)) in (here, posixpath.dirname(here))}
         imports = []
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

@@ -17,6 +17,13 @@ namespace GreyBoxStrategy.Realm
     {
         private DevCommands dev;
         private bool autoOrders;
+        // autoplay advice: your plan is the advisor's whole plan; seconds this turn has waited for it.
+        private bool autoAdvice;
+        private float adviceWaited;
+        /// <summary>How long autoplay advice waits for the advisor before holding the turn instead.</summary>
+        private const float AdviceWaitSeconds = 240;
+        /// <summary>The dev menu's autoplay, in any mode: storyteller windows close by themselves rather than stop it.</summary>
+        private bool autoplaying;
         private float fps, devTick;
         private Recording sourceRecording;
 
@@ -78,8 +85,8 @@ namespace GreyBoxStrategy.Realm
             c.Add("writs-rule", "writs-rule <country> [seed] [storyteller preset]", "rule a country on the writs turn against four stand-in rulers through the real agents, and a stand-in storyteller with a preset; no server, no card",
                 a => { if (a.Length < 1) return "Name a country."; if (started) return "A game is running: Esc, then Main menu, first."; string why = Preset(a, 2); if (why != null) return why;
                        ui.HideMenu(); StartRuleScriptedWrits(a[0], a.Length > 1 ? int.Parse(a[1]) : 3, GameSetup.ConquestPreset, StoryArms.For(a.Length > 2 ? a[2] : null)); return $"writs rule game, {a[0]}, stand-in rulers{(a.Length > 2 ? ", storyteller " + a[2] : "")}"; });
-            c.Add("writs-rule-world", "writs-rule-world <small|medium|large|huge> [seed] [seat] [countries] [model]",
-                "rule the realm in a seat (0 is the first) of a generated world on the writs turn: stand-in rulers through the real agents, or a model on the RTX 5080 when one is named",
+            c.Add("writs-rule-world", "writs-rule-world <small|medium|large|huge> [seed] [seat] [countries] [model|scripted] [storyteller preset]",
+                "rule the realm in a seat (0 is the first) of a generated world on the writs turn: stand-in rulers through the real agents, or a model on the server when one is named; a preset adds a storyteller (a stand-in one with scripted); none or off plays without one",
                 a =>
                 {
                     Need(a.Length >= 1, "Give a size.");
@@ -88,10 +95,41 @@ namespace GreyBoxStrategy.Realm
                     string why = new MapSettings { Size = size, Shape = LandShape.Continent }.WhyInvalid(countries);
                     if (why != null) return why;
                     Need(seat >= 0 && seat < countries, $"A seat from 0 to {countries - 1}.");
-                    bool scripted = a.Length < 5;
-                    StartGeneratedRule(size, LandShape.Continent, seed, countries, seat, scripted ? null : a[4], scripted);
-                    return $"a {size} world, seed {seed}, {countries} countries: you rule seat {seat}, {(scripted ? "stand-in rulers" : a[4])}";
+                    bool scripted = a.Length < 5 || a[4] == "scripted";
+                    string preset = Preset(a, 5); if (preset != null) return preset;
+                    string arm = a.Length > 5 && a[5] != "off" ? StoryArms.For(a[5]) : StoryArms.For("off");
+                    StartGeneratedRule(size, LandShape.Continent, seed, countries, seat, scripted ? null : a[4], scripted, GameSetup.ConquestPreset, arm);
+                    return $"a {size} world, seed {seed}, {countries} countries: you rule seat {seat}, {(scripted ? "stand-in rulers" : a[4])}{(a.Length > 5 && a[5] != "off" ? ", storyteller " + a[5] : ", no storyteller")}";
                 });
+            c.Add("rule-new", "rule-new classic|<small|medium|large|huge> <country|seat> [seed] [model]",
+                "New game → Rule exactly as the menu starts it, its defaults unchanged (writs turn, the storyteller's default preset, the advisor on, a ruler from describe): Classic by country, a generated world by seat",
+                a =>
+                {
+                    Need(a.Length >= 2, "classic or a world size, then a country (or a seat on a generated world).");
+                    if (started) return "A game is running: Esc, then Main menu, first.";
+                    var choice = new NewGameChoice { Rule = true, Generated = a[0] != "classic" };
+                    if (choice.Generated) { choice.Size = (MapSize)Enum.Parse(typeof(MapSize), a[0], true); choice.Slot = int.Parse(a[1]); }
+                    else choice.Country = a[1];
+                    if (a.Length > 2) choice.Seed = int.Parse(a[2]);
+                    if (a.Length > 3) choice.Model = a[3];
+                    choice.RulerPersona = described?.Persona ?? ""; choice.RulerBanner = described?.Banner ?? "";
+                    ui.HideMenu();
+                    StartNewGame(choice);
+                    return $"rule game: {(choice.Generated ? $"seat {choice.Slot} of a {a[0]} world" : choice.Country + " on the Classic board")}, seed {choice.Seed}, {choice.Model}, storyteller {choice.Storyteller}, advisor {(choice.AdvisorFor ? "on" : "off")}";
+                });
+            c.Add("describe", "describe <your ruler> | <your banner>", "New game → Rule's Describe your ruler, for the next rule game: either side of the bar may be empty",
+                a => { var parts = string.Join(" ", a).Split('|'); DescribeNextRuler(parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : ""); return "the next ruler: " + (described?.ToString() ?? "the game's own"); });
+            c.Add("art", "art [server|local|off]", "where pictures are painted (Settings → Painted art), and what the court and the event painter have done",
+                a =>
+                {
+                    if (a.Length > 0)
+                    {
+                        var to = (ArtBackend)Enum.Parse(typeof(ArtBackend), a[0], true);
+                        var next = (settings ?? new GameSettings()).Clone(); next.Art = to; SettingsChanged(next);
+                    }
+                    return ArtReport + $"; card picture: {ui.EventPictureState ?? "no card"}";
+                });
+            c.Add("table-open", "table-open", "open the card of the last random table event played (a harvest, bandits, unrest)", _ => OpenLastTableEvent());
             c.Add("plan", "plan court <move> | court2 <move> | <army> <march province|hold> | end", "the writs turn's orders, as the panel and the map give them (rule mode)", a => WritsPlanCommand(a));
             c.Add("writs-live", "writs-live classic|<size> [seed] [turns] [model]", "model rulers play the writs turn live on the RTX 5080, a court and a marshal each (the lock, its pause file and the server are checked first)",
                 a => LiveWritsCommand(a, null));
@@ -112,8 +150,15 @@ namespace GreyBoxStrategy.Realm
             c.Add("speed", "speed <x>", "playback speed, 0.25 to 32", a => { Need(a.Length == 1, "Give a speed."); speed = Mathf.Clamp(float.Parse(a[0], System.Globalization.CultureInfo.InvariantCulture), 0.25f, 32f); ui.SetPlaying(playing, speed); return $"speed {speed}×"; });
             c.Add("play", "play", "play", _ => { playing = true; ui.SetPlaying(true, speed); return "playing"; });
             c.Add("pause", "pause", "pause", _ => { Pause(); return "paused"; });
-            c.Add("autoplay", "autoplay on|off", "play to the end at 8×; in rule mode, hold every turn, refuse every envoy and take every dilemma's default",
-                a => { bool on = a.Length == 0 || a[0] == "on"; autoOrders = on && rule != null; if (on) { speed = Math.Max(speed, 8); playing = true; ui.SetPlaying(true, speed); } return on ? "autoplay on" : "autoplay off"; });
+            c.Add("autoplay", "autoplay on|off|advice", "play to the end at 8×; in rule mode, hold every turn (advice: give the advisor's whole plan, as \"The advice is your plan\"), refuse every envoy and take every dilemma's default",
+                a =>
+                {
+                    bool on = a.Length == 0 || a[0] == "on" || a[0] == "advice";
+                    autoOrders = on && rule != null; autoplaying = on; autoAdvice = autoOrders && a.Length > 0 && a[0] == "advice"; adviceWaited = 0;
+                    if (autoAdvice && !(rule.Writs && rule.AdvisorOn)) { autoAdvice = autoOrders = autoplaying = false; return "advice needs a writs rule game with the advisor on"; }
+                    if (on) { speed = Math.Max(speed, 8); playing = true; ui.SetPlaying(true, speed); }
+                    return !on ? "autoplay off" : autoAdvice ? "autoplay on, taking the advisor's plan every turn" : "autoplay on";
+                });
 
             // ---- state (rule games: they own the turn loop) ----
             foreach (string name in DevEdits.Names)
@@ -163,6 +208,27 @@ namespace GreyBoxStrategy.Realm
                 string path = DevPath(a.Length > 0 ? a[0] : $"shot-{DateTime.Now:yyyyMMdd-HHmmss}", ".png");
                 ScreenCapture.CaptureScreenshot(path);
                 return path;
+            });
+            // ---- the demo video (Screen/Demo/): a timeline played over a replay ----
+            c.Add("demo", "demo <timeline>", "play a demo video's timeline over its replay: sample, or a path; start it from the start menu", a =>
+            {
+                Need(a.Length >= 1, "Name a timeline, such as sample.");
+                return DemoDirector.Begin(this, string.Join(" ", a));
+            });
+            c.Add("demo-status", "demo-status", "where the demo is", _ => DemoDirector.Active == null ? "no demo" : DemoDirector.Active.Status);
+            c.Add("demo-stop", "demo-stop", "stop the demo and take its overlay away", _ =>
+            {
+                if (DemoDirector.Active == null) return "no demo";
+                Destroy(DemoDirector.Active);
+                return "stopped";
+            });
+            c.Add("demo-find", "demo-find <selector>", "what a demo selector finds on screen, and where", a =>
+            {
+                Need(a.Length >= 1, "Give a selector.");
+                var found = DemoSelector.Parse(string.Join(" ", a)).All(document.rootVisualElement, DemoTree.Shown);
+                if (found.Count == 0) return "nothing";
+                return string.Join("\n", found.Take(12).Select(e => $"{e.GetType().Name} #{e.name} .{string.Join(".", e.GetClasses())} {DemoTree.OnPanel(e)} \"{(e as UnityEngine.UIElements.TextElement)?.text}\""))
+                    + (found.Count > 12 ? $"\nand {found.Count - 12} more" : "");
             });
             c.Add("save-recording", "save-recording [name]", "save the game as a recording the replay can load", a =>
             {
@@ -324,7 +390,21 @@ namespace GreyBoxStrategy.Realm
             if ((devTick -= Time.unscaledDeltaTime) <= 0) { devTick = 0.5f; if (ui.DevOpen) ui.SetDevReadouts(Readouts()); }
             if (autoOrders && rule != null && !rule.Finished)
             {
-                if (rule.WaitingFor == RuleSession.Waiting.Orders && ui.OrdersRequest != null) { ui.Chosen = Move.Hold; EndTurn(); }
+                if (rule.WaitingFor == RuleSession.Waiting.Orders && ui.OrdersRequest != null)
+                {
+                    if (autoAdvice && rule.Writs)
+                    {
+                        // Wait for the advice while it is being decided, then give it whole; without one, hold.
+                        if (rule.AdvisorThinking && (adviceWaited += Time.unscaledDeltaTime) < AdviceWaitSeconds) return;
+                        adviceWaited = 0;
+                        if (rule.Advice != null) ui.Plan = RuleSession.WritsPlan.From(rule.Advice);
+                        EndTurn();
+                        // A plan the rules refuse leaves the turn waiting: hold it instead.
+                        if (rule.WaitingFor == RuleSession.Waiting.Orders && ui.OrdersRequest != null) { ui.Plan = new RuleSession.WritsPlan(); EndTurn(); }
+                        return;
+                    }
+                    ui.Chosen = Move.Hold; EndTurn();
+                }
                 else if (rule.WaitingFor == RuleSession.Waiting.Envoy) AnswerOffer(false);
                 else if (rule.WaitingFor == RuleSession.Waiting.Choice && rule.Choice != null) ChooseOption(rule.Choice.DefaultOption);
             }

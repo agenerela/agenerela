@@ -72,6 +72,12 @@ namespace GreyBoxStrategy.Replay
         SiegeTaken,
         /// <summary>R3's supply: an army with no stores lost soldiers to hunger, or starved.</summary>
         Hunger,
+        /// <summary>The human player merged armies in the council (#20): <see cref="ReplayEvent.ArmyOrder"/> has what it did.</summary>
+        ArmiesMerged,
+        /// <summary>The human player split an army in the council (#20): <see cref="ReplayEvent.ArmyOrder"/> has what it did.</summary>
+        ArmySplit,
+        /// <summary>Economy, E2: a court bought a market, barracks or farm in one of its provinces (<see cref="ReplayEvent.Building"/>).</summary>
+        Build,
     }
 
     /// <summary>An army at one moment, as the map draws its piece.</summary>
@@ -135,6 +141,9 @@ namespace GreyBoxStrategy.Replay
         public int Provinces;
         public int Income;
         public int Upkeep;
+        /// <summary>Economy (<c>GameRules.EconomyOn</c>): manpower, its cap and gain a turn, and the tax level; 0, 0, 0 and normal without it.</summary>
+        public int Manpower, ManpowerCap, ManpowerGrowth;
+        public TaxLevel Taxes = TaxLevel.Normal;
         public CountryState Clone() => (CountryState)MemberwiseClone();
     }
 
@@ -156,6 +165,8 @@ namespace GreyBoxStrategy.Replay
         /// <summary>Owner per province index (row × columns + column); null for neutral.</summary>
         public string[] Owners;
         public int[] Forts;
+        /// <summary>Economy, E2: each province's buildings, "market,farm" (empty for none); null without the economy.</summary>
+        public string[] Buildings;
         public int[] Garrisons;
         /// <summary>The writs turn: who occupies each province, by index; null where nobody does. Never null itself.</summary>
         public string[] Occupiers;
@@ -174,6 +185,7 @@ namespace GreyBoxStrategy.Replay
         {
             Owners = (string[])Owners.Clone(),
             Forts = (int[])Forts.Clone(),
+            Buildings = (string[])Buildings?.Clone(),
             Garrisons = (int[])Garrisons.Clone(),
             Occupiers = Occupiers == null ? new string[Owners.Length] : (string[])Occupiers.Clone(),
             Armies = Armies.Select(a => a.Clone()).ToList(),
@@ -208,6 +220,8 @@ namespace GreyBoxStrategy.Replay
     {
         public int Turn;
         public ReplayEventKind Kind;
+        /// <summary>A merge or a split (#20): what the order did, the armies as they stood after it.</summary>
+        public ArmyOrderRecord ArmyOrder;
         /// <summary>Whose move or whose event this is.</summary>
         public string Country;
         /// <summary>The province it concerns, or null.</summary>
@@ -223,8 +237,12 @@ namespace GreyBoxStrategy.Replay
         public string Statement = "";
         /// <summary>The decision behind it, or null for an upkeep event.</summary>
         public RecordedDecision Decision;
+        /// <summary>Rule mode: the advisor's decision behind a move of yours (<see cref="Recording.AdviceForYourMoves"/>), or null.</summary>
+        public RecordedDecision Advice;
         /// <summary>The state once this event has happened.</summary>
         public ReplayState After;
+        /// <summary>An upkeep line that is a random table event (a harvest, bandits, unrest): its record, for its card and picture; else null.</summary>
+        public EventRecord Table;
 
         public bool ChangesMap => Kind == ReplayEventKind.Capture || Kind == ReplayEventKind.Revolt || Kind == ReplayEventKind.TakeNeutral
                                   || Kind == ReplayEventKind.Treaty || Kind == ReplayEventKind.Broken;
@@ -239,6 +257,9 @@ namespace GreyBoxStrategy.Replay
         public string AttackMix, DefenceMix;
         /// <summary>A treaty's term (<c>demand_occupied</c>, <c>cede_occupied</c>, <c>offer_white_peace</c>), offered or landed.</summary>
         public string Term;
+        /// <summary>A <see cref="ReplayEventKind.Build"/>: "market", "barracks" or "farm". A <see cref="ReplayEventKind.Taxes"/> with the
+        /// economy: the level set, "low", "normal" or "high" (null for the one-off <c>raise_taxes</c>).</summary>
+        public string Building, TaxLevel;
         /// <summary>Whether a term landed without being asked, at a war score of 90 or more.</summary>
         public bool Enforced;
         /// <summary>A treaty: the provinces whose owner changed, and those returned to their owner (the hatching lifts).</summary>

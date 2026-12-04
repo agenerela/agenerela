@@ -31,6 +31,31 @@ namespace GreyBoxStrategy.Screen.Tests
         }
 
         [Test]
+        public void The_answer_is_shown_a_field_a_line_in_the_reply_s_own_order_and_words()
+        {
+            var f = DecisionCard.FieldsOf("{\"action\":\"declare_war\",\"target\":\"ostariel\",\"statement\":\"War is \\\"the\\\" path.\"}");
+            Assert.That(f.Select(x => x.Name), Is.EqualTo(new[] { "action", "target", "statement" }));
+            Assert.That(f[0].Line, Is.EqualTo("  \"action\": \"declare_war\","));
+            Assert.That(f[2].Line, Is.EqualTo("  \"statement\": \"War is \\\"the\\\" path.\""), "the last has no comma, and quotes stay escaped");
+            Assert.That(DecisionCard.FieldsOf("{\"statement\":\"s\",\"action\":\"a\"}").Select(x => x.Name), Is.EqualTo(new[] { "statement", "action" }), "never reordered");
+            Assert.That(DecisionCard.FieldsOf("not json at all"), Is.Empty, "anything else is shown as it came");
+            Assert.That(DecisionCard.FieldsOf("[1,2]"), Is.Empty);
+
+            var c = DecisionCard.From(First(ReplayEventKind.Fort, "valen"));
+            Assert.That(c.AnswerFields.Select(x => x.Name).Take(3), Is.EqualTo(new[] { "action", "target", "statement" }));
+        }
+
+        [Test]
+        public void The_card_carries_the_memory_sent_word_for_word_as_the_request_had_it()
+        {
+            var e = Game.AllEvents.First(x => x.Decision != null && x.Decision.HistoryEntries > 0);
+            var c = DecisionCard.From(e);
+            Assert.That(c.Memory.Count, Is.EqualTo(e.Decision.HistoryEntries));
+            var sent = (Newtonsoft.Json.Linq.JArray)e.Decision.Raw["request"]["history"];
+            Assert.That(c.Memory, Is.EqualTo(sent.Select(x => (string)x).ToList()), "the exchanges as sent, oldest first");
+        }
+
+        [Test]
         public void The_menu_is_the_game_s_own_and_marks_the_choice()
         {
             var c = DecisionCard.From(First(ReplayEventKind.Fort, "valen"));

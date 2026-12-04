@@ -71,6 +71,8 @@ namespace GreyBoxStrategy
             Marshal.TargetSources.Add(new ProvinceTargets(world, countryId));
             Court.ObservationSources.Add(new WritFactsSource(this));
             Marshal.ObservationSources.Add(new WritFactsSource(this));
+            // +event-facts: the court reads the storyteller's recent events; the marshal moves armies and does not.
+            if (Options.Storyteller && Options.EventFacts) Court.ObservationSources.Add(EventFacts.Source(world, countryId));
             RegisterCourt();
             RegisterMarshal();
         }
@@ -86,6 +88,19 @@ namespace GreyBoxStrategy
         /// <summary>The request being decided now: what the facts source and a test's fake model read.</summary>
         public CountryRequest Asking { get; private set; }
 
+        /// <summary>
+        /// <c>+world-lore</c> (#20): the world's name and backstory, and the loremaster's line about this ruler, as knowledge,
+        /// where the world has them. Checked text (<see cref="LoreRules"/>), never an instruction to the ruler.
+        /// </summary>
+        public static void AddWorldLore(AgentIdentity identity, WorldMap source, string countryId)
+        {
+            if (source == null) return;
+            identity.Knowledge = identity.Knowledge ?? new List<string>();
+            if (!string.IsNullOrEmpty(source.Backstory)) identity.Knowledge.Add($"The world is {source.Name}. Its history: {source.Backstory}");
+            string line = source.Countries.FirstOrDefault(c => c.Id == countryId)?.RulerLine;
+            if (!string.IsNullOrEmpty(line)) identity.Knowledge.Add("Of you it is said: " + line);
+        }
+
         private Agent NewAgent(ILLMProvider provider, string id, string office)
         {
             var info = world.Country(CountryId).Info;
@@ -97,6 +112,7 @@ namespace GreyBoxStrategy
                 Goals = CountryAgent.GoalsFor(world.Rules),
             };
             Persona?.ApplyTo(identity);
+            if (Options.WorldLore) AddWorldLore(identity, world.Map.Source, CountryId);
             return new Agent(identity, Array.Empty<ActionDefinition>(), provider)
             {
                 Id = id,
@@ -105,7 +121,7 @@ namespace GreyBoxStrategy
                 // without it 43% of later orders lost "Ordered this turn" in a scripted probe (14 November).
                 MaxObservations = Options.OwnLines ? 13 : 12,
                 MemoryCommit = MemoryCommit.OnExecute,
-                Memory = new RollingHistory(MemoryDecisions) { Remembers = Options.Remembers },
+                Memory = new RollingHistory(Options.HistoryTurnsOr(MemoryDecisions)) { Remembers = Options.Remembers },
             };
         }
 
@@ -122,7 +138,17 @@ namespace GreyBoxStrategy
             }
             else CourtOrder(Actions.Recruit, "Raise soldiers with gold, at our capital.", null);
             CourtOrder(Actions.Fortify, "Build a fort in one of our border provinces.", new[] { CountryAgent.Ours });
-            CourtOrder(Actions.RaiseTaxes, "Take gold from our people, at a cost in stability.", null);
+            if (world.Rules.EconomyOn)
+            {
+                CourtOrder(Actions.TaxesLow, $"Set taxes low from now on: income x{world.Rules.LowTaxIncome:0.0#}, stability recovers faster.", null);
+                CourtOrder(Actions.TaxesNormal, "Set taxes normal from now on: full income, stability recovers 1 a turn.", null);
+                CourtOrder(Actions.TaxesHigh, $"Set taxes high from now on: income x{world.Rules.HighTaxIncome:0.0#}, stability falls 1 a turn.", null);
+                var r = world.Rules;
+                CourtOrder(Actions.BuildMarket, $"Build a market in one of our provinces, {r.MarketCost} gold: +{r.MarketYield} gold a turn there (+{r.MarketCoastYield} on a coast).", new[] { CountryAgent.Ours });
+                CourtOrder(Actions.BuildBarracks, $"Build a barracks in one of our provinces, {r.BarracksCost} gold: +{r.BarracksManpower} manpower a turn and +{r.BarracksCap} to its cap.", new[] { CountryAgent.Ours });
+                CourtOrder(Actions.BuildFarm, $"Build a farm in one of our provinces, {r.FarmCost} gold: +{r.FarmYield} gold a turn there (+{r.FarmPlainsYield} on plains); {r.FarmsForStability} farms steady the realm.", new[] { CountryAgent.Ours });
+            }
+            else CourtOrder(Actions.RaiseTaxes, "Take gold from our people, at a cost in stability.", null);
             CourtOrder(Actions.DeclareWar, "Go to war with a country our land borders.", new[] { CountryAgent.AtPeace });
             CourtOrder(Actions.OfferWhitePeace, "Offer an enemy peace: all occupied land returns.", new[] { CountryAgent.AtWar });
             CourtOrder(Actions.DemandOccupied, "Demand from an enemy the provinces of theirs we occupy, for peace.", new[] { CountryAgent.AtWar });
@@ -141,10 +167,12 @@ namespace GreyBoxStrategy
         {
             bool targeted = categories != null;
             var handler = DelegateActionHandler.WithResult(
+                // Offered only when this request offers it: with free orders an order already given this turn is
+                // allowed by the rules but not offered again, and listing it made the court repeat it (17 November).
                 ctx => ctx.Correlation == null && (targeted
                     ? (Actions.TargetsProvince(action) ? world.ProvinceList.Select(p => p.Id) : world.CountryList.Select(c => c.Id))
-                        .Any(id => WritLegality.WhyNotCourt(world, CountryId, new Move(action, id)) == null)
-                    : WritLegality.WhyNotCourt(world, CountryId, new Move(action)) == null),
+                        .Any(id => WritLegality.WhyNotCourt(world, CountryId, new Move(action, id)) == null && NotOffered(new Move(action, id)) == null)
+                    : WritLegality.WhyNotCourt(world, CountryId, new Move(action)) == null && NotOffered(new Move(action)) == null),
                 (ctx, d) => ActionResult.Done());
             if (targeted)
                 handler.IsAvailableFor = (ctx, target) =>
@@ -192,6 +220,10 @@ namespace GreyBoxStrategy
 
         private Agent AgentFor(CountryRequest r) => r.Moment == Moment.Army ? Marshal : Court;
 
+        // CourtNoneWording: a later court request's stimulus asks for the next order, so the headline stays among its facts.
+        private bool AsksForNextOrder(CountryRequest r) =>
+            r.Moment == Moment.Council && world.Rules.FreeOrders && world.Rules.CourtNoneWording && r.Ordered.Count > 0;
+
         public string StimulusFor(CountryRequest r)
         {
             switch (r.Moment)
@@ -200,6 +232,9 @@ namespace GreyBoxStrategy
                 case Moment.Envoy: return $"{r.OfferedBy} proposes a treaty.";
                 case Moment.Choice: return "An event asks for our decision.";
                 default:
+                    // CourtNoneWording (an A/B arm): a later court order is asked for as one more, or none.
+                    if (AsksForNextOrder(r))
+                        return $"Turn {r.Turn}. The court's next order: give another, or none when the court is done.";
                     string head = r.TurnFacts.Count > 0 ? r.TurnFacts[0] : "Nothing has changed.";
                     return $"Turn {r.Turn}. {head}";
             }
@@ -208,7 +243,7 @@ namespace GreyBoxStrategy
         public DecideOptions OptionsFor(CountryRequest r)
         {
             // The court's headline already says its first fact; an army's first fact is its own line.
-            var facts = r.Moment == Moment.Council ? r.TurnFacts.Skip(1).ToList() : r.TurnFacts.ToList();
+            var facts = r.Moment == Moment.Council && !AsksForNextOrder(r) ? r.TurnFacts.Skip(1).ToList() : r.TurnFacts.ToList();
             bool speaks = Speaks(r);
             bool asked = AsksForStatement(r);
             if (!speaks && asked) facts.Add(SayNothingLine);
@@ -229,6 +264,8 @@ namespace GreyBoxStrategy
                 ExampleStatements = speaks && asked,
                 AskForStatement = asked,
                 Choices = r.Moment == Moment.Choice && Options.CallChoices ? CountryAgent.DilemmaChoices(r) : null,
+                // The court's own requests only; null, with no budget set, sends them as before (#151).
+                PromptBudget = r.Moment == Moment.Council ? Options.CourtPromptBudget() : null,
                 Correlation = r.Moment == Moment.Army ? new ArmyOrder(r.ArmyId)
                     : r.Moment == Moment.Envoy ? new TreatyOffer(r.OfferId, r.OfferedBy)
                     : r.Moment == Moment.Choice ? new ChoiceCall(r.OfferId, r.Legal.Select(m => m.Action).ToList())
@@ -369,7 +406,7 @@ namespace GreyBoxStrategy
                 if (r?.Moment == Moment.Council && WritFacts.CountersLine(ruler.world, ruler.CountryId) is string counters) yield return counters;
                 if (r?.Moment == Moment.Council && LandTraditions.Line(ruler.world, ruler.CountryId) is string land) yield return land;
                 if (r == null || !ruler.Options.MovesLine) yield break;
-                if (r.Moment == Moment.Council && WritFacts.CourtMovesLine(r.Legal) is string court) yield return court;
+                if (r.Moment == Moment.Council && WritFacts.CourtMovesLine(r.Legal, ruler.world) is string court) yield return court;
                 if (r.Moment == Moment.Army) yield return WritFacts.ArmyMovesLine(r.ArmyId, r.Legal);
                 if ((r.Moment == Moment.Council || r.Moment == Moment.Army) && WritFacts.OrderedLine(r.Ordered) is string ordered) yield return ordered;
             }

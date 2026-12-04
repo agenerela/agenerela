@@ -37,6 +37,9 @@ namespace GreyBoxStrategy
             public readonly List<string> Recalled = new List<string>();
             public readonly List<string> Ordered = new List<string>();
             public readonly List<CountryAnswer> Answers = new List<CountryAnswer>();
+            // Free orders: the court orders given so far, and whether the court has finished.
+            public readonly List<Move> CourtGiven = new List<Move>();
+            public bool CourtDone;
         }
 
         private sealed class Proposal
@@ -126,22 +129,8 @@ namespace GreyBoxStrategy
             var next = new List<CountryRequest>();
             foreach (var request in openRequests)
             {
-                var d = dockets[request.CountryId];
                 var answer = given.TryGetValue(request, out var a) ? new CountryAnswer(request, a.Choice ?? Move.Hold, a.Note) : new CountryAnswer(request, Move.Hold);
-                d.Answers.Add(answer);
-                bool court = request.Moment == Moment.Council;
-                if (court && d.FirstCourt == null)
-                {
-                    d.FirstCourt = answer.Choice;
-                    // Recalled armies first, in the order recalled, then the rest awaiting orders in the rules' order.
-                    var recalled = d.Recalled.Select(World.FindArmy).Where(x => x != null).ToList();
-                    d.Queue = new Queue<Army>(recalled.Concat(WritLegality.Awaiting(World, d.Country).Where(x => !recalled.Contains(x))));
-                }
-                if (!(court && answer.Choice.Action == Actions.None)) d.Used++;
-                d.Ordered.Add(request.ArmyId == null ? answer.Choice.ToString()
-                    : answer.Choice.Action == Actions.March ? $"{request.ArmyId} to march to {answer.Choice.Target}" : $"{request.ArmyId} to hold");
-
-                var following = NextRequest(d);
+                var following = Take(answer);
                 if (following != null) next.Add(following);
             }
             openRequests = next;
@@ -151,6 +140,61 @@ namespace GreyBoxStrategy
             phase = Phase.AwaitingEnvoys;
             return proposals.Where(p => p.Request != null).Select(p => p.Request).ToList();
         }
+
+        // One answer to one of a realm's requests: what it gives, and the realm's next request, or null when it is done.
+        private CountryRequest Take(CountryAnswer answer)
+        {
+            var request = answer.Request;
+            var d = dockets[request.CountryId];
+            d.Answers.Add(answer);
+            bool court = request.Moment == Moment.Council;
+            if (Rules.FreeOrders)
+            {
+                if (court && d.FirstCourt == null) d.FirstCourt = answer.Choice;
+                if (court) GiveCourtOrder(d, answer.Choice);
+                if (d.CourtDone && d.Queue == null) d.Queue = new Queue<Army>(FreeArmyQueue(d));
+            }
+            else if (court && d.FirstCourt == null)
+            {
+                d.FirstCourt = answer.Choice;
+                // Recalled armies first, in the order recalled, then the rest awaiting orders in the rules' order.
+                var recalled = d.Recalled.Select(World.FindArmy).Where(x => x != null).ToList();
+                d.Queue = new Queue<Army>(recalled.Concat(WritLegality.Awaiting(World, d.Country).Where(x => !recalled.Contains(x))));
+            }
+            if (!(court && answer.Choice.Action == Actions.None)) d.Used++;
+            d.Ordered.Add(request.ArmyId == null ? answer.Choice.ToString()
+                : answer.Choice.Action == Actions.March ? $"{request.ArmyId} to march to {answer.Choice.Target}" : $"{request.ArmyId} to hold");
+            return NextRequest(d);
+        }
+
+        /// <summary>
+        /// Free orders: one realm's answer to one of its open requests, on its own, so each realm decides at its own pace
+        /// (the rulers while the person plans). Returns that realm's next request, or null when it has given every order.
+        /// Once no realm has a request open the treaty proposals are collected: <see cref="CouncilDone"/>, then
+        /// <see cref="TreatyRequests"/> are answered through <see cref="Submit"/>, then <see cref="Resolve"/>.
+        /// </summary>
+        public CountryRequest Answer(CountryAnswer answer)
+        {
+            if (!Rules.FreeOrders) throw new InvalidOperationException("Answer is free orders'; the writs turn takes a round at a time through Submit.");
+            Expect(Phase.AwaitingCouncil);
+            if (answer?.Request == null || !openRequests.Contains(answer.Request))
+                throw new ArgumentException("That request is not open: answer each request once, as the game gave it.");
+            openRequests.Remove(answer.Request);
+            var next = Take(new CountryAnswer(answer.Request, answer.Choice ?? Move.Hold, answer.Note));
+            if (next != null) openRequests.Add(next);
+            if (openRequests.Count == 0)
+            {
+                CollectProposals();
+                phase = Phase.AwaitingEnvoys;
+            }
+            return next;
+        }
+
+        /// <summary>The requests waiting for an answer in this council, one at most for each realm still giving orders.</summary>
+        public IReadOnlyList<CountryRequest> OpenRequests => phase == Phase.AwaitingCouncil && openRequests != null ? openRequests.ToList() : new List<CountryRequest>();
+
+        /// <summary>Free orders: every realm has given its orders; the treaty answers and <see cref="Resolve"/> remain.</summary>
+        public bool CouncilDone => phase == Phase.AwaitingEnvoys;
 
         /// <summary>The wake reason a recalled army is asked with.</summary>
         public const string RecalledReason = "recalled by the court";
@@ -175,11 +219,124 @@ namespace GreyBoxStrategy
             return null;
         }
 
-        /// <summary>How many armies a country may still be asked about this turn: its writs, less one kept for the court.</summary>
-        public int ArmyWrits(string countryId) => dockets != null && dockets.TryGetValue(countryId ?? "", out var d) ? Math.Max(0, d.Writs - 1) : 0;
+        // Merge and split (#20): the same window as a recall, while the council sits and before the court's first order.
+        private string CouncilOpenFor(string countryId)
+        {
+            if (Rules.Turn != TurnStyle.Writs || phase != Phase.AwaitingCouncil || dockets == null) return "the council is not sitting";
+            if (!dockets.TryGetValue(countryId ?? "", out var d)) return $"{countryId} has no council this turn";
+            if (d.FirstCourt != null) return "the court has already given its first order this turn";
+            return null;
+        }
+
+        /// <summary>
+        /// Whether the armies can merge now (<see cref="ArmyOrders"/>): null, or why not. The writs turn, after
+        /// <see cref="BeginTurn"/> and before the country's first court answer, as <see cref="Recall"/>.
+        /// </summary>
+        public string CanMerge(string countryId, IReadOnlyList<string> armyIds) => CouncilOpenFor(countryId) ?? ArmyOrders.WhyNotMerge(World, countryId, armyIds);
+
+        /// <summary>Whether the army can give <paramref name="soldiers"/> to a new army now: null, or why not.</summary>
+        public string CanSplit(string countryId, string armyId, int soldiers) => CouncilOpenFor(countryId) ?? ArmyOrders.WhyNotSplit(World, countryId, armyId, soldiers);
+
+        /// <summary>
+        /// Merges the armies into the largest (<see cref="ArmyOrders"/>). Costs no writ. Returns null, or why not and
+        /// nothing changes. No model court is offered it: it is the human player's order, and a replay gives it again
+        /// where the recording shows it was given. What it did is in <see cref="ArmyOrdersGiven"/> and the turn's
+        /// <see cref="TurnReport.ArmyOrders"/>.
+        /// </summary>
+        public string Merge(string countryId, IReadOnlyList<string> armyIds)
+        {
+            if (CanMerge(countryId, armyIds) is string why) return why;
+            Given(ArmyOrders.Merge(World, countryId, armyIds));
+            return null;
+        }
+
+        /// <summary>Splits <paramref name="soldiers"/> off the army as a new army there (<see cref="ArmyOrders"/>). Costs no writ. Null, or why not.</summary>
+        public string Split(string countryId, string armyId, int soldiers)
+        {
+            if (CanSplit(countryId, armyId, soldiers) is string why) return why;
+            Given(ArmyOrders.Split(World, countryId, armyId, soldiers));
+            return null;
+        }
+
+        /// <summary>This turn's merges and splits so far, in the order given.</summary>
+        public IReadOnlyList<ArmyOrderRecord> ArmyOrdersGiven => report?.ArmyOrders ?? new List<ArmyOrderRecord>();
+
+        private void Given(ArmyOrderRecord record)
+        {
+            report.ArmyOrders.Add(record);
+            // An army merged away is no longer asked, even if the court recalled it.
+            foreach (var d in dockets.Values) d.Recalled.RemoveAll(id => World.FindArmy(id) == null);
+        }
+
+        // The court's turn facts; with CourtTurnFacts, a later request also reads what its earlier orders settled.
+        private List<string> CourtTurnFacts(Docket d)
+        {
+            var facts = Facts.Select(pending[d.Country]);
+            if (!Rules.FreeOrders || !Rules.CourtTurnFacts || d.CourtGiven.Count == 0) return facts;
+            var me = World.Country(d.Country);
+            var more = new List<string>();
+            if (d.CourtGiven.Any(m => m.Action == Actions.RaiseTaxes)) more.Add("Taxes are raised this turn; they cannot be raised again until next turn.");
+            if (me.Reserved > 0) more.Add($"Gold held for this turn's orders: {me.Reserved} of our {me.Gold}; {Math.Max(0, me.Spendable)} left to spend.");
+            // After the headline, which the court reads as its stimulus.
+            var list = facts.ToList();
+            list.InsertRange(Math.Min(1, list.Count), more);
+            return list;
+        }
+
+        // The court's moves; with free orders, an order already given this turn is not offered again (recruits may repeat).
+        private List<Move> CourtMovesFor(Docket d)
+        {
+            var moves = WritLegality.CourtMoves(World, d.Country);
+            return Rules.FreeOrders ? WritLegality.NotGivenAgain(moves, d.CourtGiven) : moves;
+        }
+
+        /// <summary>How many armies a country may still be asked about this turn: its writs, less one kept for the court; with free orders, every army.</summary>
+        public int ArmyWrits(string countryId) => Rules.FreeOrders ? World.ArmiesOf(countryId ?? "").Count() : dockets != null && dockets.TryGetValue(countryId ?? "", out var d) ? Math.Max(0, d.Writs - 1) : 0;
+
+        // Free orders: the court's order is held against its gold; none, or the realm's last allowed order, ends the court.
+        private void GiveCourtOrder(Docket d, Move order)
+        {
+            var me = World.Country(d.Country);
+            if (order.Action != Actions.None)
+            {
+                d.CourtGiven.Add(order);
+                int men = WritLegality.CourtOrderManpower(World, d.Country, order);
+                me.Reserved += WritLegality.CourtOrderCost(World, d.Country, order);
+                me.ReservedManpower += men;
+            }
+            if (order.Action == Actions.None || d.CourtGiven.Count >= Rules.CourtOrdersFor(d.Country)) d.CourtDone = true;
+        }
+
+        /// <summary>
+        /// Free orders: whether a realm is asked about this army, after its court. Every order stands, a hold as much as a
+        /// march or a siege: an army is asked when a wake rule fired, or when it has held
+        /// <see cref="GameRules.AskHoldingArmyEvery"/> turns since its last order. Armies the court recalled are asked
+        /// first, the rest in id order.
+        /// </summary>
+        public static bool AskedFreely(World w, Army a) =>
+            a.Awaiting || (!a.Marching && !(w.Province(a.Location)?.SiegedBy == a.Owner) && w.Turn - a.OrderedOnTurn >= w.Rules.AskHoldingArmyEvery);
+
+        private IEnumerable<Army> FreeArmyQueue(Docket d)
+        {
+            var recalled = d.Recalled.Select(World.FindArmy).Where(x => x != null).ToList();
+            return recalled.Concat(World.ArmiesOf(d.Country).Where(a => AskedFreely(World, a) && !recalled.Contains(a))
+                .OrderBy(a => a.Id, StringComparer.Ordinal)).ToList();
+        }
 
         private CountryRequest NextRequest(Docket d)
         {
+            if (Rules.FreeOrders)
+            {
+                if (!d.CourtDone) return CourtRequest(d);
+                while (d.Queue.Count > 0)
+                {
+                    var army = d.Queue.Dequeue();
+                    if (World.FindArmy(army.Id) == null) continue;
+                    d.ArmiesAsked++;
+                    return ArmyRequest(d, army);
+                }
+                return null;
+            }
             // Armies awaiting orders, while writs are left beyond one kept for the court.
             while (d.Queue.Count > 0 && d.ArmiesAsked < d.Writs - 1 && d.Used < d.Writs)
             {
@@ -198,7 +355,7 @@ namespace GreyBoxStrategy
 
         private CountryRequest CourtRequest(Docket d) =>
             new CountryRequest(Moment.Council, World.Turn, d.Country, World,
-                WritFacts.Standing(World, d.Country), Facts.Select(pending[d.Country]), WritLegality.CourtMoves(World, d.Country))
+                WritFacts.Standing(World, d.Country), CourtTurnFacts(d), CourtMovesFor(d))
             {
                 Ordered = d.Ordered.ToList(),
                 Writ = d.Used + 1,
@@ -285,6 +442,8 @@ namespace GreyBoxStrategy
         {
             Expect(Phase.AwaitingEnvoys);
             if (treatyAnswers != null) Submit(treatyAnswers);
+            // Free orders: the gold held back for the council's orders is spent for real as they land.
+            foreach (var c in World.CountryList) { c.Reserved = 0; c.ReservedManpower = 0; }
             foreach (var c in World.CountryList) pending[c.Id].Clear();
             var order = RotatedOrder();
             var all = order.Where(dockets.ContainsKey).SelectMany(id => dockets[id].Answers).ToList();
@@ -314,7 +473,9 @@ namespace GreyBoxStrategy
             SendHomeArmiesInPeacefulLand();
 
             // b. Home: recruits appear, taxes, forts.
-            foreach (string action in new[] { Actions.Recruit, Actions.RecruitPikes, Actions.RecruitRiders, Actions.RecruitBows, Actions.RaiseTaxes, Actions.Fortify })
+            foreach (string action in new[] { Actions.Recruit, Actions.RecruitPikes, Actions.RecruitRiders, Actions.RecruitBows, Actions.RaiseTaxes,
+                         Actions.TaxesLow, Actions.TaxesNormal, Actions.TaxesHigh, Actions.Fortify,
+                         Actions.BuildMarket, Actions.BuildBarracks, Actions.BuildFarm })
                 foreach (var a in all.Where(a => !landed.Contains(a) && a.Choice.Action == action && a.Request.Moment == Moment.Council))
                 {
                     landed.Add(a);
@@ -479,6 +640,7 @@ namespace GreyBoxStrategy
                 {
                     int levy = World.Levy(me);
                     me.Gold -= levy * r.GoldPerSoldier;
+                    if (r.EconomyOn) me.Manpower -= levy;
                     me.Army += levy;
                     var site = WritLegality.RecruitSite(World, me.Id);
                     var joined = Reinforce(me.Id, site.Id, levy);
@@ -492,12 +654,31 @@ namespace GreyBoxStrategy
                     var type = Actions.RecruitsType(a.Choice.Action).Value;
                     int levy = World.Levy(me, type);
                     me.Gold -= levy * r.GoldPerSoldier * Units.CostFactor(r, type);
+                    if (r.EconomyOn) me.Manpower -= levy;
                     me.Army += levy;
                     var site = WritLegality.RecruitSite(World, me.Id);
                     var joined = Reinforce(me.Id, site.Id, levy, type);
                     Done(a, $"raised {levy} {Units.Name(type)} at {site.Id} ({joined})");
                     break;
                 }
+                case Actions.BuildMarket:
+                case Actions.BuildBarracks:
+                case Actions.BuildFarm:
+                {
+                    var p = World.Province(a.Choice.Target);
+                    var what = Actions.BuildsWhat(a.Choice.Action).Value;
+                    me.Gold -= WritLegality.BuildingCost(r, what);
+                    p.Buildings.Add(what);
+                    Done(a, $"built a {what.ToString().ToLowerInvariant()} at {p.Id}");
+                    break;
+                }
+                case Actions.TaxesLow:
+                case Actions.TaxesNormal:
+                case Actions.TaxesHigh:
+                    me.Taxes = Actions.SetsTaxes(a.Choice.Action).Value;
+                    me.TaxesSetTurn = World.Turn;
+                    Done(a, $"set taxes to {me.Taxes.ToString().ToLowerInvariant()}");
+                    break;
                 case Actions.RaiseTaxes:
                     me.Gold += r.TaxGold;
                     me.Stability--;

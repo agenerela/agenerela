@@ -6,7 +6,7 @@ namespace Agenerela{
     [System.Serializable]
     public sealed class DecisionTelemetry
     {
-        public float LatencySeconds; // Measured around the provider's request, from the send: its time alone, never the queue's (#89)
+        public float LatencySeconds; // Measured around the provider's request, from the send: its time alone, never the queue's (#89), nor the time before the attempt that answered when the provider sent it again (RetryWaitSeconds, DR-026)
         public int PromptTokens; // Come from provider response (when available)
         public int CompletionTokens; 
         public string ProviderName = string.Empty; // Checks provider name, such as Ollama 
@@ -14,6 +14,7 @@ namespace Agenerela{
         public string ProviderConfig = string.Empty; // The name of the provider config asset whose provider answered, such as OllamaLocal; empty when the provider was built in code (#92, DR-013)
         public string FrameworkVersion = string.Empty; // AgenerelaInfo.version
         public List<string> GuardsFired = new List<string>(); // Each guard that did not pass the decision, in order: from DecideAsync, each that replaced the statement (StatementsReplaced) and at most one that stopped it, then "SchemaLegalityGuard@Execute" for each refusal by Execute's re-check (#106)
+        public List<string> GuardOrder = new List<string>(); // Every guard DecideAsync's pipeline held for this decision, in the order they run, named as GuardsFired names them: the built-in ones, then Agent.Guards. Those after the one that stopped the decision never ran. Empty when the decision never reached the guards, a pipeline error before them (#172)
         public List<ReplacedStatement> StatementsReplaced = new List<ReplacedStatement>(); // Each statement a guard replaced while keeping the move (GuardVerdict.ReplaceStatement), in order, with the guard, its reason and both texts; empty when none did. Never a stop: Verdict stays null unless a later guard stopped the move (#266 item 4)
         public GuardVerdictKind? Verdict; // The verdict of the guard that stopped the decision, or of Execute's re-check when it refused; null when every guard passed (#106)
         public string GuardReason; // That guard's reason, word for word; null when every guard passed (#106)
@@ -22,8 +23,12 @@ namespace Agenerela{
         public List<string> ObservationsDropped = new List<string>(); // Observation lines a source had but the request does not carry, in source order: for each source, its lines Agent.MaxObservations cut, then those its own cap left out, from IReportsDroppedObservations (#91)
         public List<string> ChoicesOffered = new List<string>(); // The ids of DecideOptions.Choices this call offered, in the order given, none left out; empty for a call that gave no choices (DR-022)
         public List<UnavailableChoice> ChoicesUnavailable = new List<UnavailableChoice>(); // Each choice the call gave as unavailable, with its reason, in the order given; empty when none was (DR-022)
+        public bool OrderLost; // Whether the reply's fields came in an order other than the schema's, such as statement before target or a parameter after the statement, as a provider that sorts the schema's keys produces (Ollama's native chat path). The decision is still read and judged as any other; false when the order held or the reply could not be read (DR-023)
         public string TargetIgnored; // The target the model named for an action that takes none (ActionDefinition.TakesNoTarget), dropped before the guards so the decision's target is no_target; null when nothing was dropped (#244 item 2)
         public List<UnavailableTarget> TargetsUnavailable = new List<UnavailableTarget>(); // Each action and target pair a per-target check (ITargetAvailability) rejected when the request was prepared, with its reason, in registry then target order; empty for an agent with no such check (#190 LV #19)
+        public Dictionary<string, string> Arguments = new Dictionary<string, string>(); // The value the decision holds for each parameter of its action, by name (AgentDecision.Arguments), after any default was applied and the guards ran, in no promised order (AgentDecision.Arguments keeps the declared one); empty for an action that declares none, and for a decision a guard stopped (DR-023)
+        public List<string> ArgumentsDefaulted = new List<string>(); // The parameters whose value the model left out or gave as one not offered, and that took ActionParameter.Default instead, in declared order; DecisionResult.ModelDecision keeps what the model wrote. Empty when none did (DR-023)
+        public List<UnavailableValue> ValuesUnavailable = new List<UnavailableValue>(); // Each value of an action's parameter a per-value check (IValueAvailability) rejected when the request was prepared, with its reason, in registry, parameter then value order; empty for an agent with no such check (DR-023)
         public int HistoryTurnsSent; // Exchanges of memory sent in DecisionRequest.History, two entries each (#90)
         public int HistoryTurnsDropped; // Exchanges the memory still held but left out of this request, from IReportsDroppedTurns; 0 when it cannot say (#90)
         public int HistoryTurnsForgotten; // Exchanges the memory has let go of since it was made, a rising total, from IReportsDroppedTurns; 0 when it cannot say (#90)
@@ -46,7 +51,14 @@ namespace Agenerela{
         public string ChainId; // DecideOptions.Chain's id: the chain of relayed decisions this one is in; null for none (#190, G4)
         public int ChainHop; // That chain's hop: relays from its start, 0 for its first decision; 0 with no chain (#190, G4)
         public bool StatementAsked = true; // DecideOptions.AskForStatement: whether the request's schema had a statement field; false for a call that asked for the move alone, whose decision's statement is empty (#266)
+        public int PromptCharacters; // The characters of the request's text as sent, after any trim: system prompt, examples, observations, history and stimulus turn, never the schema (PromptBudget.Characters); 0 when no request was prepared (#151)
+        public int PromptTokensEstimated; // Those characters over the budget's CharsPerToken, or PromptBudget.DefaultCharsPerToken with no budget, rounded up: made before sending, with no model call (#151)
+        public int PromptBudget; // The budget's tokens this call was measured against, from DecideOptions.PromptBudget or Agent.PromptBudget; 0 with none (#151)
+        public bool OverBudget; // Whether the prompt went over PromptBudget after every trim: on PromptTokens once the provider reported them, else on PromptTokensEstimated; false with no budget (#151)
+        public List<string> PromptTrims = new List<string>(); // Each trim step taken to fit the budget, in order, as "<PromptTrim>: <what>", such as "History: 1 exchange"; empty when none was (#151)
         public string ChainSource; // The Agent.Id of the agent whose decision was relayed to this one; null at a chain's start, with no chain, or when that agent has no id (#190, G4)
+        public int Retries; // How many times the provider sent the request again because the server answered busy (HTTP 429 or 503), under its RetryPolicy, from ProviderResult.Retries or, for a failure, ProviderException.Retries; 0 when the first send was the last (DR-026)
+        public float RetryWaitSeconds; // The seconds from the provider's first send to the start of its last attempt: the busy answers and the pauses between them. Never part of LatencySeconds or QueueWaitSeconds; 0 with no retry (DR-026)
 
         public DecisionTelemetry()
         {
@@ -58,6 +70,7 @@ namespace Agenerela{
             ProviderConfig = string.Empty;
             FrameworkVersion = string.Empty;
             GuardsFired = new List<string>();
+            GuardOrder = new List<string>();
             StatementsReplaced = new List<ReplacedStatement>();
             Verdict = null;
             GuardReason = null;
@@ -66,8 +79,12 @@ namespace Agenerela{
             ObservationsDropped = new List<string>();
             ChoicesOffered = new List<string>();
             ChoicesUnavailable = new List<UnavailableChoice>();
+            OrderLost = false;
             TargetIgnored = null;
             TargetsUnavailable = new List<UnavailableTarget>();
+            Arguments = new Dictionary<string, string>();
+            ArgumentsDefaulted = new List<string>();
+            ValuesUnavailable = new List<UnavailableValue>();
             HistoryTurnsSent = 0;
             HistoryTurnsDropped = 0;
             HistoryTurnsForgotten = 0;
@@ -91,6 +108,13 @@ namespace Agenerela{
             ChainHop = 0;
             ChainSource = null;
             StatementAsked = true;
+            PromptCharacters = 0;
+            PromptTokensEstimated = 0;
+            PromptBudget = 0;
+            OverBudget = false;
+            PromptTrims = new List<string>();
+            Retries = 0;
+            RetryWaitSeconds = 0f;
         }
     }
 
@@ -140,7 +164,10 @@ namespace Agenerela{
         BacklogFull,
 
         // Not sent: a DecisionRelay.RelayAsync past its chain's hop cap. Logs no warning (#190, G4)
-        ChainTooLong
+        ChainTooLong,
+
+        // The server kept answering busy until the provider's RetryPolicy ran out (ProviderErrorKind.RateLimited, DR-026)
+        ProviderRateLimited
     }
 
     /// <summary>What a <see cref="PipelineErrorKind"/> says about where a failure came from.</summary>
@@ -148,7 +175,7 @@ namespace Agenerela{
     {
         /// <summary>
         /// True when the failure is the provider's, not this decision's: no server, no model, no
-        /// reply in time, a refusal, a server error, an envelope that could not be read, any other
+        /// reply in time, a refusal, a server error, a server busy past its retries, an envelope that could not be read, any other
         /// provider failure, or a background request held back while the provider is down
         /// (<see cref="PipelineErrorKind.ProviderDown"/>). A game shows these as "the model is not
         /// answering", once, rather than as one agent's mistake.
@@ -172,6 +199,7 @@ namespace Agenerela{
                 case PipelineErrorKind.ProviderMalformedResponse:
                 case PipelineErrorKind.ProviderFailed:
                 case PipelineErrorKind.ProviderDown:
+                case PipelineErrorKind.ProviderRateLimited:
                     return true;
                 default:
                     return false;

@@ -8,9 +8,181 @@ While the version stays `0.x`, the public API may change in any release.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- **Speech provider** (#358, PR #436). An optional voice on the identity (`AgentVoice`: open string id plus rate and pitch), `ISpeechProvider`, `Speech.SayAsync` that speaks only the final statement after guards, a scripted provider for tests, Unity playback that turns the samples into an `AudioClip`, and a file cache keyed by a hash of the text and voice. Text is cleaned before it is sent. No real TTS backend ships in the core. See `Documentation~/speech.md`.
+- **`EvalPrompt.Retired`**, the `retired` field of a prompt (#148): why a prompt is no longer scored. A prompt
+  two annotators read differently, with neither wrong, measures the prompt rather than the model, so the
+  8 October procedure rewrites it under a new id and retires the old one. `EvalRunner` never asks a retired
+  prompt; agreement still counts its answers, and an agreement cohort keeps its id. `EvalPrompt.IsScored` says
+  which.
+- **The Decision Log window** (#172, screen 3): **Window → Agenerela → Decision Log**. Every
+  decision any agent makes in Play mode is a row, newest first, with its outcome (executed, no
+  action, contained by a guard, error, or not executed yet), what it was asked and what came of it,
+  both values when a guard changed the move (`attack_target · training_dummy ⇒ none`). Filters by
+  outcome, agent and stimulus; the detail shows what was asked and offered, the raw reply, every
+  guard in order as passed, stopped or not run, the result, and the telemetry, the provider config
+  and where it came from included. Copy as JSON, Export .jsonl (the decision log format), Select
+  agent in scene, Clear, Clear on Play and Recording. It keeps 1,000 decisions across leaving Play
+  mode, and subscribes to the feed only while open and recording. `DecisionTelemetry.GuardOrder`
+  records every guard the pipeline held, in order, and decision log version 4 writes it as `guards`.
+  See `Documentation~/decision-log.md`.
+- **`GbnfSerializer`** (#126). Writes a `DecisionSchema` as a GBNF grammar for llama.cpp, with the same constraints `JsonSchemaSerializer` writes: fields in order and all required, enums as alternations, a paired schema (DR-020) as one complete object per pair, a pair's parameters before the statement or last (DR-023), a free text capped at its `MaxLength` (DR-030), and the same refusals. A field with `Required = false` may be left out of an answer. Whitespace and the string rule are llama.cpp's `json.gbnf`. Nothing calls it yet: the in-process provider (#127) will.
+- **The Action Inspector** (#168). Selecting an Action asset shows its id and description with problems beside them, a **Target** dropdown (Needs one, Optional, Never) in place of the two target boxes, preferred example targets as chips (a typed one is checked as a Targetable id, once) with a ▾ of the open scene's Targetables, the exact example line the model sees (with a warning when an action that needs a target lists none, since the model then sees no example of it), the profiles that use it, and a note when an `[AgentAction]` method shares its id. `FewShotBuilder.ExampleFor` (internal) writes the example line. See `Documentation~/actions.md`. Editor only; no API change.
+- **A scene's live agents, and where each one is** (#190, Living Vale #15 and G8a). `LiveAgent`, an opt-in component in `Runtime/Unity/`, puts an agent's GameObject on `LiveAgent.All` while it is enabled, with `Joined` and `Left` events and `Find` by agent or by id (the component's `Id`, else `Agent.Id`), so a compass, map or name tags read every agent's Transform without a scene search. Its `Agent` is one code assigns or a sibling `AgentBehaviour`'s, and reading it never builds one. `ZoneObservationSource` is a sample "where am I" source to copy: the line of the innermost zone its `Origin` stands in. Neither is added by default, so no prompt changes. See `Documentation~/agents-in-a-scene.md`.
+- **The Targetable Inspector** (#174). An empty or invalid `Id` shows the problem under the field, and an empty one offers an id made from the GameObject's name (`Training Dummy (1)` gives `training_dummy`), set only when its button is pressed. An id another Targetable in the open scenes also has is flagged. Category has a ▾ menu of the categories the scene already uses; the description shows as the line an agent reads; **Seen by** lists the Agent Behaviours whose Targets search reaches the object now, with the same query. The selected object's id is labelled in the Scene view. `IsCurrentlyTargetable` shows as **Visible to Agents**. Editor only; no API change.
+- **The New Agent wizard** (#175). **Assets → Create → Agenerela → New Agent** writes a script with an `[AgentAction]` method, `[Example]` and `[Available]` check for each action, and a profile with the name and role filled in; optionally an Action asset per action, listed on the profile. When the project has no AI model, it also writes `Assets/Agenerela/OllamaLocal.asset` and makes it the default. Once the script compiles, it adds the script and `AgentBehaviour` to the selected GameObject or a new one. It never overwrites a file. `Documentation~/getting-started.md` goes from an empty scene to a decision, with the wizard or by hand.
+- **The claim rule, off by default** (DR-031, #190 Living Vale #18). `DecideOptions.StimulusIsClaim` says a call's stimulus is someone's word, not something the game checked; the request then carries two lines, one ending the system prompt and one after the stimulus, saying that a claim what the agent knows shows false is not acted on (`none`), naming the call's `StimulusLabel` (`PromptOptions.ClaimRule`). Off, every request is byte-identical to before. Evaluation reports record each arm's `stimulusIsClaim`. Unmeasured: run request 007 asks for the A/B.
+- **Free-text action parameters** (DR-030, #415). `ActionParameter.MaxLength` / `AgentParameterAttribute.MaxLength` above 0 makes a parameter a short free text the model writes (`IsFreeText`), sent as `maxLength` through `SchemaField.MaxLength`, listed as "free text, at most N characters" in the action list, and refused by `SchemaLegalityGuard` when longer or holding a control character. A parameter without `MaxLength` is unchanged.
+- **Image editing in the request** (DR-028, #411). `ImageRequest.Images` and `Mask` (OpenAI's convention), with `ImageCapabilities.Edits`, `Masks`, `MaxImages` and `WhyNot` saying what a backend takes; a refused request throws at the call. A plain request keeps its cache key.
+- **`OpenAIImagesProvider`**, in assembly `Agenerela.OpenAIImages` (DR-028, #411): makes and edits pictures on any server that speaks OpenAI's images API, stable-diffusion.cpp's `sd-server` included, with its seed and steps through `<sd_cpp_extra_args>`; DR-026's retry on 429 and 503; the key only in the `Authorization` header.
+- **Native thinking for Ollama, off by default** (DR-029, #409). `OllamaSettings.Think` and `OllamaProviderConfig.Think` let the model think in its own channel before the schema-constrained reply. With it on, `ProviderResult.TokenProbabilities` holds the reply's tokens alone, `ProviderResult.ThinkingCharacters` reports the thinking's length, and `KeepThinking` keeps its text in `ProviderResult.Thinking`. Evaluation reports record each arm's `think`.
+- **Providers wait out a busy server** (DR-026, #395). `RetryPolicy` on `OllamaSettings` and
+  `OllamaProviderConfig`: HTTP 429 and 503 are sent again after `Retry-After` or a jittered
+  back-off, within attempts, a total pause and a deadline. `ProviderErrorKind.RateLimited` and
+  `PipelineErrorKind.ProviderRateLimited` when it runs out. `Retries` and `RetryWaitSeconds` on
+  `ProviderResult`, `ProviderException`, `DecisionTelemetry` and the decision log, kept out of
+  `LatencySeconds`.
+- **Settings profiles** (DR-026, #395). `AgenerelaProfile`, `AgenerelaSettings.Development`,
+  `Production` and `EditorProfile`, `AGENERELA_PROFILE`, `ActiveProfile` and `ActiveProvider`, and
+  `OllamaProviderConfig.EndpointVariable`. The Editor and development builds use Development, a
+  release build Production; a project with no profiles behaves as before.
+- **Image providers** (#359, DR-025, #394). `IImageProvider`, `ImageRequest` (with a stable `Key`),
+  `ImageResult` (a PNG, or a `ProviderErrorKind`; a backend's failure never throws),
+  `ImageCapabilities`, `CachedImageProvider` with `IImageCache`, `ImagePromptBuilder` and
+  `ScriptedImageProvider`, plus `ImageFileCache` and `ImageTextures` in `Runtime/Unity/`. A
+  ComfyUI backend, `ComfyUIProvider` with `ComfyUISettings` and a `ComfyUIProviderConfig` asset,
+  in its own assembly, `Agenerela.ComfyUI`. See `Documentation~/images.md`.
+
+- **A prompt-size budget** (#151, #392). `PromptBudget` and `PromptTrim` set a budget per agent
+  (`Agent.PromptBudget`) or per call (`DecideOptions.PromptBudget`). It is estimated before sending
+  from characters (3 a token by default) and judged on the provider's count after. Optional trims
+  run in the developer's order, and only while over: `DecideOptions.OptionalObservations` (new),
+  target lines no offered action may take, then the oldest history. `DecisionTelemetry` gains
+  `PromptCharacters`, `PromptTokensEstimated`, `PromptBudget`, `OverBudget` and `PromptTrims`;
+  Decision Log version 3. With no budget, every request is byte for byte what it was.
+
+- **`TargetSummarySource`** (#151, #384), a deterministic observation source that summarises the agent's
+  targets as one line per category, ids verbatim, with no model call; `EvalArm.SummariseTargets` tells an
+  arm's targets that way (§2.8). `DeclaredTarget.Category` gives a prompt set's targets categories, and
+  `CompareWithProfile` refuses a label they make illegal. `ReplyFinding.EchoesStimulus`/`EchoesStatement`
+  and `ReplyCounts.EchoStimulus`/`EchoStatement` tell an echoed stimulus from a parroted example
+  statement (#218).
+- **Label mode asks only the agreement cohort** (#148, with #147). With an `agreement-subset.json`
+  beside the set, `BlindPrompt.Queue` (its new `cohort` argument) and the progress count hold only
+  the cohort's prompts, a line says so, and a **Whole set** toggle asks every prompt instead.
+  `AgreementCohort` reads the file's prompt ids, and nothing else.
+- **Multi-turn prompts** (#147). A prompt's optional `history` (`EvalPrompt.History`, a list of
+  `HistoryTurn`: `label`, `stimulus`, `action`, `target`, optional `statement`) holds the turns it
+  is asked after, oldest first. `EvalRunner` stages them in a `RollingHistory` of the prompt's own
+  before the stimulus, written as a real turn is remembered, the statement only for an arm that
+  asks for one; a prompt without one is asked with no memory, as before. `PromptSetChecks` holds
+  each turn to the rules for an answer, the Prompt Set window edits the turns in Write and shows
+  them in Label (`BlindPrompt.History`), and a file without `history` round-trips unchanged (DR-017).
+
+- **A reply out of the schema's field order is flagged** (#266 item 2, DR-023).
+  `DecisionTelemetry.OrderLost`, and `orderLost` in the decision log, are true when the reply's
+  fields came in another order than the schema's: `statement` before `target`, or a parameter
+  after the statement, as Ollama's native chat path produces by sorting the schema's keys
+  (findings, 5 November 2026). Flagged, never refused: the decision is read and judged as any
+  other, and the log line has no such key when the order held. Nothing sent to a model changes.
+- **The evaluation runner checks the field order** (#180). Each arm's replies are counted in the
+  schema's order, out of it, and not checked when no reply was read (`EvalArmResult.OrderKept`,
+  `OrderLost`, `OrderNotChecked`, `OrderFlagged`; each answer's `EvalAnswer.OrderLost`, null when
+  not checked), shown in the report's new "Field order" table beside the noise check, with a
+  warning for an arm with any out of order. A run whose warm-up replies come back out of order
+  refuses to start, naming the arm and the model, unless `EvalRunner.AllowOrderLost` is set; the
+  report records it (`EvalConditions.AllowOrderLost`) and each arm's `WarmUpOrderLost`. Nothing
+  is rescored. A report written before reads back with every count 0.
+- **`ProviderCapabilities.SupportsPairedSchema`** (#266 item 2, DR-023), true by default and for
+  Ollama. On a provider that says false, an agent refuses an action that declares a parameter at
+  setup, with an `InvalidOperationException` naming the action and the provider: at construction,
+  when the action is registered or bound, and when `Agent.Provider` is set, which then keeps the
+  old provider. A call that asks for `PairTargetsWithActions` on such a provider ends as a
+  `RequestPreparation` pipeline error and sends nothing. No provider says false yet.
+
+- **Parameters: a closed choice beside the target** (#266 item 2, DR-023, first step). An action
+  declares them in `ActionDefinition.Parameters` (`ActionParameter`: a name, a description, the
+  values, an optional `Default` and `ExampleValue`), with `[AgentParameter]` on an `[AgentAction]`
+  method, or on an asset. Two kinds, both a list: a set of words (`minor`, `major`) and a number
+  list (`1`, `2`, `3`). The chosen values are in the new `AgentDecision.Arguments`
+  (`TryGetArgument`, `TryGetNumber`), and a method receives one with `[Argument("name")]` as a
+  `string`, or as an `int` for a number list.
+  - **Off unless declared.** An agent whose actions declare none sends exactly the request it sent
+    before; tests hold the evaluation set's schema and prompt to that.
+  - **What a call that offers one sends.** The paired schema (DR-020) whatever
+    `PairTargetsWithActions` says, with the parameters after `target` and before `statement`
+    (`ActionTargets.Parameters`): a value placed after the statement was written into it in 3
+    replies of 6 (findings, 14 November 2026). And the action and target list, with each
+    parameter's values on its action's line, whatever `ListActionsAndTargets` says, because a
+    local model never reads the schema. The action's example shows a value. With no target
+    registered the schema is paired and has no `target` field.
+  - **The framework checks the values, not the model.** A value left out takes the
+    parameter's `Default` when it has one (`DecisionTelemetry.ArgumentsDefaulted`); with none,
+    `SchemaLegalityGuard` rejects the decision. The default covers only a missing value: a string
+    the parameter does not declare or the request did not offer is rejected, and a value of
+    another type (a float, a boolean, an integer past 64 bits) makes the reply unreadable.
+    `Agent.Execute` runs the guard again before any handler: every argument a declared value of a
+    declared parameter, none missing, and no default applied.
+  - **Left out when it cannot be offered.** An action with a parameter that requires a target and
+    has none it can take right now is left out of the decision, since only a branch of its own
+    could offer it.
+  - **An asset wins over the method, parameters included.** `RegisterMethods` checks the method's
+    `[Argument]`s and `[AvailableValue]` checks against the asset's parameters and throws when
+    they disagree. A method parameter named like a declared parameter with no `[Argument]` is
+    refused, as it would receive the target.
+  - **Values per decision.** `IValueAvailability`, `[AvailableValue(action, parameter)]` or
+    `DelegateActionHandler.IsAvailableValue` leaves a value out of one decision's schema and
+    prompt, with its reason in `DecisionTelemetry.ValuesUnavailable`; an action with a parameter
+    that has no value left is left out; `Execute` asks again and refuses a stale value with the
+    reason in `ActionResult.AvailabilityReason`.
+  - **Recorded** in `DecisionTelemetry.Arguments`, `ArgumentsDefaulted` and `ValuesUnavailable`;
+    in the decision log as `arguments` inside `decision` and `modelDecision`, and
+    `argumentsDefaulted` and `valuesUnavailable` on the line, each left out when empty; in
+    `AgentPreview.ValuesUnavailable` and `LeftOut`; and in memory, where a remembered decision
+    keeps its arguments before the statement.
+  - **For an A/B**, `EvalLegality.ActionParameters` gives an evaluation arm's copy of an action a
+    parameter. The first run, one harmless parameter on the evaluation sets, is in findings,
+    16 November 2026. Nothing is recommended before the storyteller's A/B (DR-023).
+  - **Not built**: `target` plus `also_targets`, an open number range, free text, detecting a
+    lost key order on Ollama's native path, and a provider saying it cannot take a paired schema.
+  - `Documentation~/parameters.md` is the page. `DecisionSchema`'s remark that a later field goes
+    after `statement` is corrected. The serializer's error for pairs that name targets in a schema
+    with no target field has new wording.
+
+### Changed
+
+- **`DecideOptions.StimulusIsClaim` is measured and stays off by default** (DR-031, run request 007, #423). Its docs now say: a switch for 4B-class models, set only on calls that carry someone's word (`qwen3.5:4b`: 15 → 28 of 30 held-out claims, −3.8 on the 209 set, within noise, about 63 tokens a decision, four plain requests turned into `none`); never set it for a 2B-class model (`qwen3.5:2b`: 124 of 209 answers `none`, −34.9).
+- `ComfyUIProvider` and `ScriptedImageProvider` check a request with `ImageCapabilities.WhyNot`; ComfyUI refuses an edit at the call (DR-028, #411).
+- **`DecideOptions.ListActionsAndTargets` is on by default** (DR-027, #404): every call's system prompt lists the offered actions with their descriptions and the offered targets (+6.7 points on `qwen3.5:4b` on the evaluation set, beyond noise). Set it to `false` for the prompt from before.
+- An HTTP 429 (was `Rejected`) and 503 (was `ServerError`) are `RateLimited` once the retries run
+  out, and `ProviderConfig.Resolve` reads the active profile's config before the Default Provider
+  (DR-026, #395).
+- **The Prompt Set window is built in UI Toolkit on the #167 kit** (#160): a tree from
+  `PromptSetWindow.uxml` and one UXML for each mode, which UI Builder opens, laid out by
+  `PromptSetWindow.uss` on the kit's variables, so it reads in both editor skins. No IMGUI is
+  left. The toolbar wraps instead of clipping at the window's 640 px minimum, where #159 found
+  Reload cut off. **Open the project's evaluation set** is the start page's one primary button.
+  Write gains a search box and a **⚠** beside each prompt that breaks a rule; Label shows a
+  progress bar and takes keys (1 to 9 pick an action, T the next target, Enter saves, S skips);
+  Agreement shows its categories in a table with a bar for each, sortable by any column. Drafts
+  kept through a recompile, unsaved-changes handling, the remembered set, profile and name, and
+  the blind-labelling guarantee are as before, and so are the features added to the old window
+  meanwhile: #147's earlier turns, shown in Label and edited in Write, and #148's agreement
+  cohort line with its **Whole set** toggle, pairwise agreement and **Record agreed answers**. EditMode tests now build the window's trees and
+  check the gate, the tabs, the progress bar, the keys, that the Label view shows no word of an
+  answer, and that nothing in the toolbar clips at 640 px.
+
 ## [0.4.0-preview.2] - 2026-11-16
 
 ### Changed
+
+- **`LabelChoices.NeedsTarget` is removed; use `LabelChoices.TargetsFor(actionId)`** (#121, #319). It
+  returns the targets an annotator may give an action under DR-020's three states: every declared
+  target, `no_target` alone, or `no_target` then every declared target. Code that called
+  `NeedsTarget` to decide between the first two must call `TargetsFor` and read its list.
 
 - **Ollama reports 20 alternatives a token, not 5** (#244 item 1). `top_logprobs` is now 20 on
   every request unless `OllamaSettings.TokenAlternatives` says otherwise, so the grounding guard
@@ -63,6 +235,14 @@ While the version stays `0.x`, the public API may change in any release.
 
 ### Added
 
+- **Pairwise Cohen's kappa for prompt labels** (#148). `AgreementReport.Pairwise` gives each
+  named pair's overlap, raw agreement, chance agreement and `CohensKappa`, using original
+  complete `action/target` answers. Missing answers are excluded; constant identical answers
+  leave kappa undefined. The Prompt Set and Evaluation Report windows show the same per-pair
+  numbers, and the findings summary includes them with the current-label-files caveat.
+  **Record agreed answers** preserves both original answers on unanimous prompts too,
+  without changing the expected answer. Human blind labels and discussion of disagreements
+  are still required for #148.
 - **Examples that carry their situation** (#216 item 1). `ActionDefinition.ExampleObservations`
   (the asset front door) and `[Example(..., Observations = ...)]` (the code front door) hold one or
   two observation lines, rendered by `FewShotBuilder` above the example under the observations'
@@ -725,6 +905,21 @@ While the version stays `0.x`, the public API may change in any release.
   reload off no longer carries them into the next session. A new EditMode test fails on any static
   field in the framework's runtime assembly that nothing resets; the three that need no reset
   (`ProviderConfig`'s provider names and built configs, and the queues) say why in it.
+
+- **A prompt set reads an optional target as optional** (#121, after #245/DR-020). `PromptSetChecks`
+  split an action's target two ways, so `needsTarget: false` meant "always `no_target`" and a prompt
+  that gave such an action a target broke `ActionTakesNoTarget`. Since DR-020 there are three
+  states, and that is the middle one: an action requires a target, never takes one, or leaves it
+  optional. `DeclaredAction.takesNoTarget` is new and says the second, mirroring
+  `ActionDefinition.TakesNoTarget`; absent, as it is in every set written so far, the target is
+  optional and either answer is correct. `PromptSet.CreateFor` carries it from the profile's
+  actions, and `CompareWithProfile` reports a set and profile that disagree on it. Label mode
+  offers the same three: every target, `no_target` alone, or `no_target` and every target, so a
+  blind labeller can give the answer the check allows; `LabelChoices.TargetsFor` returns them and
+  replaces `LabelChoices.NeedsTarget`. No set in the repository declares it yet,
+  so no set changes and no run changes: declaring it on an action that never takes a target is a
+  separate change, and one that moves a run's numbers, since the agent then drops a target the
+  model names rather than being scored wrong for it.
 
 ## [0.4.0-preview.1] - 2026-10-29
 

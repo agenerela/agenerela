@@ -46,6 +46,7 @@ A `SchemaField` has:
 | `Name` | The JSON key: `action`, `target` or `statement` (`DecisionSchema.ActionFieldName` and its siblings). |
 | `Description` | Text for a model that is shown the schema. JSON Schema carries it; a grammar has nowhere to put it, so GBNF drops it. |
 | `AllowedValues` | The only values allowed, in order, or `null` for a free-form string. |
+| `MaxLength` | For a free-form field, the most characters it may hold, sent as `maxLength`; 0 for no cap. A free-text parameter's (DR-030). |
 | `Required` | Whether every answer must contain the field. Every field is `true` in every schema `DecisionSchema.Build` makes. A hand-built schema may set it `false`, and `JsonSchemaSerializer` then leaves the field out of `required` (test `OnlyRequiredFieldsAreListedAsRequired`). |
 
 An `ActionTargets` branch has `Actions` (ids in the action enum's order) and `Targets` (ids in the
@@ -111,7 +112,7 @@ When no target is registered at all, the target field is **left out entirely**, 
 ### 3. Paired: one branch per target list
 
 Built when the call sets `DecideOptions.PairTargetsWithActions` and at least one target is
-registered. `Fields` is the same three fields with the full enums; `Pairs` says which actions go
+registered, and always when an offered action declares a parameter (DR-023, below). `Fields` is the same three fields with the full enums; `Pairs` says which actions go
 with which targets. `JsonSchemaSerializer` writes a root `anyOf` with one object per branch, each
 the flat object with its `action` and `target` enums narrowed to that branch. This is the golden in
 `PairedSchemaTests.QuestGiverJson`, shortened here to the enums:
@@ -132,7 +133,8 @@ Each branch in the real output is a whole object with `type`, `properties`, `req
 How the branches are made (`DecisionSchema.PairsFor`), which decides what a grammar must accept:
 
 - **One branch per distinct target list.** Two actions share a branch exactly when they take the
-  same targets in the same order. A branch may hold several actions.
+  same targets in the same order, and ask for the same parameters with the same values (below). A
+  branch may hold several actions.
 - **Branch order** is the order each list's first action is offered. `none`'s branch is last,
   unless another action takes `no_target` alone, in which case `none` joins that branch.
 - **An action that does not require a target** gets `no_target` first, then its targets.
@@ -147,6 +149,40 @@ How the branches are made (`DecisionSchema.PairsFor`), which decides what a gram
 So in a paired schema an action appears in **exactly one** branch, every branch's lists are
 non-empty, and every value comes from the flat enums. `JsonSchemaSerializer.ValidatePairs` refuses
 a schema that breaks any of these.
+
+### A branch with parameters (DR-023, first step)
+
+*Guidance, from the two A/Bs of 16 November (`findings.md`, "One declared parameter on the evaluation sets" and
+"The storyteller's strength as a parameter against bundled ids"): on a small model, prefer bundled ids; use a
+parameter to keep a long action list short. No default changed, and `also_targets` is not scheduled.*
+
+An action may declare closed choices beside its target (`ActionDefinition.Parameters`): a set of
+words (`minor`, `major`) or a number list (`1`, `2`, `3`). Offering one such action makes the
+call's schema paired whatever `PairTargetsWithActions` says, because only a branch can ask one
+action for a field the others lack. `ActionTargets.Parameters` holds the branch's parameters as
+required fields, each with the values offered for this decision (a per-value check may have removed
+some); `Fields` is unchanged. `JsonSchemaSerializer` writes them as string properties with an
+`enum`, **after `target` and before `statement`**, and names them in that place in `required` and
+`propertyOrdering`:
+
+```json
+{ "action": ["blight"], "target": ["orsk", "kesh"], "strength": ["minor", "major"], "statement": "string" }
+```
+
+- The order is measured: a value placed after `statement` was written into the statement in 3
+  replies of 6, and in none when placed before it (findings, 14 November 2026). With no
+  `statement` field (#266) the parameters come last.
+- An action with parameters never shares a branch with one that has none, even with the same
+  targets. `none`'s branch has none.
+- **With no target registered the schema is still paired**, and has no `target` field: each pair's
+  `Targets` is `no_target` alone, which the branch does not write. `ValidatePairs` refuses a pair
+  that names a target when there is no target field.
+- Every value is a JSON string, numbers included (`"3"`), so one grammar rule covers both kinds.
+  `DecisionParser` also reads a bare integer.
+- The goldens are in `ParameterTests` (`ADeclaredParameterPairsTheSchemaWithItBetweenTargetAndStatement`).
+
+A GBNF grammar needs nothing new for this: a parameter is one more string-enum property in one
+branch's object rule, placed before the statement.
 
 ### Any of the three without `statement` (#266)
 
@@ -232,9 +268,12 @@ These are suggestions, not a specification; the grammar's exact text is #126's t
   take them from the llama.cpp version LLMUnity ships, and bound the whitespace so a model cannot
   loop on spaces.
 
-Two notes on the first draft on branch `126-GbnfSerializer` (f5deb0e), so they are not a
-surprise: the property is `schema.Fields` (the draft reads `Fileds`), and the draft does not look
-at `schema.Pairs` yet.
+What #126 built (`GbnfSerializer`, 1 December 2026): a plain sequence of the fields when every
+field is required, which is every schema the framework builds; `Required = false` made optional
+in the grammar, not refused; a free text with `MaxLength` written as `"\"" json-char{0,N} "\""`,
+which counts an escape as one character, as `maxLength` does; and the refusals of
+`JsonSchemaSerializer`, word for word where they overlap. `GbnfAcceptanceTests` checks whole
+answers against each grammar and each shape against `JsonSchemaSerializer`'s output.
 
 ## Fixtures worth a golden file
 
@@ -255,10 +294,11 @@ least:
 
 So nobody looks for them:
 
-- **No typed parameters, yet.** DR-023 (accepted 15 November, nothing built, nothing a default before its
-  storyteller A/B) puts them beside action and target; until it is built a decision is one action, one target and one statement, or no statement
-  at all (#266). Quantities,
-  prices or a strength are not fields (#190 LV #12, #266 item 2).
+- **Typed parameters only when an action declares one.** A decision is one action, one target and one
+  statement, or no statement at all (#266), plus the closed choices an action declares (DR-023, first step,
+  built 16 November: sets of words and number lists, see "A branch with parameters" above). An open
+  quantity or price is not a field (#190 LV #12), nor is `also_targets`; nothing becomes a default before DR-023's
+  storyteller A/B.
   What Ollama's grammar can hold beside them was probed on 14 November: an enum and a bounded array
   of target ids, kept in key order, and a parameter written after `statement` lands in the
   statement (`findings.md`, "A closed choice beside action and target").

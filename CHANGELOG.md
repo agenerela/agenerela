@@ -20,6 +20,255 @@ phase table and the open issues, not here.
 
 ## [Unreleased]
 
+### Added
+
+- **GreyBoxStrategy: switches for #443's last A/B runs**, each off in `default`: `+storyteller-temperature-<t>` (the storyteller's own calls only, seeded from the game's dice; run 2), `+history-<n>` (every ruler's `RollingHistory` window; run 4), and `+examples` with `+example-situations` (a few-shot example per one-move ruler move, `RulerExamples`, and its situation, `DecideOptions.ExampleObservations`; run 3). The evaluation set's `VillageGuard` actions gain a two-line situation each (`ExampleObservations`), shown only in run 3's arm, so the 209 set's default prompt is unchanged. The runs themselves go through the card owner on degenerator.
+
+## [0.5.0] - 2026-12-03
+
+### Framework
+
+- **Released as 0.5.0**, which covers Phases 3 and 4: 0.4.0 went out only as previews (29 October and 16 November), so no full 0.4.0 exists (#445). Notes for a developer are in `docs/releases/v0.5.0.md`; the package's section of the same name has the API.
+
+- **Phase 4 (Evaluation harness) closed** on 3 December when its gate (#150) passed: 209 scored prompts,
+  118 of them game-triggered, each declaring its state (#147); the A/B runner and its classified report (#145),
+  run live on the whole set, guards on against none, on both models (requests 008 and 008b: 184/184 on
+  `qwen3.5:4b`, 149/149 on `qwen3.5:2b`, and every answer a guard stopped was wrong); agreement with a second
+  pass, the AI-assisted record DR-032 counts (55 of 58 with Maxim, kappa 0.931; 15 of 15 with Yevhen); and the
+  methodology checklist, `docs/llm-wiki/measuring.md`. `Phase4GateTests` checks all six rules with no model.
+  The gate report is `docs/llm-wiki/runs/2026-12-01-phase4-gate-report.md`.
+- **The cohort's three splits settled** (#148, the lead, 3 December; findings): `event_005` "A supply delivery
+  arrived at the docks." now expects `none`, and `situation_001` and `situation_009` are retired as ambiguous and
+  rewritten as `situation_059` and `situation_060`, which say where the guard's post is. Each keeps every
+  annotator's answer in `labels`. The runs already reported were scored on the old labels and are not rescored.
+  `tools/benchmarks/prompt_set_balance.py` counts retired prompts apart.
+- **DR-024, accepted 17 November:** speech and images as two more provider kinds beside the language model (`ISpeechProvider`, `IImageProvider`), reached only through an agent's statement and through actions. Nothing is built; GreyBoxStrategy builds both in its own code first. Issues #358 and #359.
+
+### Tools
+
+- **Blind labelling in the browser** (`tools/labelling/`): the Prompt Set window's Label mode as a local page, for teammates labelling without opening Unity. `label.py` (standard library only) serves the page on 127.0.0.1, sends it only what the agent is told, offers only the actions and targets the agent would be offered, never replaces a saved answer, and writes `labels/<name>/<category>.json` with `.meta` files, plus `unsure` and `notes`. `assignments.json` gives Hunter, Hero and Tim the 76-prompt cohort (#148) and splits the 133 AI-labelled prompts between Maxim and Tigran (#147).
+- **CI's scene check covers audio:** `AudioSource`, `AudioClip` and `AudioListener` may appear only under the framework's `Runtime/Unity/`, as DR-024 keeps providers to plain audio data. #358 leaned on this check for that rule, but it never listed the audio types; the #436 review found it.
+- **The run queue's tray app** (`tools/live-runs/runner/tray.cmd`): runs the runner on the RTX 5080 machine only while it is open, with a coloured dot for its state, a menu to pause after the block, stop now (the GPU free within seconds; the block replays later), resume and quit, a queue window, and game mode, which stops the block in hand while a game runs and resumes after. The runner gains Stop now, stops when the tray closes (`--parent-pid`), reads a local queue for trials (`--local`), and unloads only its own model.
+- **A run queue on the RTX 5080 machine** (`tools/live-runs/runner/`, designed in its `DESIGN.md`): live runs played on that machine beside Ollama, resumable block by block, with a queue on `test` (`docs/run-requests/QUEUE.json`) that can be paused, reordered and switched. `runq.py` serves the queue, plays one request anywhere, checks a request's `run.json`, and reports status; results come back on branches `runs/<request id>`, the only branches it pushes. A block still running at twice its estimate is killed, the model unloaded, and tried once more. `check` refuses a flag given twice, since the game reads only its first copy. Standard-library tests prove resume after a hard kill, the timeout, pause and switch.
+
+### Added
+
+- **Claude Sonnet 5.5's blind labels of the evaluation set** (#148): `labels/Claude-Sonnet-5.5/`, effort medium, from the same blind view as Opus's. It agrees with the set on 197 of 209 (kappa 0.935) and with Opus on 194 (kappa 0.919); most of its disagreements are about when the guard should follow or stop (findings, 3 December).
+- **Claude Opus 5.5's blind labels of the evaluation set** (#148, #150): `UnityProject/Assets/Evaluation/labels/Claude-Opus-5.5/`, all 209 prompts answered by a fresh agent given only `label.py`'s blind view, as an AI annotator beside the people's labels. It agrees with the set's answers on 203 (kappa 0.968) and with the AI record on 73 of the cohort's 76; its six disagreements are mostly events nobody asked the guard to act on (findings, 3 December). The scripts are in `docs/llm-wiki/runs/2026-12-03-claude-blind-labels/`.
+- **Painted Realm: the final presentation's demo video** (#20, slide 12). `Screen/Demo/Timelines/realm.demo.txt` plays a kept rule game on a generated world (seed 7, five `qwen3.5:4b` rulers, the storyteller on Saga, Vaelthorin ruled by its advisor with a described ruler), its first 32 turns in `Screen/Replays/seed-0007-vaelthorin-rule-4b.json`, with full prompts kept only for the decisions the video opens. A demo now loads a generated world's game (the scene reloads and the timeline resumes), a `note` step points at one element with one short line, a title takes a foot line, and in a take event windows close by themselves. The inspector shows a reply a field a line and lists the memory sent word for word, where the court's report is known; nothing a model reads changes. The rule log no longer rolls over at 16 MiB, which had cut a long game's replay short. The war chapter opens on the whole map, and the video closes on one line, "All of this is powered by Agenerela." The MP4s are not in the repository.
+- **Painted Realm's Classic map is painted at 4K** (#20): the 4096 × 2304 sea-chart had only the 1672 px original's detail, upscaled. `ArtSource/repaint_4k.py` paints real detail over it in fifteen img2img tiles on the asset server and keeps the coasts where the province map has them (checked, IoU 0.963 against the upscale's 0.966). Generated worlds are unchanged.
+- **`com.agenerela.sdcpp` 0.1.0-preview.1, local image models inside Unity** (DR-028, #414). A second package whose `SdCppImageProvider` calls stable-diffusion.cpp in-process to make and repaint pictures with no server, with a model picker, checked downloads of the native build and the model files, and the "Paint a portrait" sample. Z-Image Turbo at 768×896 took about 22 s a picture on an RTX 4060 Laptop (Vulkan). `tools/ci/release.py prepare` now moves its framework dependency with the framework's version, and the hygiene check fails when they disagree.
+- **Painted Realm paints on this machine, as you describe your ruler, and a picture for every event** (#20). Settings → Game → Painted art chooses Server (the image server, as before), Local or Off. Local runs Z-Image Turbo inside the game through `com.agenerela.sdcpp` (DR-028), loaded by a relative `file:` path like the framework, through the same cache and frame check as the server; it paints your own ruler behind the loading card and the rest of the court in the background, about 19 s a picture on the RTX 4060 Laptop, while the rulers' model stays on its server. New game → Rule's Describe your ruler takes a persona line and a banner, painted for your realm and given to your advisor as its persona. Each storyteller event, and each random table event on your realm, gets a picture of its own story in the background, cached by its words, which the event card hangs when it arrives in place of the art pack's; a table event's chronicle line now opens the same card. Frames and timings in the PR; `findings.md`, 25 November.
+- **Painted Realm: a model names each generated world** (#20, #415). At New game, one decision through the framework (DR-030) names the world, its realms and their rulers and writes its backstory, shown on the loading card and at the head of the chronicle, and fed to each ruler's portrait. Code checks every name; anything refused keeps the seeded name, so a world always starts, with no server too. Cached per world seed.
+- **The evaluation set's second annotator, for Phase 4's gate** (#148, #150). DR-032 records the lead's decision to count the AI-assisted review of the 76-prompt cohort (#425) as the second pass, with what that costs: not blind, and the AI's model and settings never recorded. The record is the label files `UnityProject/Assets/Evaluation/labels/AI-Codex-reviewed/`, written by `docs/llm-wiki/runs/2026-12-01-ai-record-agreement/agreement.py`, which also computes the agreement: 55 of 58 with Maxim (kappa 0.931), 15 of 15 with Yevhen; the three splits wait for Maxim (findings, 1 December). Gate rule 5 now reads as #148 does: 60+ prompts with two answers and a Cohen's kappa for every pair, with no single pair needing 60, since the writers split the cohort 58/18. It runs on our set again and passes. A draft gate report is `docs/llm-wiki/runs/2026-12-01-phase4-gate-report.md`.
+- **The Phase 4 gate's checks** (#150, #416). `Phase4GateTests`, six EditMode checks with no model: the set's size and declared states, game-triggered share, the runner's five outcomes in both arms, the report's conditions read back from disk, two-annotator agreement, and the methodology page. The agreement check runs on our set since DR-032's labels landed.
+- **Painted Realm: a thinking switch for runs** (#20, #410). `AGENERELA_OLLAMA_THINK=1` turns on the framework's native thinking (DR-029) for every model seat, with a 16384 context and 300 s tries, and `AGENERELA_OLLAMA_CTX` sets the context for both arms of the A/B.
+- **Painted Realm: turn 1 without the long wait** (#20, #401): the model is warmed at New game, and a generated world's rulers start behind the loading card once its court is painted, so the first End turn no longer waits for a cold model (qwen3.5:4b, 3 seeds an arm: 5.71 s to 2.73 s).
+- **Painted Realm paints its court (DR-025)** (#20, #402): at New game, each ruler's portrait and banner come from the image server behind the loading card, cached per world seed. On any failure they fall back to the art pack.
+- **Painted Realm: a demo director for the presentation video** (#20, #398). A timeline of cursor moves, clicks, callouts, dims and titles played over a replay, with elements found by selector; its 56-second sample on the live seed-123 game; and an MP4 capture that runs with the editor in the background.
+- **Painted Realm: free orders' prompt arms and the live-run reports** (#20, #380). Two A/B arms, both off:
+  `CourtTurnFacts` (a court's later request reads what its earlier orders settled) and `CourtNoneWording` (it is asked for
+  "the next order, or none"); a live-check harness; and `tools/live-runs/free-orders/report.py` and
+  `tools/live-runs/economy/report.py`.
+
+- **Painted Realm: the economy on screen** (#20, #379). When `GameRules.Economy` is on: manpower and the tax level on the
+  top bar, a province's yield and buildings, tax levels and buildings as council orders with their cost, gain and the
+  rules' reason when shut (a building picks its province from a list), and buildings and tax changes in the turn strip
+  and chronicle. Off, the screen is unchanged.
+
+- **Painted Realm: the economy's rules after its first game** (#20, #378). With `GameRules.Economy`, a tax change locks the
+  tax orders for `TaxLockTurns` (5) turns, and the court's moves line names each building with its price, places and gain:
+  run request 002's courts toggled taxes 79 times and built twice in 40 turns.
+
+- **Painted Realm: the economy, part 2** (#20). Under `GameRules.Economy`: a market (+5 gold, +8 on a coast), a
+  barracks (+3 manpower a turn, +10 to the cap) and a farm (+3 gold, +5 on plains; three farms steady the realm),
+  each bought at once with gold by a court order on one of our held provinces, one of each a province and one building
+  order a province a turn. The fort stays the fortify order. A court reads its provinces' land, gold and buildings.
+
+- **Painted Realm: the economy, part 1** (#20, the turn rework's second slice). `GameRules.Economy` (off; with free
+  orders only): manpower limits recruiting (2 a turn a province, starting full), provinces yield by terrain (plains,
+  hills and mountains, coast), and taxes are a standing level (low, normal, high) set by a court order in place of
+  `raise_taxes`. A model court is offered the same. Off, nothing a model reads changes.
+
+
+- **Painted Realm: the turn strip** (#20). After each turn, one row a realm above the chronicle: what it did as icons with
+  counts, its persona, and a shield where a guard of the framework stopped one of its decisions; a click opens a card
+  of its decisions with Why? for the inspector and the guard's line in plain words. Fog counts a rival's army orders out
+  of sight without telling them. From the recorded events only. `TurnSummary`, `TurnSummaryTests`.
+- **Painted Realm: the advisor's advice into the free court list, and the first first-turn hint** (#20). With free
+  orders, Take and Take the advice add the advisor's court orders to the court list (each once; one no longer offered
+  is named). The council opens with a one-line hint on what free orders change, closed once for good (`HintsSeen` in
+  the settings). `CourtListTests`.
+- **Painted Realm: Merge and Split on the screen** (#20). With two or more of your armies chosen, the group view
+  offers Merge (and M); with one, Split… (and S) opens a slider at half its soldiers. Each is disabled with the rules'
+  reason when they say no, and the merged or new army is chosen after. A ruler's words no longer fall under the map's
+  mode row and legend.
+
+- **Painted Realm: the council for free orders** (#20), behind `GameRules.FreeOrders`, off by default, with a New game
+  switch (Rules, "Free orders (new turn, in testing)") so the lead can play it. No writs: the court is a list you build,
+  as many orders as gold allows, with each order's cost, gold committed and left, and the reason a button is shut;
+  every army may be ordered; End turn shows the rulers still deciding and waits for them visibly. The top bar drops
+  its writs stat. Two rule queries the screen needed, `WritLegality.CourtOrderCost` and `CourtMovesAfter`, are
+  extracted from the free turn's own code, which now calls them. `CourtList`, `CourtListTests`.
+- **Painted Realm: the first sounds** (#20). A small audio layer: `SoundManager.Play("<cue>")` plays a cue from one
+  table, `SoundCues`, on one of four buses (music, effects, interface, voice). Each bus has its volume in Settings,
+  saved with the rest (Interface is new). Nothing plays while the window has no focus, and headless runs and tests make
+  no sound. Six cues were made on the asset server and picked from three candidates each: click, hover, panel open and
+  close, end turn and turn resolves. They play in the menus, the side panels, End turn and a ruled turn's playback. The
+  rest of the list (battle, siege, treaties, events, victory, the ambient loops and more) is named in the table and
+  silent until its sounds come. Settings has a sound test that plays each cue.
+- **Painted Realm: a start menu** (#20). The game opens on a title screen in its own look: the title and large
+  buttons for the keyboard and the mouse (New game, Watch a game, Load a replay, Settings, Credits, Quit) over the
+  Classic painting, which drifts and changes hands behind a veil. A line at the foot says which model the game will
+  use and whether its server answers, asked through the framework's `IModelLifecycle` without holding the menu up;
+  while another session holds the RTX 5080's lock the server is not asked. New game is a framed window with four
+  groups behind tabs (World, Rivals, Rules, Model). A game played or watched to its end is kept for Load a replay,
+  newest first with the date, the turns and who won. New game has a "Your face" picker from the art pack's four
+  neutral faces, and Settings a Voices section for what is coming. The pause menu gained Quit and asks before a game
+  under way is left. Continue shows only when a saved game exists; nothing writes one yet.
+- **Painted Realm: box selection, right-click orders, edge scrolling** (#20). A left-drag on the map chooses every
+  army of yours inside the box, Shift-click adds or removes one, and the left panel shows the group. A right click on
+  a province orders every chosen army there and names those that cannot go; a left click only selects (it used to
+  order the march, and a left-drag used to pan). The map pans at the window's edges, a setting on by default.
+
+- **Painted Realm: free orders in rule mode, the rulers deciding while you plan** (#20, the turn rework's first
+  slice, second part). With `FreeOrders` on, the model rulers decide from the moment the council opens, and End turn
+  waits only for what is left. Your court gives as many orders as gold allows. `Game.Answer` takes one ruler's
+  answer at a time; `RuleSession.RulersDeciding`, `RulersStillDeciding` and `EndTurnWaitSeconds` are for the screen.
+  Recordings say `freeOrders` and replay so.
+
+- **Painted Realm: free orders, the rules** (#20, the turn rework's first slice). `GameRules.FreeOrders` (off) plays the
+  writs turn without writs: a court gives orders until it answers none (three at most, a realm's own number by
+  override), its gold held back as it goes; an army is asked when woken or after holding three turns unasked. Off, the game and what
+  every model reads are unchanged. The rulers deciding while you plan, and the screen's side, follow.
+
+- **Painted Realm: the first art pack** (#20). Every ruler, general and storyteller event has a picture, made ahead of
+  time on the team's asset server in one style, like an illuminated chronicle, and shipped with the game: 19 ruler
+  portraits (three a persona, four neutral faces you click through for your own realm), 12 generals and 27 event
+  pictures. A realm keeps its face for the whole game and in its replay, and no two realms of one game share a
+  face; the portraits hang in the top bar, the realm and army panels, the inspector, the envoy's card and the end
+  screen. `ArtCatalogue` chooses them, and the event window can ask it for its picture. Flags stay the crests drawn
+  in code: a generated emblem did not read at the top bar's 14 px.
+
+### Changed
+
+- **Painted Realm: the storyteller is on by default** (#20), S2 on the Saga preset, in New game and in `ModelSeatOptions.Default`. Measured on the 4B, 20 games an arm: nothing worse, 30% fewer events (nine dilemmas a game), struck rulers name the event more often. `default+no-storyteller` is the old default. On the way: a headless writs table now builds its storyteller, `the_north`/`the_south` and the storyteller's prompt come from a generated world instead of Classic's countries, and the choice card is parchment again. New, off: `+event-facts` puts each event in the rulers' `FactLedger` for three turns, worded per ruler, and `writs-rule-world` in the dev menu takes a storyteller preset.
+- **Painted Realm trims each model court's prompt to 1,600 tokens by default** (#20, #413), request 006's arm. `+budget-0` or Settings → Game → Court prompts → Full turns it off, and `+no-trim` leaves the budget measuring only.
+- **Painted Realm: a court's later order in a turn reads what its earlier orders settled** (#20, #405), on by default (`GameRules.CourtTurnFacts`); `-strategyRules CourtTurnFacts=false` plays the old prompt, and `FreeOrdersLiveCheck` now takes `-strategyRules`.
+- **The evaluation set's guard has no example statements or counter-examples again** (#151). #384 wrote them on `VillageGuard.asset`; on `qwen3.5:4b` the counter-examples cost 10 answers and with the statements 68 of 209 replies copied one, so the default prompt on the set is the one from before #384. The targets' categories stay.
+- **The evaluation set's targets carry categories** (`place`, `creature`), and `VillageGuard.asset`'s `move_to` and `attack_target` take them. Its actions and idle example have example statements, and its actions counter-examples, so the default prompt on the set now shows them (#151, #384).
+- **Painted Realm: the chronicle keeps the fog, and the strip and the watch bar read** (#20). A rival's army order beyond
+  your sight is no longer printed in the chronicle or spoken on the map (it was a leak); the strip counts it. The watch
+  mode's top bar no longer overlaps: its chips keep their width and measured steps drop the lesser stats, then the
+  names. The turn strip's icons are larger and name themselves, the shield gives the guard's reason, the header folds
+  (kept in settings), and opening a card plays the panel cue. `TurnSummaryTests`.
+- **Painted Realm: the advisor advises a free turn as a model court plays one** (#20). With free orders, the advisor
+  gives court orders one at a time on the moves left after the earlier ones, until none or the model seats' pacing
+  cap (`MaxCourtOrders`), then an order for every army a model realm would be asked about. `Advice.Courts` lists them
+  all, and "Take the advice" takes every one. On the writs turn the advisor is unchanged.
+
+- **Painted Realm: the top bar never overlaps, and an opened feed entry shows whole** (#20). At 1707 × 1067 the
+  stats' sub-labels ran into the next stat's icon. Stats no longer shrink into each other; between the full and the
+  compact form the bar takes measured steps (sub-labels go, then smaller numbers and icons, then the icons), decided by
+  the stats' width against the bar's, never by a breakpoint. An entry opened at the feed's foot now scrolls into view
+  whole. `LayoutTests`.
+- **Painted Realm: the storyteller's events and tales are impossible to miss** (#20). Every event now opens a window in
+  the middle of the screen, in the style of a grand strategy game's: the art pack's picture, the title, the story, each
+  realm struck with its effect as icons, and So be it. Every event, tales too, stops the turn until dismissed, ruling or
+  watching. A rival's event under fog shows the news, not its cost. The feed marks the storyteller's entries in gilt. A
+  new setting, Event windows: all (each stops the turn), mine only, off. Slots for choice buttons and a speaker button
+  are marked, not built. `StoryCards`, `StoryCardsTests`.
+- **Painted Realm: nothing is cut off at the bottom** (#20). An audit at six game-view sizes, 1280 × 720 to 2560 × 1440,
+  found windows opening over the top bar, the tales panel over the outliner, the diplomacy table running off small
+  screens and lists ending on half a row with nothing to say more lay below. Windows now open under the top bar, fit
+  the room below them and scroll inside; every scrolling list fades at its foot while more lies below; every panel
+  keeps its bottom padding; the tales take the outliner's place; the advisor's counsel folds after three lines behind
+  **more**. `ScreenUI.Layout.cs`, `LayoutTests`.
+- **Painted Realm: the mouse wheel zooms in clear steps** (#20). A notch zoomed 0.15%: the code read the wheel in
+  Windows' units (120 a notch) while the Input System reports 1 a notch by default. A notch is now a 20% step toward
+  the cursor, eased over about a tenth of a second, and either unit reads as the same notch; a trackpad's small
+  readings are fractions of one.
+
+- **Painted Realm: the senior general leads a merged army, and a split-off army gets a general** (#20). A merge now
+  keeps the army of the general longest in command (`General.CommandSince`; ties to the larger army, then the lower
+  id), not the largest, so splitting off the majority and merging back never rerolls a general. A split-off army is
+  given a general at once, as a newly raised army is. Human orders only; nothing a model reads changes.
+
+- **Painted Realm: the inspector window and the council's foot** (#20). With the decision inspector open, a click
+  on the map outside it only closes it, as Esc does, so dismissing it never also orders a march. End turn stays
+  inside the council's frame at every size: the council's foot no longer shrinks when the panel reaches its height.
+  A ruler's words never fall under the chronicle, the council or a side panel, nor off the bottom of the screen.
+  The Model tab's timing bar is full height, and the advisor's buttons clear the council's scrollbar.
+
+- **Painted Realm: an army sees the forts where it stands** (#20). Under the screen's fog, a province beyond your
+  borders showed its garrison and forts as "not known" even with your army besieging it or passing through.
+  `Fog.KnowsProvince` now knows a province where one of your armies stands. The rulers' facts never hid forts.
+
+### Added
+
+- **Painted Realm: merging and splitting armies, the rules** (#20). The human player's council can merge two or more
+  armies standing together into the largest (types add up, stores the soldier-weighted average, the largest's
+  general leads and the others are dismissed) and split an army in two (types in proportion, the same stores, no
+  general for the new one), each at once and for no writ. `RuleSession.CanMerge`, `Merge`, `CanSplit` and `Split`
+  are the screen's calls; the buttons follow. Recorded and replayed; older recordings replay as before. No model is
+  offered either, and a test pins that every request a model reads is byte for byte as before.
+- **Painted Realm: research on how a turn is played** (#20). `docs/demos/painted-realm-turn-flow.md` describes a Rule
+  mode turn step by step from the code, a real model game's log and games played for it, with timings (about 5 s of
+  waiting after End turn, about 37 s of playback at 1×, of which about 5 s is your own realm); ranks what is likely
+  to feel strange; and proposes three options with timelines, from the same turn told in order to a clock with
+  pause. No game code changed.
+
+- **Land traditions measured on generated worlds** (#20). Twelve paired games on `qwen3.5:4b`: a court buys 8 points
+  more of its land's type with the rule on ([+2.4, +13.4]), as on Classic, and the counter 8 points less often
+  ([−13.5, −3.5]), which Classic did not show (findings, 16 November). `LandTraditions` stays off.
+
+- **GreyBoxStrategy's storyteller can choose an event's strength, in two forms, for DR-023's A/B** (#20).
+  `GameRules.EventStrength` (off by default; the default game is unchanged) lets four events strike `minor`
+  (about half) or `major` (about one and a half times), never two majors in a row. `+strength-bundled` registers
+  two actions an event (`windfall_major`); `+strength-param` one action with a `strength` parameter and a
+  per-value check, through the framework's public API. Measured on `qwen3.5:4b`, 20 games an arm: both forms
+  equally legal, neither ties strength to the game's state, the parameter form puts its majors on blows rather
+  than gifts and costs 0.09 s and 5.5 completion tokens more a decision (findings, 16 November). Arms only;
+  DR-023 records that a per-value check cannot see the target.
+
+- **Painted Realm UI, variant B: the inspector and the council** (#20). The decision inspector is a framed window in
+  the middle of the screen with five tabs: Answer, Offered, Told, Guards, Model. A click on a ruler's words opens
+  their decision there, and the words keep clear of the window. The council's writs are seals, and End turn is
+  larger.
+
+- **Painted Realm UI, variant B: the panels** (#20). The province, army and realm views on the left share one kit: a
+  header band with crest and portrait frame, tabs with icons, and rows of icon, bar or pips, and value, with the
+  explaining sentence as a tooltip. Fog decides what a rival's rows show. An icon's own tint now wins over the
+  stylesheet's colour.
+
+- **Painted Realm UI, variant B: the layout** (#20), the lead's choice of 16 November. The top bar is taller, with
+  the realm's banner hanging below it, an empty portrait frame, and each number with a large icon and a breakdown in
+  its tooltip. An outliner top right lists your armies (stores as loaves), sieges and wars, and opens the ledgers. The
+  left side stays empty until a province, an army, a rival or a ledger opens there. The chronicle is a one-line feed
+  bottom left, with All, Me, War and Land, each entry opening in place. Panels are framed; a click orders a chosen
+  army's march, I opens the decisions. Diplomacy no longer fails to open during a rule game's council.
+
+- **Painted Realm: one fog rounding for the court and the screen** (#20). `ArmySight.Short` gives a rival army's
+  short label, "~40", and "<5" under 5 soldiers, so an army that exists never reads "~0"; it rounds halves up, as
+  the rulers' facts (`ArmySight.About`) always have. The map piece still uses its own rounding until the screen
+  calls it.
+
+### Fixed
+
+- **GreyBoxVillage: two stale scene tests check the profiles now.** Since d1aeb85e (DR-026's Development and
+  Production profiles), the village's agents take their provider from the settings profile and the scene holds
+  none, so `SceneWiringAndLauncherRegistrationAreComplete` and `BothGuardsInTheSceneAskTheSameProviderConfig`
+  failed on `test`, checking the old wiring. #437 skipped them; they run again. The first checks that no agent
+  names a provider and that both profiles name one; the second, renamed
+  `EveryAgentInTheSavedSceneAsksTheActiveProfile`, that every agent in the saved scene leaves its provider empty,
+  so all of them share the profile's one queue.
+
+- **Painted Realm: a court is never offered an order it already gave this turn** (#20). With free orders, a court's
+  later request still listed `raise_taxes` among its actions after taxes were raised, though the rules no longer
+  offered it, and `qwen3.5:4b` took it: 72 of 1,190 answers in the first live check were held as not offered. A court
+  action is now offered only when the request offers it. On the writs turn the two lists always agree, so nothing a
+  model reads there changes (the request hash test holds).
+
 ## [0.4.0-preview.2] - 2026-11-16
 
 ### Framework

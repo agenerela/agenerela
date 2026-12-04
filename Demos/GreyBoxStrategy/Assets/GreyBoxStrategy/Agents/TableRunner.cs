@@ -246,21 +246,23 @@ namespace GreyBoxStrategy
                 }
             }
 
-            // The storyteller arm: the first model seat's model tells the events, through the same
-            // provider and queue, and the random table is off so the two never both fire.
-            Storyteller teller = null;
-            if (table.Options.Storyteller)
-            {
-                string model = table.Models.FirstOrDefault() ?? throw new ArgumentException("The storyteller needs a model at the table.");
-                game.EventTable = false;
-                game.Story = table.Options.StoryRules();
-                teller = new Storyteller(game, providerFor(model, game.World), table.Options);
-            }
-
+            var teller = TellerFor(table, game, providerFor);
             await ModelGameRunner.PlayToTheEndAsync(game, players, seats, ct, teller);
             var record = new GameRecord(game, shown);
             var decisions = seats.Values.SelectMany(s => s.Decisions).ToList();
             return new TableGame(new ModelGameRecord(record, decisions, seats.Keys.ToList()), labels, characters, teller?.Decisions);
+        }
+
+        // The storyteller arm: the first model seat's model tells the events, through the same provider and queue, and the
+        // random table is off so the two never both fire. A table of scripts alone has no model to tell with: it keeps the
+        // random table, whatever the arm.
+        private static Storyteller TellerFor(TableDefinition table, Game game, Func<string, World, ILLMProvider> providerFor)
+        {
+            if (!table.Options.Storyteller || !table.Models.Any()) return null;
+            game.EventTable = false;
+            game.Story = table.Options.StoryRules();
+            game.Rules.EventStrength = table.Options.EventStrength;
+            return new Storyteller(game, providerFor(table.Models.First(), game.World), table.Options);
         }
 
         // The writs turn: the same seating and personas, WritRuler seats, the writs runner.
@@ -296,16 +298,19 @@ namespace GreyBoxStrategy
                     shown[id] = plan.Kind;
                 }
             }
+            // The storyteller arm, as in the one-move game: before 26 November this path never made one, so a writs table
+            // with +storyteller played the random table alone.
+            var teller = TellerFor(table, game, providerFor);
             int guard = game.Rules.MaxTurns + 1;
             while (!game.IsOver)
             {
                 ct.ThrowIfCancellationRequested();
                 if (guard-- <= 0) throw new InvalidOperationException("The game did not end within its turn limit.");
-                await WritModelRunner.PlayTurnAsync(game, players, seats, ct);
+                await WritModelRunner.PlayTurnAsync(game, players, seats, ct, teller);
             }
             var record = new GameRecord(game, shown);
             var decisions = seats.Values.SelectMany(s => s.Decisions).ToList();
-            return new TableGame(new ModelGameRecord(record, decisions, seats.Keys.ToList()), labels, characters);
+            return new TableGame(new ModelGameRecord(record, decisions, seats.Keys.ToList()), labels, characters, teller?.Decisions);
         }
 
         /// <summary>One game per seed, the seats and personas rotating game by game.</summary>
@@ -467,11 +472,12 @@ namespace GreyBoxStrategy
         private static string StorytellerCsv(IEnumerable<TableGame> played)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var sb = new StringBuilder("seed,turn,open,model_action,model_target,action,target,model_answer_legal,latency_s,prompt_tokens,guard,verdict,error,execution,queued,statement,title_latency_s,title_statement,skipped\n");
+            var sb = new StringBuilder("seed,turn,open,model_action,model_target,action,target,model_answer_legal,latency_s,prompt_tokens,guard,verdict,error,execution,queued,statement,title_latency_s,title_statement,skipped,model_strength,strength,arguments_defaulted,values_unavailable,completion_tokens\n");
             foreach (var d in played.SelectMany(g => g.Storyteller))
                 sb.AppendLine(string.Join(",", d.Seed, d.Turn, d.Open, d.ModelAction, d.ModelTarget, d.Action, d.Target, d.ModelAnswerLegal,
                     d.LatencySeconds.ToString("0.000", inv), d.PromptTokens, d.Guard, d.Verdict, d.Error, d.Execution, d.Queued, EventLog.Q(d.Statement),
-                    d.TitleLatencySeconds.ToString("0.000", inv), EventLog.Q(d.TitleStatement), d.Skipped));
+                    d.TitleLatencySeconds.ToString("0.000", inv), EventLog.Q(d.TitleStatement), d.Skipped,
+                    d.ModelStrength, d.Strength, d.ArgumentsDefaulted, d.ValuesUnavailable, d.CompletionTokens));
             return sb.ToString();
         }
 

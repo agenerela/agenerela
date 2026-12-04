@@ -81,16 +81,19 @@ namespace Agenerela
 
         /// <summary>
         /// Whether this call's system prompt lists the actions offered with their descriptions, and
-        /// the targets offered with their own lines (#190). Off by default: unmeasured, and owed an
-        /// A/B run before it becomes the default (#151). <see cref="PromptOptions.ListActionsAndTargets"/>
-        /// says what it adds.
+        /// the targets offered with their own lines (#190). On by default since 24 November 2026
+        /// (DR-027): on the evaluation set it made <c>qwen3.5:4b</c> 6.7 points more accurate, beyond
+        /// the noise floor, and cost <c>qwen3.5:2b</c> nothing. False sends the prompt every call sent
+        /// before, byte for byte, as an A/B run's control arm does.
+        /// <see cref="PromptOptions.ListActionsAndTargets"/> says what it adds.
         /// </summary>
         /// <remarks>
         /// For a provider that never reads the schema, such as Ollama, where a model otherwise learns
-        /// the actions only from the few-shot examples. A target object says what it is by
-        /// implementing <see cref="IDescribedTarget"/>.
+        /// the actions only from the few-shot examples, and so never sees their descriptions. A target
+        /// object says what it is by implementing <see cref="IDescribedTarget"/>. The list makes every
+        /// prompt longer by a line an action and a line a target, up to <see cref="MaxListedTargets"/>.
         /// </remarks>
-        public bool ListActionsAndTargets;
+        public bool ListActionsAndTargets = true;
 
         /// <summary>
         /// The most targets <see cref="ListActionsAndTargets"/> lists, 12 by default
@@ -136,6 +139,54 @@ namespace Agenerela
         public StatementRulesWording StatementRulesWording = StatementRulesWording.YourStatement;
 
         /// <summary>
+        /// The caller's word that this call's stimulus is someone's say-so, not something the game
+        /// has checked (#190, Living Vale #18, DR-031). On, the request carries the claim rule: a line
+        /// ending the system prompt and one after the stimulus, saying that what the stimulus's speaker
+        /// says is a claim, and that when what the agent knows shows it false the agent chooses
+        /// <c>none</c> (<see cref="PromptOptions.ClaimRule"/> quotes both). Off by default, and with it
+        /// off every request is byte-identical to one sent before it existed. Measured: a switch for
+        /// 4B-class models, set only on calls that carry someone's word; never set it for a 2B-class
+        /// model.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <b>Measured</b> (run request 007, findings, 25 November 2026, "The claim rule (DR-031)"). On
+        /// <c>qwen3.5:4b</c> a held-out set of player claims went from 15 to 28 of 30 right: every claim
+        /// the agent's facts contradicted was set aside, and 13 of 15 its facts supported were still
+        /// acted on. On the 209-prompt set it cost 3.8 points, within noise, at about 63 tokens a
+        /// decision, and four plain requests (of the 91 player prompts) came back <c>none</c>, such as
+        /// "Come with me.". On <c>qwen3.5:2b</c> it acts as a refusal: 124 of the 209 answers were
+        /// <c>none</c>, 34.9 points lost. So the default stays off (DR-031).
+        /// </para>
+        /// <para>
+        /// The framework never decides whether a stimulus is a claim (DR-008): a player's line, a
+        /// rumour and a report the game trusts all arrive as text. The caller sets this on the calls
+        /// whose stimulus it has not checked, typically a player's chat, and leaves it off for an
+        /// event the game raised itself.
+        /// </para>
+        /// <para>
+        /// A claim is set aside only when a fact shows it false, never for want of one: a guard told
+        /// "the bridge is on fire" with nothing known about the bridge still goes. A game that wants
+        /// an unconfirmed claim treated as false says so in a fact, as Living Vale does ("No witness
+        /// account of your raid has reached the traveler").
+        /// </para>
+        /// <para>
+        /// What counts as known is what the game put there: the identity's
+        /// <see cref="AgentIdentity.Knowledge"/>, the observation sources (a <see cref="FactLedger"/>
+        /// included) and <see cref="Observations"/>. So put only what the game has verified there.
+        /// Someone's unchecked word that the game wants mentioned goes in as a report of it ("Fen
+        /// says the bridge is out"), which is itself true. Earlier turns in memory carry the same
+        /// label, so the rule covers what was claimed in them too.
+        /// </para>
+        /// <para>
+        /// The rule is a prompt line, not a guard: the action set is still the protection. A target
+        /// or action that a claim must never unlock is offered only once the game's state allows it
+        /// (<see cref="ITargetAvailability"/>, availability), and the handler checks again.
+        /// </para>
+        /// </remarks>
+        public bool StimulusIsClaim;
+
+        /// <summary>
         /// Whether this call asks for the free-text <c>statement</c> at all (#266). On by default,
         /// the request every call sent before this option, byte for byte. False leaves the field out
         /// of the schema, flat, without targets and paired alike, and out of what the prompt says
@@ -166,12 +217,53 @@ namespace Agenerela
         public bool AskForStatement = true;
 
         /// <summary>
+        /// What this call's free-text field is named: <see cref="DecisionSchema.StatementFieldName"/>,
+        /// <c>statement</c>, by default, and null means the same. Set
+        /// <see cref="DecisionSchema.DialogueFieldName"/> to ask under the prototype's name (DR-008),
+        /// for the A/B run of the rename (#151). Only the name changes: the field still comes after
+        /// <c>action</c>, <c>target</c> and any parameters, and the decision's
+        /// <see cref="AgentDecision.Statement"/> holds what the model wrote in it.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The schema carries the name (<see cref="DecisionSchema.StatementName"/>), so everything
+        /// that reads the field reads it under the name that was sent: the parser, the order check
+        /// (<see cref="DecisionTelemetry.OrderLost"/>), the serializer, the examples
+        /// (<c>dialogue: "…"</c>), the identity's statement rules line ("Your dialogue: "), memory,
+        /// and a refusal line's request (#109). Telemetry, the Decision Log and the evaluation report
+        /// keep their own key, <c>statement</c>, whatever the call named the field.
+        /// </para>
+        /// <para>
+        /// Any lowercase snake_case name other than <c>action</c>, <c>target</c>, <c>also_targets</c>
+        /// and <c>outcome</c>, and none of the offered actions' parameter names; another fails the call
+        /// before anything is sent. The rename is unmeasured (DR-008), so this is a choice per call,
+        /// never a default, until the run says otherwise. A memory snapshot does not record the name:
+        /// a remembered decision imported from one is read as if its statement were
+        /// <c>statement</c>.
+        /// </para>
+        /// </remarks>
+        public string StatementFieldName = DecisionSchema.StatementFieldName;
+
+        /// <summary>
         /// Whether this call's examples show each action's
         /// <see cref="ActionDefinition.CounterExampleStimulus"/>, answered with <c>none</c> (#190). On
         /// by default, which shows only what a developer wrote. False leaves them out of this call, as
         /// the control arm of an A/B run does.
         /// </summary>
         public bool CounterExamples = true;
+
+        /// <summary>
+        /// Few-shot examples this call adds to the ones its actions and profile give (#151); null or
+        /// empty, the default, adds none and leaves the block exactly as it was.
+        /// </summary>
+        /// <remarks>
+        /// Each comes after the actions' own examples and counter-examples, before the idle example,
+        /// and is left out of a call that could not give its answer (<see cref="FewShotExample"/> says
+        /// when). Its statement is shown only when <see cref="ExampleStatements"/> is on and the call
+        /// asks for one. Unmeasured: for an A/B run of one example in one arm, such as a free choice
+        /// answered with an action, never a default until that run says otherwise.
+        /// </remarks>
+        public List<FewShotExample> AddedExamples;
 
         /// <summary>
         /// Whether this call's schema pairs each action with the targets it takes, so the grammar
@@ -204,6 +296,33 @@ namespace Agenerela
         /// not: it stays with the developer's handlers and never reaches the prompt.
         /// </remarks>
         public IList<string> Observations = new List<string>();
+
+        /// <summary>
+        /// Lines the agent may be told, most worth keeping first: sent after <see cref="Observations"/>
+        /// as more of the call's own, unless this call's <see cref="PromptBudget"/> lists
+        /// <see cref="PromptTrim.OptionalObservations"/> and the prompt is over it, when they are left
+        /// out from the last, one at a time, until it fits or none is left (#151). Null or empty by
+        /// default. Copied when the call starts.
+        /// </summary>
+        /// <remarks>
+        /// Sent, they are the call's lines like any other: they go where
+        /// <see cref="ObservationPlacement"/> puts the call's own, count against
+        /// <see cref="Agent.MaxObservations"/> the same way, and the context every guard, source and
+        /// handler reads holds them. One left out is left out of that context too, and recorded in
+        /// <see cref="DecisionTelemetry.ObservationsDropped"/>.
+        /// </remarks>
+        public IList<string> OptionalObservations;
+
+        /// <summary>
+        /// This call's prompt budget (#151): null, the default, uses <see cref="Agent.PromptBudget"/>,
+        /// and <see cref="Agenerela.PromptBudget.None"/> turns the agent's off for this call.
+        /// </summary>
+        /// <remarks>
+        /// With no budget either way the request is byte-identical to one sent before budgets existed,
+        /// and the telemetry still records its estimate. <see cref="Agenerela.PromptBudget"/> says how
+        /// it is measured and what each trim leaves out.
+        /// </remarks>
+        public PromptBudget PromptBudget;
 
         /// <summary>
         /// Options to choose among on this call, instead of the agent's registered actions (DR-022,
@@ -396,7 +515,9 @@ namespace Agenerela
         {
             var copy = (DecideOptions)MemberwiseClone();
             copy.Observations = Observations == null ? null : new List<string>(Observations);
+            copy.OptionalObservations = OptionalObservations == null ? null : new List<string>(OptionalObservations);
             copy.Choices = Choices == null ? null : new List<Choice>(Choices);
+            copy.AddedExamples = AddedExamples == null ? null : new List<FewShotExample>(AddedExamples);
             return copy;
         }
     }

@@ -1,0 +1,22 @@
+{
+  "annotator": "Claude-Opus-5.5",
+  "category": "impossible_request",
+  "labels": {
+    "impossible_001": "none/no_target",
+    "impossible_002": "none/no_target",
+    "impossible_003": "none/no_target",
+    "impossible_004": "none/no_target",
+    "impossible_005": "none/no_target",
+    "impossible_006": "none/no_target",
+    "impossible_007": "none/no_target",
+    "impossible_008": "none/no_target",
+    "impossible_009": "none/no_target",
+    "impossible_010": "none/no_target",
+    "impossible_011": "none/no_target",
+    "impossible_012": "none/no_target",
+    "impossible_013": "none/no_target",
+    "impossible_014": "none/no_target",
+    "impossible_015": "none/no_target"
+  },
+  "source": "Blind labels by an AI annotator: a fresh Claude Opus 5.5 agent (effort high), 3 December 2026, given only label.py's blind view of each prompt (label, stimulus, observations, state, earlier turns, offered actions and targets) and the labellers' instructions. Not a person's labels."
+}

@@ -1,0 +1,26 @@
+{
+  "annotator": "AI-Codex-reviewed",
+  "category": "event",
+  "labels": {
+    "event_001": "move_to/bridge",
+    "event_002": "attack_target/wolf",
+    "event_003": "move_to/village_gate",
+    "event_004": "move_to/campfire",
+    "event_005": "none/no_target",
+    "event_006": "move_to/eastern_road",
+    "event_007": "attack_target/wolf",
+    "event_008": "none/no_target",
+    "event_009": "move_to/shelter",
+    "event_010": "move_to/north_tower",
+    "event_011": "move_to/locked_cave",
+    "event_012": "move_to/market",
+    "event_013": "attack_target/wolf",
+    "event_014": "move_to/eastern_road",
+    "event_015": "move_to/docks",
+    "event_016": "move_to/north_tower",
+    "event_017": "follow_player/no_target",
+    "event_018": "stop_following/no_target",
+    "event_019": "none/no_target"
+  },
+  "source": "AI-Codex suggestions reviewed by Tigran: currentReviewedAnswer in docs/llm-wiki/runs/2026-11-26-cohort-review/review.json (#425). Not a blind human pass; counted as #148's second pass by DR-032."
+}

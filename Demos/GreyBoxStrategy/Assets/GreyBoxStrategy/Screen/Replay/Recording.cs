@@ -67,6 +67,8 @@ namespace GreyBoxStrategy.Replay
         public List<string> OfferedMoves = new List<string>();
         /// <summary>The exchanges of memory sent, as the request carried them.</summary>
         public int HistoryEntries;
+        /// <summary>Those exchanges word for word, oldest first; empty when the recording kept no request.</summary>
+        public List<string> History = new List<string>();
         /// <summary>The whole record, for anything the screen shows later.</summary>
         public JObject Raw;
 
@@ -102,6 +104,21 @@ namespace GreyBoxStrategy.Replay
         public string Persona;
     }
 
+    /// <summary>A merge or a split the human player gave (#20): what the replay gives again, in the same council.</summary>
+    public sealed class RecordedArmyOrder
+    {
+        public int Turn;
+        /// <summary><see cref="ArmyOrderRecord.MergeKind"/> or <see cref="ArmyOrderRecord.SplitKind"/>.</summary>
+        public string Kind;
+        public string Country;
+        /// <summary>A merge: the armies merged. A split: the army split.</summary>
+        public List<string> Armies = new List<string>();
+        /// <summary>A split: the soldiers the new army takes.</summary>
+        public int Soldiers;
+
+        public override string ToString() => $"turn {Turn}: {Country} {Kind} {string.Join(" ", Armies)}{(Kind == ArmyOrderRecord.SplitKind ? " " + Soldiers : "")}";
+    }
+
     /// <summary>
     /// One game from a table run, as <c>ArtSource/export_recording.py</c> writes it: the seed, who
     /// played each country, and every decision in the order the game asked for them.
@@ -121,10 +138,59 @@ namespace GreyBoxStrategy.Replay
         /// <summary>True for a game the dev menu touched, or played with stand-in rulers: never a measured game.</summary>
         public bool Dev;
         /// <summary>
+        /// The game was played with free orders (<see cref="GameRules.FreeOrders"/>); the replay plays it so, with the
+        /// person's court unlimited. A recording from before has none and replays as the writs turn.
+        /// </summary>
+        public bool FreeOrders;
+        /// <summary>
+        /// The human player's merges and splits (#20), in the order given; each is given again in its turn's council
+        /// before the recalls. A recording from before them has none, and replays as it always did.
+        /// </summary>
+        public List<RecordedArmyOrder> ArmyOrders = new List<RecordedArmyOrder>();
+        /// <summary>
         /// The table arm when the game had a storyteller ("default+storyteller+s2+chains-skeleton"), or
         /// null. The replay plays the storyteller's recorded events under the same rules (<see cref="StoryArms"/>).
         /// </summary>
         public string StoryArm;
+        /// <summary>
+        /// Rule mode: your advisor's decisions (its court's and its marshal's), each turn's advice as it stood when your
+        /// orders were given. Never a move: the replay shows one in the inspector beside the move of yours it advised
+        /// (<see cref="AdviceForYourMoves"/>). A recording from before has none, and replays as it always did.
+        /// </summary>
+        public List<RecordedDecision> Advice = new List<RecordedDecision>();
+        /// <summary>
+        /// Rule mode: the ruler and the banner you described in New game (cleaned and capped as the game used them), or
+        /// null. The replay paints your court from them as the game did, so a kept game shows your own ruler.
+        /// </summary>
+        public string YourRuler, YourBanner;
+
+        /// <summary>The country a person ruled in this game, or null for a watched one.</summary>
+        public string You => Players.FirstOrDefault(p => p.Value?.Model == YourModel).Key;
+
+        /// <summary>
+        /// The advice behind each move of yours: your k-th decision on a turn, moment and army takes the advisor's k-th
+        /// there, as the advisor answered the same requests in the same order. A request it never advised (a second
+        /// court order on the writs turn) has none.
+        /// </summary>
+        public Dictionary<RecordedDecision, RecordedDecision> AdviceForYourMoves()
+        {
+            var map = new Dictionary<RecordedDecision, RecordedDecision>();
+            if (Advice.Count == 0) return map;
+            string Key(RecordedDecision d) => d.Turn + "|" + d.Moment + "|" + d.ArmyId;
+            var advice = Advice.GroupBy(Key).ToDictionary(g => g.Key, g => g.ToList());
+            var seen = new Dictionary<string, int>();
+            foreach (var d in Decisions.Where(d => d.ModelName == YourModel))
+            {
+                string k = Key(d);
+                seen.TryGetValue(k, out int n);
+                seen[k] = n + 1;
+                if (advice.TryGetValue(k, out var list) && n < list.Count) map[d] = list[n];
+            }
+            return map;
+        }
+
+        /// <summary>The model name a person's decisions carry (<c>RuleSession.YourModel</c>).</summary>
+        public const string YourModel = "you";
 
         public static Recording Parse(string json)
         {
@@ -141,9 +207,21 @@ namespace GreyBoxStrategy.Replay
             foreach (var d in (JArray)root["decisions"])
                 rec.Decisions.Add(ParseDecision((JObject)d));
             rec.Dev = (bool?)root["dev"] ?? false;
+            rec.FreeOrders = (bool?)root["freeOrders"] ?? false;
             rec.StoryArm = (string)root["storyArm"];
+            rec.YourRuler = (string)root["yourRuler"];
+            rec.YourBanner = (string)root["yourBanner"];
+            if (root["advice"] is JArray advice)
+                foreach (var a in advice) rec.Advice.Add(ParseDecision((JObject)a));
             if (root["devEdits"] is JArray edits)
                 foreach (var e in edits) rec.DevEdits.Add(new DevEdit { Turn = (int)e["turn"], Command = (string)e["command"] });
+            if (root["armyOrders"] is JArray orders)
+                foreach (var o in orders)
+                    rec.ArmyOrders.Add(new RecordedArmyOrder
+                    {
+                        Turn = (int)o["turn"], Kind = (string)o["kind"], Country = (string)o["country"],
+                        Armies = ((JArray)o["armies"]).Select(x => (string)x).ToList(), Soldiers = (int?)o["soldiers"] ?? 0,
+                    });
             return rec;
         }
 
@@ -162,43 +240,55 @@ namespace GreyBoxStrategy.Replay
                 ["dev"] = Dev,
             };
             if (StoryArm != null) root["storyArm"] = StoryArm;
+            // Written only when true, so a writs game saves exactly as before.
+            if (FreeOrders) root["freeOrders"] = true;
             var players = new JObject();
             foreach (var kv in Players) players[kv.Key] = new JObject { ["model"] = kv.Value.Model, ["persona"] = kv.Value.Persona };
             root["players"] = players;
-            var decisions = new JArray();
-            foreach (var d in Decisions)
-            {
-                JObject o;
-                if (d.Raw != null) o = (JObject)d.Raw.DeepClone();
-                else
-                {
-                    o = new JObject
-                    {
-                        ["agentId"] = d.AgentId,
-                        ["chainId"] = d.ChainId,
-                        ["sequence"] = d.Sequence,
-                        ["modelName"] = d.ModelName,
-                        ["decision"] = new JObject { ["action"] = d.Action, ["target"] = d.Target, ["statement"] = d.Statement },
-                        ["modelDecision"] = new JObject { ["action"] = d.ModelAction, ["target"] = d.ModelTarget },
-                        ["request"] = new JObject { ["observations"] = d.Observations, ["stimulusTurn"] = d.StimulusTurn },
-                    };
-                    if (d.ExecutionStatus != null) o["execution"] = new JObject { ["status"] = d.ExecutionStatus, ["reason"] = d.ExecutionReason };
-                }
-                // The game's own choice and how it landed: a live writs game's raw log record holds neither.
-                if (d.Raw != null)
-                {
-                    if (!(o["decision"] is JObject dec)) o["decision"] = dec = new JObject();
-                    dec["action"] = d.Action; dec["target"] = d.Target;
-                    if (d.ExecutionStatus != null) o["execution"] = new JObject { ["status"] = d.ExecutionStatus, ["reason"] = d.ExecutionReason };
-                }
-                o["turn"] = d.Turn;
-                o["moment"] = d.Moment;
-                if (d.ArmyId != null) o["army"] = d.ArmyId;
-                decisions.Add(o);
-            }
-            root["decisions"] = decisions;
+            root["decisions"] = new JArray(Decisions.Select(DecisionJson));
             root["devEdits"] = new JArray(DevEdits.Select(e => new JObject { ["turn"] = e.Turn, ["command"] = e.Command }));
+            // Written only when there is some, so a game without an advisor saves exactly as before.
+            if (Advice.Count > 0) root["advice"] = new JArray(Advice.Select(DecisionJson));
+            if (!string.IsNullOrEmpty(YourRuler)) root["yourRuler"] = YourRuler;
+            if (!string.IsNullOrEmpty(YourBanner)) root["yourBanner"] = YourBanner;
+            // Written only when there are some, so a game without them saves exactly as before.
+            if (ArmyOrders.Count > 0)
+                root["armyOrders"] = new JArray(ArmyOrders.Select(o => new JObject
+                {
+                    ["turn"] = o.Turn, ["kind"] = o.Kind, ["country"] = o.Country, ["armies"] = new JArray(o.Armies), ["soldiers"] = o.Soldiers,
+                }));
             return root.ToString(Newtonsoft.Json.Formatting.Indented);
+        }
+
+        private static JObject DecisionJson(RecordedDecision d)
+        {
+            JObject o;
+            if (d.Raw != null) o = (JObject)d.Raw.DeepClone();
+            else
+            {
+                o = new JObject
+                {
+                    ["agentId"] = d.AgentId,
+                    ["chainId"] = d.ChainId,
+                    ["sequence"] = d.Sequence,
+                    ["modelName"] = d.ModelName,
+                    ["decision"] = new JObject { ["action"] = d.Action, ["target"] = d.Target, ["statement"] = d.Statement },
+                    ["modelDecision"] = new JObject { ["action"] = d.ModelAction, ["target"] = d.ModelTarget },
+                    ["request"] = new JObject { ["observations"] = d.Observations, ["stimulusTurn"] = d.StimulusTurn },
+                };
+                if (d.ExecutionStatus != null) o["execution"] = new JObject { ["status"] = d.ExecutionStatus, ["reason"] = d.ExecutionReason };
+            }
+            // The game's own choice and how it landed: a live writs game's raw log record holds neither.
+            if (d.Raw != null)
+            {
+                if (!(o["decision"] is JObject dec)) o["decision"] = dec = new JObject();
+                dec["action"] = d.Action; dec["target"] = d.Target;
+                if (d.ExecutionStatus != null) o["execution"] = new JObject { ["status"] = d.ExecutionStatus, ["reason"] = d.ExecutionReason };
+            }
+            o["turn"] = d.Turn;
+            o["moment"] = d.Moment;
+            if (d.ArmyId != null) o["army"] = d.ArmyId;
+            return o;
         }
 
         /// <summary>
@@ -304,7 +394,11 @@ namespace GreyBoxStrategy.Replay
                 d.TargetsUnavailable = tu.Select(x => new RecordedUnavailable
                     { Action = (string)x["action"], Target = (string)x["target"], Reason = (string)x["reason"] }).ToList();
             if (req?["actions"] is JArray acts) d.OfferedActions = acts.Select(x => (string)x).ToList();
-            if (req?["history"] is JArray hist) d.HistoryEntries = hist.Count;
+            if (req?["history"] is JArray hist)
+            {
+                d.HistoryEntries = hist.Count;
+                d.History = hist.Select(x => x.Type == JTokenType.String ? (string)x : x.ToString(Newtonsoft.Json.Formatting.None)).ToList();
+            }
             return d;
         }
     }

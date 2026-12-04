@@ -55,6 +55,10 @@ namespace GreyBoxStrategy.Realm
             followBar = new VisualElement(); followBar.AddToClassList("follow-bar");
             nations.parent.Insert(nations.parent.IndexOf(nations) + 1, followBar);
 
+            // The showcase in the date block, one click away in every mode: the decisions the framework recorded.
+            var insp = new Button(() => InspectPressed?.Invoke()) { tooltip = "The decisions: what each ruler was told, offered and chose, as the framework recorded it (I)" };
+            insp.AddToClassList("tbtn"); insp.AddToClassList("insp-btn"); insp.Add(new Icon(IconKind.Eye, 13)); insp.Add(new Label("Decisions"));
+            playButton.parent.Add(insp);
             var diplo = new Button(() => DiplomacyPressed?.Invoke()) { tooltip = "Diplomacy (D): who is at war, at truce or at peace with whom" };
             diplo.AddToClassList("tbtn"); diplo.Add(new Icon(IconKind.Peace, 12)); diplo.style.marginLeft = 8;
             playButton.parent.Add(diplo);
@@ -65,6 +69,146 @@ namespace GreyBoxStrategy.Realm
                 armyBadges[i] = new Label { pickingMode = PickingMode.Ignore }; armyBadges[i].AddToClassList("army-badge");
                 armyBadges[i].style.display = DisplayStyle.None; labels.Add(armyBadges[i]);
             }
+        }
+
+        // ---- the outliner (variant B, #20) ----
+
+        private VisualElement outliner;
+        private string filtersForYou;
+        private ScrollView outlinerBody;
+
+        /// <summary>
+        /// Your armies (stores as loaves, what each is doing), the sieges you lay or suffer, your wars with their scores,
+        /// and the ledgers behind a button. Watching, every siege and war.
+        /// </summary>
+        public void RenderOutliner(ReplayState s)
+        {
+            if (outlinerBody == null || s == null) return;
+            // The feed's "Me" exists only once you rule: its filters are rebuilt when the fog comes on or goes.
+            if (filtersForYou != You) { filtersForYou = You; RenderFilters(); }
+            outlinerBody.Clear();
+            string me = Fog.On ? You : Followed;
+            var o = ScreenModels.OutlinerOf(s, me, ProvinceIds, Cap, TurnsLeft);
+            if (me != null)
+            {
+                OutHead(IconKind.Army, "ARMIES", o.Armies.Count.ToString());
+                foreach (var a in Folded("ARMIES") ? new List<ScreenModels.ArmyRow>() : o.Armies)
+                {
+                    var row = new VisualElement(); row.AddToClassList("ol-row"); if (a.Hungry) row.AddToClassList("hungry");
+                    row.tooltip = $"{a.Name}: {a.Soldiers} soldiers, {a.Doing}. Click: its panel.";
+                    var top = new VisualElement(); top.AddToClassList("ol-top");
+                    top.Add(new Icon(a.Besieging ? IconKind.Fort : a.Marching ? IconKind.Province : IconKind.Army, 14) { Tint = new Color32(196, 204, 214, 255) });
+                    top.Add(new Label(a.Name) { name = "ol-name" });
+                    if (a.Loaves > 0)
+                    {
+                        var loaves = new VisualElement(); loaves.AddToClassList("ol-loaves");
+                        for (int k = 0; k < a.Loaves; k++)
+                            loaves.Add(new Icon(IconKind.Loaf, 11) { Tint = k < a.Full ? new Color32(217, 168, 90, 255) : k < a.Full + a.Half ? new Color32(160, 124, 70, 255) : new Color32(70, 58, 40, 255) });
+                        top.Add(loaves);
+                    }
+                    var n = new Label(a.Soldiers.ToString()); n.AddToClassList("ol-n"); top.Add(n);
+                    row.Add(top);
+                    var doing = new Label(a.Hungry ? "no stores · " + a.Doing : a.Doing); doing.AddToClassList("ol-sub"); if (a.Hungry) doing.AddToClassList("bad"); row.Add(doing);
+                    string id = a.Id;
+                    row.RegisterCallback<ClickEvent>(_ => HostPressed?.Invoke(id));
+                    row.EnableInClassList("pick", IsChosen(id)); // chosen on the map (ScreenUI.Group.cs)
+                    outlinerBody.Add(row);
+                }
+                if (o.Armies.Count == 0 && !Folded("ARMIES")) OutNote("No armies: recruit at your capital.");
+            }
+            OutHead(IconKind.Fort, "SIEGES", o.Sieges.Count.ToString());
+            foreach (var x in Folded("SIEGES") ? new List<ScreenModels.SiegeRow>() : o.Sieges)
+            {
+                var row = new VisualElement(); row.AddToClassList("ol-row");
+                var top = new VisualElement(); top.AddToClassList("ol-top");
+                top.Add(new Crest(CountryLook.Of(x.Besieger), 14));
+                top.Add(new Label($"{Cap(ProvinceIds[x.Province])}") { name = "ol-name" });
+                var n = new Label(x.Tag ?? "siege"); n.AddToClassList("ol-n"); if (x.Side < 0) n.AddToClassList("bad"); else if (x.Side > 0) n.AddToClassList("good"); top.Add(n);
+                row.Add(top);
+                row.tooltip = $"{CountryLook.NameOf(x.Besieger)} besieges {Cap(ProvinceIds[x.Province])}, {(x.Holder == null ? "neutral" : CountryLook.NameOf(x.Holder) + "'s")}. Click: the province.";
+                int at = x.Province;
+                row.RegisterCallback<ClickEvent>(_ => ProvincePressed?.Invoke(at));
+                outlinerBody.Add(row);
+            }
+            if (o.Sieges.Count == 0 && !Folded("SIEGES")) OutNote("None.");
+            OutHead(IconKind.Swords, "WARS", o.Wars.Count.ToString());
+            foreach (var w in Folded("WARS") ? new List<ScreenModels.WarRow>() : o.Wars)
+            {
+                var row = new VisualElement(); row.AddToClassList("ol-row");
+                var top = new VisualElement(); top.AddToClassList("ol-top");
+                var pair = w.Other.Split('|');
+                foreach (var id in pair) top.Add(new Crest(CountryLook.Of(id), 14));
+                top.Add(new Label(pair.Length == 2 ? $"{CountryLook.NameOf(pair[0])} – {CountryLook.NameOf(pair[1])}" : CountryLook.NameOf(w.Other)) { name = "ol-name" });
+                var n = new Label($"{w.Score:+0;-0;0}"); n.AddToClassList("ol-n"); if (w.Score < 0) n.AddToClassList("bad"); else if (w.Score > 0) n.AddToClassList("good"); top.Add(n);
+                row.Add(top);
+                row.tooltip = $"War score from {(pair.Length == 2 ? CountryLook.NameOf(pair[0]) + "'s" : "your")} side: positive, winning. Click: {(pair.Length == 2 ? "the first realm" : "the realm")}.";
+                string who = pair[0];
+                row.RegisterCallback<ClickEvent>(_ => CountryPressed?.Invoke(who));
+                outlinerBody.Add(row);
+            }
+            if (o.Wars.Count == 0 && !Folded("WARS")) OutNote(me != null ? "At peace with every realm." : "No wars.");
+            // The ledgers' buttons stay at the outliner's foot, outside its scroll, so a long list never hides them.
+            outlinerFoot.Clear();
+            var buttons = new VisualElement(); buttons.AddToClassList("ol-buttons");
+            var ledger = new Button(ToggleLedger) { text = "Realms", tooltip = "Every realm's standing, wars, truces, armies, and the neutral land" }; ledger.AddToClassList("tbtn"); ledger.AddToClassList("ol-btn");
+            var diplo = new Button(() => DiplomacyPressed?.Invoke()) { text = "Diplomacy", tooltip = "Who is at war, truce or peace with whom (D)" }; diplo.AddToClassList("tbtn"); diplo.AddToClassList("ol-btn");
+            buttons.Add(ledger); buttons.Add(diplo);
+            outlinerFoot.Add(buttons);
+        }
+
+        // The outliner's folded sections, by title: a click on a header folds it, its count still showing.
+        private readonly HashSet<string> folded = new HashSet<string>();
+        private bool Folded(string title) => folded.Contains(title);
+
+        /// <summary>Folds or opens an outliner section by its title ("ARMIES", "SIEGES", "WARS"), as a click on its header does.</summary>
+        public void FoldOutliner(string title) { if (!folded.Remove(title)) folded.Add(title); RenderOutliner(lastState); }
+
+        /// <summary>For tests: the outliner's rows, its sections' headers with their counts, and its foot's buttons.</summary>
+        public (int rows, List<string> heads, List<string> foot) OutlinerShape()
+        {
+            int rows = 0; var heads = new List<string>(); var foot = new List<string>();
+            outlinerBody.Query(className: "ol-row").ForEach(_ => rows++);
+            outlinerBody.Query(className: "ol-head").ForEach(h => heads.Add(string.Join(" ", h.Query<Label>().ToList().Select(l => l.text))));
+            outlinerFoot.Query<Button>().ForEach(b => foot.Add(b.text));
+            return (rows, heads, foot);
+        }
+        private VisualElement outlinerFoot;
+
+        private void OutHead(IconKind icon, string title, string note)
+        {
+            var h = new VisualElement { tooltip = Folded(title) ? "Click: show" : "Click: fold" }; h.AddToClassList("ol-head");
+            h.EnableInClassList("folded", Folded(title));
+            h.Add(new Label(Folded(title) ? "▸" : "▾") { style = { width = 12 } });
+            h.Add(new Icon(icon, 12) { Tint = new Color32(226, 194, 122, 255) });
+            h.Add(new Label(title) { style = { marginLeft = 6, flexGrow = 1 } });
+            h.RegisterCallback<ClickEvent>(_ => FoldOutliner(title));
+            if (note.Length > 0) h.Add(new Label(note) { style = { color = (Color)new Color32(141, 127, 102, 255) } });
+            outlinerBody.Add(h);
+        }
+
+        private void OutNote(string text) { var l = new Label(text); l.AddToClassList("ol-note"); outlinerBody.Add(l); }
+
+        /// <summary>The realms' ledger opens on the left, where a province or an army would; the left is empty otherwise.</summary>
+        public void ToggleLedger()
+        {
+            bool open = !Root.ClassListContains("ledger-open");
+            if (open) CloseSide();
+            Root.EnableInClassList("ledger-open", open);
+        }
+
+        /// <summary>Gilt corners on every panel, once each.</summary>
+        public void Ornament()
+        {
+            Root.Query(className: "panel").ForEach(p =>
+            {
+                if (p.ClassListContains("ornate")) return;
+                p.AddToClassList("ornate");
+                foreach (var c in new[] { "tl", "tr", "bl", "br" })
+                {
+                    var e = new VisualElement { pickingMode = PickingMode.Ignore }; e.AddToClassList("corner"); e.AddToClassList(c);
+                    p.Add(e);
+                }
+            });
         }
 
         // ---- map modes ----
@@ -131,6 +275,7 @@ namespace GreyBoxStrategy.Realm
             followBar.Clear();
             bool on = Followed != null;
             nations.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            Root.EnableInClassList("following", on && Writs);
             followBar.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
             var me = Followed; var c = s.Countries[me]; var look = CountryLook.Of(me);
@@ -138,7 +283,17 @@ namespace GreyBoxStrategy.Realm
             var head = new VisualElement(); head.AddToClassList("nation"); head.AddToClassList("me");
             head.tooltip = Fog.On ? $"You rule {look.Name}. Click: your panel. Your rivals are on the right." : $"Following {look.Name}. Click: its panel. The other rulers are on the right.";
             head.RegisterCallback<ClickEvent>(_ => CountryPressed?.Invoke(me));
-            head.Add(new Crest(look)); var nm = new Label(look.Name.ToUpperInvariant()); nm.AddToClassList("nation-name"); nm.AddToClassList("my-name"); head.Add(nm);
+            if (Writs)
+            {
+                // Variant B (#20): the realm's banner hangs below the bar, the ruler's portrait frame beside it.
+                var banner = new RealmBanner(look, painted: RulerArtServer.FlagOf(me)) { tooltip = head.tooltip }; banner.RegisterCallback<ClickEvent>(_ => CountryPressed?.Invoke(me));
+                followBar.Add(banner);
+                followBar.Add(MyPortrait(me));
+                StatBar(s, me, c, look, n, net);
+                RenderOutliner(s);
+                return;
+            }
+            head.Add(new Crest(look, 30) { name = "my-crest" }); var nm = new Label(look.Name.ToUpperInvariant()); nm.AddToClassList("nation-name"); nm.AddToClassList("my-name"); head.Add(nm);
             followBar.Add(head);
             Segment("PROVINCES", $"{n} / {WinAt}", Conquest ? $"{n} of {ProvinceIds.Count} provinces. Conquest: the last realm standing wins." : $"{n} of {ProvinceIds.Count} provinces; {WinAt} wins. {Math.Max(0, WinAt - n)} to go.");
             int hostCount = s.Armies.Count(a => a.Owner == me);
@@ -171,6 +326,60 @@ namespace GreyBoxStrategy.Realm
             var stop = new Button(() => FollowPressed?.Invoke(null)) { text = "×", tooltip = "Stop following: every country again" }; stop.AddToClassList("tbtn"); stop.style.marginLeft = 4; followBar.Add(stop);
         }
 
+        // The UI draft (#20): each number with its icon and colour, the breakdown in its tooltip, rivals on the right.
+        private static readonly Dictionary<string, (IconKind icon, string cls, string caption)> StatLook = new Dictionary<string, (IconKind, string, string)>
+        {
+            ["gold"] = (IconKind.Gold, "st-gold", "gold"), ["army"] = (IconKind.Army, "st-army", "soldiers"), ["land"] = (IconKind.Province, "st-land", "provinces"),
+            ["writ"] = (IconKind.Seal, "st-writ", "writs left"), ["stab"] = (IconKind.Scales, "st-stab", "stability"), ["war"] = (IconKind.Swords, "st-war", "wars"), ["truce"] = (IconKind.Truce, "st-truce", "truces"),
+            ["men"] = (IconKind.Men, "st-men", "manpower"), ["tax"] = (IconKind.Taxes, "st-tax", "taxes"),
+        };
+
+        private void StatBar(ReplayState s, string me, CountryState c, CountryLook look, int n, int net)
+        {
+            (int, int)? writs = OrdersRequest != null && OrdersRequest.CountryId == me && !OrdersRequest.World.Rules.FreeOrders && OrdersRequest.Writs != GameRules.UnlimitedWrits ? (OrdersRequest.Writs, WritsUsed(OrdersRequest)) : ((int, int)?)null;
+            foreach (var st in ScreenModels.TopBar(s, me, Queries?.Rules?.IncomePerProvince ?? 10, Conquest, WinAt, writs, CountryLook.NameOf, Cap, Queries?.Rules))
+            {
+                var (icon, cls, caption) = StatLook[st.Key];
+                var e = new VisualElement { tooltip = st.Tip }; e.AddToClassList("bstat"); e.AddToClassList(cls); if (st.Key == "gold") e.AddToClassList("first");
+                var i = new Icon(icon, 30); i.AddToClassList("bstat-icon"); e.Add(i);
+                var col = new VisualElement(); col.AddToClassList("bstat-col");
+                var line = new VisualElement(); line.AddToClassList("bstat-line");
+                var v = new Label(st.Value); v.AddToClassList("bstat-value"); line.Add(v);
+                var u = new Label(st.Sub); u.AddToClassList("bstat-sub"); if (st.Tone > 0) u.AddToClassList("good"); else if (st.Tone < 0) u.AddToClassList("bad"); line.Add(u);
+                col.Add(line);
+                var cap = new Label(caption.ToUpperInvariant()); cap.AddToClassList("bstat-cap"); col.Add(cap);
+                e.Add(col);
+                if (st.Key == "stab")
+                {
+                    var pips = new VisualElement(); pips.AddToClassList("pips"); pips.style.flexDirection = FlexDirection.Row;
+                    for (int k = 1; k <= 5; k++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("on", k <= c.Stability); pips.Add(pip); }
+                    e.Add(pips);
+                }
+                followBar.Add(e);
+            }
+            RivalCrests(s, me, look);
+        }
+
+        private void RivalCrests(ReplayState s, string me, CountryLook look)
+        {
+            var rivals = new VisualElement(); rivals.AddToClassList("rivals");
+            foreach (var o in CountryIds.Where(o => o != me).OrderByDescending(o => s.ProvinceCount(o)))
+            {
+                var r = s.Relation(me, o)?.Kind;
+                var chip = new VisualElement(); chip.AddToClassList("riv"); if (r != null) chip.AddToClassList(r);
+                chip.tooltip = $"{CountryLook.NameOf(o)}: {s.ProvinceCount(o)} provinces, {(r == "war" ? $"at war with you, war score {s.WarScore(me, o):+0;-0;0}" : r == "truce" ? "at truce with you" : "at peace with you")}. Click: its panel.";
+                chip.RegisterCallback<ClickEvent>(_ => CountryPressed?.Invoke(o));
+                chip.Add(new Crest(CountryLook.Of(o), 26));
+                if (r == "war") { var x = new Icon(IconKind.Swords, 10); x.AddToClassList("riv-war"); chip.Add(x); }
+                chip.Add(new Label(s.ProvinceCount(o).ToString()) { style = { marginLeft = 3 } });
+                rivals.Add(chip);
+            }
+            followBar.Add(rivals);
+        }
+
+        /// <summary>Opens the inspector on the newest decision you may read (the top bar's Decisions, or I).</summary>
+        public Action InspectPressed;
+
         private VisualElement Segment(string label, string value, string tip)
         {
             var e = new VisualElement { tooltip = tip }; e.AddToClassList("seg2");
@@ -191,60 +400,134 @@ namespace GreyBoxStrategy.Realm
         {
             side.Clear();
             var head = new VisualElement(); head.AddToClassList("panel-head");
+            // The left panel holds one thing at a time: back to your realm, or close.
+            var back = new Button(CloseSide) { text = "‹ Realm", tooltip = "Back to the realm (Esc)" }; back.AddToClassList("tbtn"); back.AddToClassList("side-back"); head.Add(back);
             var t = new Label(title); t.AddToClassList("panel-title"); head.Add(t);
             var close = new Button(CloseSide) { text = "×", tooltip = "Close (Esc)" }; close.AddToClassList("tbtn"); head.Add(close);
             side.Add(head);
             var body = new ScrollView(); body.style.flexGrow = 1; side.Add(body);
+            Root.RemoveFromClassList("ledger-open");
             side.AddToClassList("on");
             Root.AddToClassList("side-open");
             return body;
         }
 
+        /// <summary>
+        /// An army in the left panel: who leads it, what it is made of, its stores, what it is doing and where. A rival's
+        /// shows what your court sees of it, as its piece does.
+        /// </summary>
+        public void ShowArmy(string id, ReplayState s, IEnumerable<ReplayEvent> history)
+        {
+            var a = s?.Army(id);
+            if (a == null) return;
+            bool rival = Fog.On && a.Owner != You;
+            var body = SideHead("ARMY");
+            string size = rival ? ArmySight.About(a.Soldiers) : a.Soldiers.ToString();
+            body.Add(KitHeader(CountryLook.Of(a.Owner), Chronicle.Host(a.Id), $"{CountryLook.NameOf(a.Owner)} · {size} soldiers", GeneralPortrait(a.General, 44, 52, "The general's portrait will hang here")));
+            int at = IndexOf(a.Location);
+            bool besieging = ArmyLook.SiegeTag(s, at) is string && s.SiegedBy[at] == a.Owner;
+            string doing = a.Marching ? $"to {Cap(a.Destination)}" + (TurnsLeft != null ? $", {TurnsLeft(a)} turn{(TurnsLeft(a) == 1 ? "" : "s")}" : "")
+                : besieging ? $"besieging {Cap(a.Location)}" : a.Awaiting ? $"awaiting orders at {Cap(a.Location)}" : $"holding at {Cap(a.Location)}";
+            var rows = ScreenModels.ArmyRows(a, rival, doing);
+            KitTabs(body, "army",
+                (IconKind.Army, "Army", page =>
+                {
+                    foreach (var r in rows.Where(r => r.Key == "soldiers" || r.Key == "mostly" || r.Key.StartsWith("type-")))
+                    {
+                        Color tint = r.Key == "type-riders" ? new Color32(214, 180, 120, 255) : r.Key == "type-bows" ? new Color32(150, 200, 120, 255) : new Color32(196, 204, 214, 255);
+                        page.Add(KitRow(r, IconKind.Army, tint, fill: tint));
+                    }
+                    if (rows.FirstOrDefault(r => r.Key == "stores") is ScreenModels.Row st) page.Add(KitRow(st, IconKind.Loaf, new Color32(217, 168, 90, 255), IconKind.Loaf, new Color32(217, 168, 90, 255)));
+                }),
+                (IconKind.Scales, "General", page =>
+                {
+                    if (a.General == null) { page.Add(Note(rival ? "Its general is not known to your court." : "It has no general.")); return; }
+                    var g = new VisualElement(); g.AddToClassList("kgen");
+                    g.Add(GeneralPortrait(a.General, 52, 62, $"{a.General}: a portrait will hang here"));
+                    var t = new Label(ReplayBuilder.Title(a)); t.AddToClassList("khead-title"); g.Add(t);
+                    page.Add(g);
+                    foreach (var r in rows.Where(r => r.Key.StartsWith("trait-"))) page.Add(KitRow(r, IconKind.Seal, new Color32(226, 194, 122, 255)));
+                    if (a.Traits.Count == 0) page.Add(Note("No trait yet: a general gains one after three victories."));
+                }),
+                (IconKind.Province, "Orders", page =>
+                {
+                    page.Add(KitRow(rows.First(r => r.Key == "doing"), besieging ? IconKind.Fort : a.Marching ? IconKind.Province : IconKind.Army));
+                    if (besieging) page.Add(KitRow(new ScreenModels.Row { Label = "Siege", Value = ArmyLook.SiegeTag(s, at) }, IconKind.Fort, new Color32(226, 194, 122, 255)));
+                    if (!rival && Fog.On && OrdersRequest != null && (ArmiesWithWrits(OrdersRequest).Contains(id) || CanRecall(OrdersRequest, id)))
+                        page.Add(Note("Click a lit province on the map to march there, or Hold in the council."));
+                    var where = new Label($"At {Cap(a.Location)}: open the province ›"); where.AddToClassList("list-more");
+                    where.RegisterCallback<ClickEvent>(_ => { if (at >= 0) ProvincePressed?.Invoke(at); });
+                    page.Add(where);
+                }),
+                (IconKind.Swords, "Battles", page =>
+                {
+                    var fought = history.Where(e => e.Kind == ReplayEventKind.Battle && e.Battle != null && (e.Battle.AttackerArmies.Contains(id) || e.Battle.DefenderArmies.Contains(id))).ToList();
+                    if (fought.Count == 0) { page.Add(Note("No battles yet.")); return; }
+                    foreach (var e in fought.AsEnumerable().Reverse().Take(12))
+                    {
+                        bool won = e.Battle.AttackerWon == e.Battle.AttackerArmies.Contains(id);
+                        var r = new ScreenModels.Row { Label = $"Turn {e.Turn} · {Cap(e.Battle.Province ?? "the border")}", Value = won ? "won" : "lost", Tone = won ? 1 : -1, Tip = "Click: the battle report" };
+                        var row = KitRow(r, IconKind.Swords, won ? Good : Bad);
+                        var ev = e; row.RegisterCallback<ClickEvent>(_ => ShowBattle(ev));
+                        page.Add(row);
+                    }
+                }));
+        }
+
         public void ShowProvince(int p, ReplayState s, IEnumerable<ReplayEvent> history)
         {
             string id = ProvinceIds[p], owner = s.Owners[p];
-            var body = SideHead(Cap(id).ToUpperInvariant());
+            var body = SideHead("PROVINCE");
             bool capital = Queries.IsCapital(p);
-            var hdr = new VisualElement(); hdr.AddToClassList("insp-head");
-            if (owner != null) hdr.Add(new Crest(CountryLook.Of(owner), 30));
-            var hb = new VisualElement { style = { marginLeft = 10 } };
-            var name = new Label(Cap(id)); name.AddToClassList("insp-title"); hb.Add(name);
-            var sub = new Label(owner == null ? "Neutral land" : CountryLook.NameOf(owner) + (capital ? "'s capital" : "'s province")); sub.AddToClassList("insp-sub"); hb.Add(sub);
-            hdr.Add(hb); body.Add(hdr);
-
+            body.Add(KitHeader(owner == null ? null : CountryLook.Of(owner), Cap(id), owner == null ? "Neutral land" : CountryLook.NameOf(owner) + (capital ? "'s capital" : "'s province")));
             bool known = Fog.KnowsProvince(s, p);
-            var hold = Sec(body, "HOLDING", known ? "" : "beyond your borders");
-            hold.Add(KeyValue("Owner", owner == null ? "nobody" : CountryLook.NameOf(owner)));
-            if (owner == null) hold.Add(KeyValue("Garrison", known ? s.Garrisons[p].ToString() : "not known"));
-            else hold.Add(KeyValue("Defended by", $"70% of {s.Countries[owner].Army} soldiers"));
-            hold.Add(KeyValue("Forts", known ? $"{s.Forts[p]} (+{s.Forts[p] * Queries.Rules.FortBonus})" : "not known"));
-            if (capital) hold.Add(KeyValue("Capital", $"+{Queries.Rules.CapitalBonus}"));
-            hold.Add(KeyValue("Defends with about", known ? Queries.Defence(s, p).ToString() : "not known"));
-            if (!known) hold.Add(Note("Your court knows the garrisons and forts of your own provinces and of those touching your land."));
-            hold.Add(KeyValue("Income", owner == null ? "none" : $"{Queries.Rules.IncomePerProvince} gold a turn"));
-            var nb = new Label("Borders: " + string.Join(", ", Queries.Neighbours(p).Select(q => Cap(ProvinceIds[q])))); nb.AddToClassList("why-no"); hold.Add(nb);
-            LandSection(body, id);
-
-
-            if (Fog.On) ProvinceOrders(body, p);
-            var moves = Fog.On ? new VisualElement() : Sec(body, "WHO CAN ATTACK IT", "now");
-            // The realms that can, each with its odds; then those that cannot, one line for every realm too far away.
-            var rivals = CountryIds.Where(c => c != owner && s.Countries[c].Alive).Select(c => (c, why: Queries.WhyNotAttack(s, c, p))).ToList();
-            foreach (var (c, why) in rivals.Where(x => x.why == null))
-                moves.Add(AttackRow(c, $"{CountryLook.NameOf(c)} · wins {Math.Round(Queries.WinChance(s, c, p) * 100)}% of rolls", false));
-            foreach (var (c, why) in rivals.Where(x => x.why != null && !RealmQueries.IsFarReason(x.why)))
-                moves.Add(AttackRow(c, $"{CountryLook.NameOf(c)} · {Lowered(Words.Plain(why)).TrimEnd('.')}", true));
-            int far = rivals.Count(x => x.why != null && RealmQueries.IsFarReason(x.why));
-            if (far > 0) moves.Add(Note(rivals.Count(x => x.why == null) + rivals.Count(x => x.why != null && !RealmQueries.IsFarReason(x.why)) == 0
-                ? (far == 1 ? "No realm can: the only other one is not next to it." : $"No realm can: none of the {far} others is next to it.")
-                : $"{far} {(far == 1 ? "other cannot" : "others cannot")}: not next to it."));
-            if (rivals.Count == 0) moves.Add(Note("No realm is left to attack it."));
-
-            var events = history.Where(e => e.ProvinceIndex == p).ToList();
-            if (events.Count > 0)
+            var rows = ScreenModels.ProvinceRows(s, p, Queries, known, CountryLook.NameOf);
+            var icons = new Dictionary<string, (IconKind, Color)>
             {
-                var hist = Sec(body, "HISTORY", "");
-                foreach (var e in events)
+                ["owner"] = (IconKind.Province, Good), ["occupier"] = (IconKind.War, Bad), ["garrison"] = (IconKind.Army, RowInk), ["defence"] = (IconKind.Shield, RowInk),
+                ["forts"] = (IconKind.Fort, RowInk), ["capital"] = (IconKind.Fort, new Color32(226, 194, 122, 255)), ["income"] = (IconKind.Gold, new Color32(232, 196, 92, 255)), ["siege"] = (IconKind.Fort, Bad),
+                ["buildings"] = (IconKind.Hammer, RowInk),
+            };
+            var tabs = new List<(IconKind, string, Action<VisualElement>)>
+            {
+                (IconKind.Province, "Holding", page =>
+                {
+                    foreach (var r in rows)
+                    {
+                        var (ic, tint) = icons[r.Key];
+                        // The economy: a building row shows the three, each lit where it stands.
+                        page.Add(r.Key == "buildings" ? BuildingsRow(r, ScreenModels.BuildingsAt(s, p)) : KitRow(r, ic, tint, IconKind.Fort));
+                    }
+                    var armies = s.Armies.Where(a => a.Location == id && (Sight(s) == null || a.Owner == You || Sight(s).Contains(a.Location))).ToList();
+                    foreach (var a in armies)
+                    {
+                        var r = new ScreenModels.Row { Label = Chronicle.Host(a.Id), Value = Fog.On && a.Owner != You ? ArmySight.About(a.Soldiers) : a.Soldiers.ToString(), Tip = "Click: the army" };
+                        var row = KitRow(r, IconKind.Army, (Color)CountryLook.Of(a.Owner).Colour);
+                        string aid = a.Id; row.RegisterCallback<ClickEvent>(_ => HostPressed?.Invoke(aid));
+                        page.Add(row);
+                    }
+                    if (!known) page.Add(Note("Your court knows the garrisons and forts of your own provinces and of those touching your land."));
+                    var nb = new Label("Borders: " + string.Join(", ", Queries.Neighbours(p).Select(q => Cap(ProvinceIds[q])))); nb.AddToClassList("why-no"); page.Add(nb);
+                }),
+            };
+            if (Land?.Provinces.Any(x => x.Id == id) == true) tabs.Add((IconKind.Hammer, "Land", page => LandSection(page, id)));
+            tabs.Add((IconKind.Swords, Fog.On ? "Orders" : "Attack", page =>
+            {
+                if (Fog.On) { ProvinceOrders(page, p); return; }
+                var rivals = CountryIds.Where(c => c != owner && s.Countries[c].Alive).Select(c => (c, why: Queries.WhyNotAttack(s, c, p))).ToList();
+                foreach (var (c, why) in rivals.Where(x => x.why == null))
+                    page.Add(AttackRow(c, $"{CountryLook.NameOf(c)} · wins {Math.Round(Queries.WinChance(s, c, p) * 100)}% of rolls", false));
+                foreach (var (c, why) in rivals.Where(x => x.why != null && !RealmQueries.IsFarReason(x.why)))
+                    page.Add(AttackRow(c, $"{CountryLook.NameOf(c)} · {Lowered(Words.Plain(why)).TrimEnd('.')}", true));
+                int far = rivals.Count(x => x.why != null && RealmQueries.IsFarReason(x.why));
+                if (far > 0) page.Add(Note($"{far} {(far == 1 ? "other cannot" : "others cannot")}: not next to it."));
+                if (rivals.Count == 0) page.Add(Note("No realm is left to attack it."));
+            }));
+            tabs.Add((IconKind.Quill, "History", page =>
+            {
+                var events = history.Where(e => e.ProvinceIndex == p).ToList();
+                if (events.Count == 0) { page.Add(Note("Nothing has happened here yet.")); return; }
+                foreach (var e in events.AsEnumerable().Reverse())
                 {
                     var line = Chronicle.Line(e, CountryLook.NameOf);
                     if (line == null) continue;
@@ -252,9 +535,24 @@ namespace GreyBoxStrategy.Realm
                     row.Add(new Crest(CountryLook.Of(e.Country), 15));
                     row.Add(new Label($"Turn {e.Turn} · {line.Text}") { style = { marginLeft = 6, whiteSpace = WhiteSpace.Normal, flexShrink = 1 } });
                     if (e.Decision != null && Fog.KnowsDecision(e.Decision.AgentId, GameOver)) { row.tooltip = "Click: the decision"; row.RegisterCallback<ClickEvent>(_ => DecisionPressed?.Invoke(e)); }
-                    hist.Add(row);
+                    page.Add(row);
                 }
-            }
+            }));
+            KitTabs(body, "province", tabs.ToArray());
+        }
+
+        /// <summary>The province panel's buildings: the three icons, each lit where it stands, and the names built.</summary>
+        private static VisualElement BuildingsRow(ScreenModels.Row r, IReadOnlyCollection<Building> here)
+        {
+            var row = new VisualElement { tooltip = r.Tip }; row.AddToClassList("krow");
+            row.Add(new Icon(IconKind.Hammer, 15) { Tint = RowInk });
+            var label = new Label(r.Label); label.AddToClassList("krow-label"); row.Add(label);
+            var marks = new VisualElement(); marks.AddToClassList("krow-pips"); marks.AddToClassList("building-marks");
+            foreach (var b in ScreenModels.AllBuildings)
+                marks.Add(new Icon(BuildingIcon(b), 15) { Tint = here.Contains(b) ? BuildingTint(b) : new Color32(70, 58, 40, 255), tooltip = Cap(ScreenModels.BuildingName(b)) + (here.Contains(b) ? ": built" : ": not built") });
+            row.Add(marks);
+            var v = new Label(r.Value); v.AddToClassList("krow-value"); row.Add(v);
+            return row;
         }
 
         private static string Lowered(string t) => string.IsNullOrEmpty(t) ? t : char.ToLowerInvariant(t[0]) + t.Substring(1);
@@ -299,75 +597,60 @@ namespace GreyBoxStrategy.Realm
         public void ShowCountry(string id, ReplayState s, IEnumerable<ReplayEvent> history, string personality, IReadOnlyList<string> knowledge)
         {
             var look = CountryLook.Of(id); var player = Players?.GetValueOrDefault(id);
-            var body = SideHead(look.Name.ToUpperInvariant());
-            var hdr = new VisualElement(); hdr.AddToClassList("insp-head");
-            var face = new Image { image = portraits, uv = Faces.Uv(player?.Persona, look.Slot % 2), scaleMode = ScaleMode.ScaleAndCrop };
-            face.AddToClassList("insp-face"); face.style.borderTopColor = face.style.borderBottomColor = face.style.borderLeftColor = face.style.borderRightColor = (Color)look.Colour;
-            hdr.Add(face);
-            var hb = new VisualElement { style = { marginLeft = 10, flexShrink = 1 } };
-            var row = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
-            row.Add(new Crest(look, 18)); var name = new Label(look.Name.ToUpperInvariant()); name.AddToClassList("insp-title"); row.Add(name);
-            hb.Add(row);
-            var sub = new Label($"The {player?.Persona ?? "ruler"} · {player?.Model}"); sub.AddToClassList("insp-sub"); hb.Add(sub);
-            if (Fog.On) { hdr.Add(hb); body.Add(hdr); CountryBody(body, id, s, history, personality, knowledge); return; }
-            var follow = new Button(() => FollowPressed?.Invoke(Followed == id ? null : id)) { text = Followed == id ? "Following" : "Follow", tooltip = "Follow: the top bar shows this country's full values, and the reach mode its attacks" };
-            follow.AddToClassList("tbtn"); follow.style.width = StyleKeyword.Auto; follow.style.paddingLeft = 8; follow.style.paddingRight = 8; follow.style.marginTop = 4;
-            if (Followed == id) follow.AddToClassList("on");
-            hb.Add(follow);
-            hdr.Add(hb); body.Add(hdr);
-            CountryBody(body, id, s, history, personality, knowledge);
-        }
-
-        private void CountryBody(VisualElement body, string id, ReplayState s, IEnumerable<ReplayEvent> history, string personality, IReadOnlyList<string> knowledge)
-        {
-            var c = s.Countries[id];
-            if (Fog.On && id != You) CountryOrders(body, id);
-            if (id == You)
+            var body = SideHead(id == You ? "YOUR REALM" : "REALM");
+            // The ruler's portrait from the art pack (ScreenUI.Art.cs); the persona sheet or an empty frame without one.
+            var face = RulerPortrait(id, 52, 62);
+            var head = KitHeader(look, look.Name, id == You ? "You rule it" : $"the {player?.Persona ?? "ruler"}" + (player?.Model != null ? " · " + player.Model : ""), face);
+            if (!Fog.On)
             {
-                var you = Sec(body, "RULER", "you");
-                you.Add(Note("You rule this country. Your council is offered the moves a model ruler would be offered here, by the same rules."));
+                var follow = new Button(() => FollowPressed?.Invoke(Followed == id ? null : id)) { text = Followed == id ? "Following" : "Follow", tooltip = "Follow: the top bar shows this country's full values, and the reach mode its attacks" };
+                follow.AddToClassList("tbtn"); follow.style.width = StyleKeyword.Auto; follow.style.paddingLeft = 8; follow.style.paddingRight = 8; follow.style.marginLeft = StyleKeyword.Auto;
+                if (Followed == id) follow.AddToClassList("on");
+                head.Add(follow);
             }
-            else
+            body.Add(head);
+            var rows = ScreenModels.RealmRows(s, id, Fog.On ? You : null, Fog.KnowsTreasury(id), CountryLook.NameOf, Queries?.Rules);
+            var icons = new Dictionary<string, (IconKind, Color)>
             {
-                var ruler = Sec(body, "RULER", "persona, not country");
-                var p = new Label(personality ?? ""); p.AddToClassList("insp-sub"); ruler.Add(p);
-                if (knowledge != null) foreach (var k in knowledge) { var kl = new Label("· " + k); kl.AddToClassList("why-no"); ruler.Add(kl); }
-            }
-
-            var tre = Sec(body, "TREASURY", "");
-            if (Fog.KnowsTreasury(id))
-            {
-                tre.Add(KeyValue("Gold", c.Gold.ToString()));
-                tre.Add(KeyValue("Income", "+" + c.Income));
-                tre.Add(KeyValue("Upkeep (1 per 2 soldiers)", "-" + c.Upkeep));
-            }
-            tre.Add(KeyValue("Army", c.Army.ToString()));
-            if (Fog.KnowsTreasury(id)) tre.Add(KeyValue("Stability", $"{c.Stability} of 5"));
-            else tre.Add(Note("Its treasury, income and stability are not known to your court. A model ruler is told every rival's army and land, and nothing more."));
-
-            if (id == You && Fog.On) return;
-
-            var last = history.LastOrDefault(e => e.Decision != null && e.Decision.AgentId == id && !e.Decision.IsEnvoy);
-            if (last != null && Fog.KnowsReport(id, GameOver))
-            {
-                var card = DecisionCard.From(last);
-                var told = Sec(body, "WHAT IT READ LAST", $"turn {card.Turn}");
-                var f = new VisualElement(); f.AddToClassList("facts-box"); f.Add(Mono(string.Join("\n", card.Standing))); told.Add(f);
-                var off = Sec(body, "OFFERED THAT TURN", $"{card.Offered.Count} moves");
-                var chips = new VisualElement(); chips.AddToClassList("chips");
-                for (int i = 0; i < card.Offered.Count; i++) { var ch = new Label(card.Offered[i]); ch.AddToClassList("mchip"); if (i == card.Picked) ch.AddToClassList("pick"); chips.Add(ch); }
-                off.Add(chips);
-            }
-            var decs = Sec(body, "DECISIONS", "click one");
-            foreach (var e in history.Where(e => e.Decision != null && e.Decision.AgentId == id).Reverse().Take(12))
-            {
-                var r = new VisualElement(); r.AddToClassList("row"); r.tooltip = "Click: the decision";
-                r.Add(new Icon(IconKind.Eye, 11));
-                var d = e.Decision;
-                r.Add(new Label($"t{d.Turn} · {d.Moment} · {d.Action}{(d.HasTarget ? " " + d.Target : "")}") { style = { marginLeft = 6 } });
-                r.RegisterCallback<ClickEvent>(_ => DecisionPressed?.Invoke(e));
-                decs.Add(r);
-            }
+                ["land"] = (IconKind.Province, Good), ["army"] = (IconKind.Army, new Color32(196, 204, 214, 255)), ["gold"] = (IconKind.Gold, new Color32(232, 196, 92, 255)),
+                ["stab"] = (IconKind.Scales, new Color32(170, 190, 220, 255)), ["relation"] = (IconKind.Seal, new Color32(150, 190, 225, 255)), ["score"] = (IconKind.Swords, Bad),
+                ["men"] = (IconKind.Men, new Color32(200, 170, 150, 255)), ["tax"] = (IconKind.Taxes, new Color32(232, 196, 92, 255)),
+            };
+            KitTabs(body, "realm",
+                (IconKind.Eye, id == You || !Fog.On ? "Overview" : "What you know", page =>
+                {
+                    foreach (var r in rows) { var (ic, tint) = icons[r.Key]; page.Add(KitRow(r, ic, tint, r.Key == "stab" ? IconKind.Scales : IconKind.Fort)); }
+                    if (Fog.On && id != You) { page.Add(Note("A model ruler is told every rival's army and land, and nothing more.")); CountryOrders(page, id); }
+                }),
+                (IconKind.Quill, "Ruler", page =>
+                {
+                    if (id == You && Fog.On) { page.Add(Note("You rule this country. Your council is offered the moves a model ruler would be offered here, by the same rules.")); return; }
+                    var p = new Label(personality ?? ""); p.AddToClassList("insp-sub"); p.style.whiteSpace = WhiteSpace.Normal; page.Add(p);
+                    if (knowledge != null) foreach (var k in knowledge) { var kl = new Label("· " + k); kl.AddToClassList("why-no"); page.Add(kl); }
+                }),
+                (IconKind.Seal, "Decisions", page =>
+                {
+                    if (id == You && Fog.On) { page.Add(Note("Your own orders are in the chronicle and the inspector.")); return; }
+                    var last = history.LastOrDefault(e => e.Decision != null && e.Decision.AgentId == id && !e.Decision.IsEnvoy);
+                    if (last != null && Fog.KnowsReport(id, GameOver))
+                    {
+                        var card = DecisionCard.From(last);
+                        var told = Sec(page, "WHAT IT READ LAST", $"turn {card.Turn}");
+                        var f = new VisualElement(); f.AddToClassList("facts-box"); f.Add(Mono(string.Join("\n", card.Standing))); told.Add(f);
+                        var off = Sec(page, "OFFERED THAT TURN", $"{card.Offered.Count} moves");
+                        var chips = new VisualElement(); chips.AddToClassList("chips");
+                        for (int i = 0; i < card.Offered.Count; i++) { var ch = new Label(card.Offered[i]); ch.AddToClassList("mchip"); if (i == card.Picked) ch.AddToClassList("pick"); chips.Add(ch); }
+                        off.Add(chips);
+                    }
+                    foreach (var e in history.Where(e => e.Decision != null && e.Decision.AgentId == id).Reverse().Take(14))
+                    {
+                        var d = e.Decision;
+                        var r = new ScreenModels.Row { Label = $"t{d.Turn} · {d.Moment}", Value = $"{d.Action}{(d.HasTarget ? " " + d.Target : "")}", Tip = "Click: the decision in the inspector" };
+                        var row = KitRow(r, IconKind.Eye, new Color32(226, 194, 122, 255));
+                        row.RegisterCallback<ClickEvent>(_ => DecisionPressed?.Invoke(e));
+                        page.Add(row);
+                    }
+                }));
         }
 
         private static VisualElement Sec(VisualElement body, string title, string note)
@@ -393,6 +676,8 @@ namespace GreyBoxStrategy.Realm
             var t = new Label("DIPLOMACY"); t.AddToClassList("panel-title"); head.Add(t);
             var close = new Button(CloseDiplomacy) { text = "×", tooltip = "Close (Esc)" }; close.AddToClassList("tbtn"); head.Add(close);
             diplomacy.Add(head);
+            // A world of many realms makes a tall table: it scrolls inside the window rather than run off the screen.
+            var body = new ScrollView(); diplomacy.Add(body);
             var grid = new VisualElement { style = { paddingLeft = 10, paddingRight = 10, paddingTop = 8, paddingBottom = 8 } };
             var hr = new VisualElement(); hr.AddToClassList("mx-row"); hr.Add(new VisualElement { style = { width = 110 } });
             foreach (var b in CountryIds) { var cell = new VisualElement(); cell.AddToClassList("mx-head"); cell.Add(new Crest(CountryLook.Of(b), 16)); cell.Add(new Label(CountryLook.NameOf(b))); hr.Add(cell); }
@@ -416,14 +701,17 @@ namespace GreyBoxStrategy.Realm
                 }
                 grid.Add(row);
             }
-            diplomacy.Add(grid);
+            body.Add(grid);
             var env = new VisualElement(); env.AddToClassList("sec");
             env.Add(new Label("THIS TURN'S ENVOYS") { style = { fontSize = 10, color = new Color(0.55f, 0.5f, 0.4f), letterSpacing = 2 } });
             var list = envoysThisTurn.ToList();
             if (list.Count == 0) env.Add(Note($"None on turn {turn}. Envoys are answered before any move lands; an accepted offer is a 5-turn truce."));
             foreach (var e in list) env.Add(Note(Chronicle.Line(e, CountryLook.NameOf)?.Text ?? e.Text));
-            diplomacy.Add(env);
+            body.Add(env);
             diplomacy.AddToClassList("on");
+            // A window over the map: in front of the council and the feed, never under them.
+            diplomacy.BringToFront();
+            KeepLayout();
         }
     }
 }

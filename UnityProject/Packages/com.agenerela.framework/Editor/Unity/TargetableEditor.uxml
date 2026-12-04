@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="targetable" class="tg">
+        <uie:PropertyField name="id" binding-path="Id" />
+        <ui:VisualElement name="problems" />
+        <ui:VisualElement class="tg-category">
+            <uie:PropertyField name="category" binding-path="Category" class="tg-grow" />
+            <ui:Button name="pickCategory" text="▾" tooltip="Pick a category another Targetable in the scene uses." />
+        </ui:VisualElement>
+        <uie:PropertyField name="description" binding-path="Description" />
+        <ui:Label name="reads" class="tg-reads" />
+        <uie:PropertyField name="targetableNow" binding-path="IsCurrentlyTargetable" label="Visible to Agents" tooltip="Untick to hide this object from every agent without removing the component, such as a door that has been sealed. Agents can then neither pick it nor read its description." />
+        <ui:Label name="seenByTitle" class="ag-section-title" tooltip="Agents whose Find Targets Nearby search reaches this object. Agents with their own target source in code are not checked." />
+        <ui:VisualElement name="seenBy" />
+    </ui:VisualElement>
+</ui:UXML>

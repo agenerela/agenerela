@@ -79,7 +79,7 @@ These are measured (`docs/llm-wiki/findings.md`, and the demo `README.md`), not 
 | Statements invent grievances about land never taken | Opinions with **true reasons** go into the facts ([section 5](#5-diplomacy-and-the-realm)), which also tests whether that helps |
 | Long target lists are where the grounding guard needed 20 alternatives and a 0.6 threshold | At most about 12 targets per decision |
 | A model served through Ollama never reads the schema | Anything the model must know is in the prompt |
-| A decision is one action, one target and one statement. No typed parameters (#266 item 2, #190 LV #12; DR-023 accepts them, 15 November, not built) | Quantities, unit types and peace terms are spelled into action ids or fixed by the rules. [Section 8](#8-what-each-mechanic-asks-of-the-models-and-the-framework) flags every place this bites |
+| A decision is one action, one target and one statement. The game uses no typed parameters (#266 item 2, #190 LV #12; DR-023's first step is built, 16 November: closed sets and number lists, off unless an action declares one) | Quantities, unit types and peace terms are spelled into action ids or fixed by the rules. [Section 8](#8-what-each-mechanic-asks-of-the-models-and-the-framework) flags every place this bites |
 | One storyteller call per about 460 ran away for 20 s (N12) | With about 15 decisions a turn, that is one stall every 30 turns. A reply cap (#244 item 11) moves from nice to needed |
 
 What stays from stages 1 and 2: dice seeded per purpose (a roll is a hash of game seed, turn, who
@@ -88,6 +88,9 @@ countries deciding on one snapshot, and `Sim/` with no UnityEngine at all. The g
 `Sim/` code too.
 
 ## 1. The turn
+
+How this turn plays out on the screen in Rule mode, what a person waits for and when, and three proposed changes to
+it are in [`painted-realm-turn-flow.md`](painted-realm-turn-flow.md) (research, 16 November).
 
 ### 1.1 What a country does in a turn
 
@@ -677,6 +680,13 @@ generals with traits; fog of war with totals visible.
   with barracks or at the capital. It raises one company of 10 (two with barracks level 2, three at
   level 3), cut to what the treasury pays. The company joins an army of ours in that province, or
   forms a new one with a new general.
+- **Merging and splitting** (built 16 November, the human player's council only). Two or more armies of
+  one realm in one province, none marching, merge into the senior general's army (longest in command, then the
+  larger, then the lower id), so a split and a merge back never reroll a general: soldiers and types
+  add up, to the 100 cap; stores are the soldier-weighted average, rounded down; the other generals are
+  dismissed. An army not marching splits 1 to size less one soldiers off as a new army
+  there: types in proportion, the same stores, and a general of its own, as a raised army gets. Neither costs a writ. No model court is
+  offered either yet; offering them is a later A/B.
 - **Provinces without an army** defend with a militia of 5 plus 10 per walls level (*to tune*).
   Today's rule, where every province defends with 70% of the whole army, goes, since armies are now
   in places.
@@ -1418,7 +1428,7 @@ lines and the moves line; every slice measures them.
 
 **What the framework would need, in one list:**
 
-1. **Typed parameters** (#266 item 2, #190 LV #12; accepted as DR-023 on 15 November, not built). *Unit type and building kind as action ids* is a
+1. **Typed parameters** (#266 item 2, #190 LV #12; accepted as DR-023 on 15 November; the first step, closed sets and number lists, built on 16 November, off unless an action declares one). *Unit type and building kind as action ids* is a
    workaround that works: about 8 actions open in a turn. **A treaty is one term**: a province or
    tribute, never a mix or a size, until a decision can carry a list. **Trade deals with chosen
    goods** are left out because of it. **Choice events written by the model** need it.

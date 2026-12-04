@@ -3,6 +3,7 @@
 Five countries on a map of 25 provinces, one move each a turn, until one holds 15. The design,
 the rules and why they are what they are: [`docs/demos/grey-box-strategy.md`](../../docs/demos/grey-box-strategy.md).
 Issue #20, a sub-issue of #47.
+Which file owns what: [`CODE_MAP.md`](CODE_MAP.md). This README is long; read its headings and jump to the section you need.
 A deeper version of the rules, [`docs/demos/painted-realm-rules-v2.md`](../../docs/demos/painted-realm-rules-v2.md), is being built slice by slice. Its first turn, the writs turn with armies as pieces, exists headless as a setting beside the one-move game, which stays the default ([R1a](#rules-v2-being-built)).
 
 **Stages 1 and 2 of 3 are built.** Stage 1 is the game as a headless simulation, a scripted AI
@@ -13,6 +14,7 @@ model, a script or random, with personas; [the table of models](#models-at-one-t
 Stage 3, the map and the screen, has begun: [watch mode plays back a recorded game](#the-screen-watch-mode-playing-back-a-recorded-game).
 A [storyteller](#storyteller) that invents the game's events is built as an arm, `+storyteller`, and measured against the random event table.
 [Rules v2](../../docs/demos/painted-realm-rules-v2.md), the deeper game, is being built a slice at a time; [what exists so far](#rules-v2-being-built).
+How a turn is played in Rule mode, step by step with its timings, and three proposed changes: [`docs/demos/painted-realm-turn-flow.md`](../../docs/demos/painted-realm-turn-flow.md) (research, 16 November; nothing built).
 
 ## Play it
 
@@ -28,12 +30,14 @@ language model through the framework, fighting over 25 provinces on a painted se
   the attack, then press End turn. Declare war on a neighbour, and an envoy may come with peace.
   Click a rival's chronicle line: what it did and said opens at once, and its court's report
   stays private until the game ends.
-- **Storyteller:** New game → Storyteller: Saga, then Rule. When the chronicler's banner
+- **Storyteller:** on by default, on Saga (New game → Storyteller sets another preset or Off), then Rule. When the chronicler's banner
   appears over the map, click it to open the event. Its "storyteller's decision" button shows
   the template it picked and the targets it was not offered, with the reasons. Open **Tales** in
   the chronicle. With no server, the dev menu's **Rule kesh, saga** plays the same game with
   stand-ins, and **Dilemma on you** puts the choice card in front of you.
 - **Settings:** try the UI scale steps, then Esc in a game for the pause menu.
+- **The start menu:** the arrow keys and Enter walk its buttons. Read the model status line at its foot, then
+  open **Load a replay**: a game you play or watch to its end is kept there.
 
 1. Open `Demos/GreyBoxStrategy` in Unity 6000.3.23f1, then open
    `Assets/GreyBoxStrategy/Screen/Watch.unity`.
@@ -44,8 +48,13 @@ language model through the framework, fighting over 25 provinces on a painted se
    - The screen's text and panels grow with the screen: 1× at 1080 pixels tall, 1.33× at 1440,
      2× at 2160.
    - Then press **Play**.
-2. The main menu is the first screen: **New game**, **Replay**, **Settings**, **Quit**.
-   - **New game:**
+2. The start menu is the first screen ([what it is](#the-start-menu-16-november)): the title over the painted
+   map, which drifts and changes hands behind it, and **New game**, **Watch a game**, **Load a replay**,
+   **Settings**, **Credits** and **Quit**. The arrow keys (or W and S) and Enter work them, as the mouse does.
+   The line at the foot says which model the game will use and whether its server answers.
+   - **New game** (you rule) and **Watch a game** (the models play) open one framed window. **Watch** or
+     **Rule** is on top, then four groups behind tabs, with **Start** at the foot whichever is open:
+     **World**, **Rivals**, **Rules** and **Model**.
      - Choose **Watch** (five model rulers with personas play) or **Rule** (you rule one country,
        chosen by its crest, against four).
      - Choose the model (`qwen3.5:4b` by default) and the seed (Roll picks one), then **Start**.
@@ -54,16 +63,18 @@ language model through the framework, fighting over 25 provinces on a painted se
        and you watched the replay ([the drawn chart](#the-drawn-chart-spike-12-november)). It now
        also plays live, and you can rule a realm on it, on the writs turn
        ([the writs turn on generated worlds](#the-writs-turn-on-generated-worlds-14-november)).
-     - **Storyteller:** Off (the random event table, as every measured game), or one of its
-       presets: Even hand, Underdog, Cruel fate, Quiet years, Saga
-       ([what it shows](#the-storyteller-on-screen-13-november)).
+     - **Storyteller:** one of its presets, Saga by default: Even hand, Underdog, Cruel fate, Quiet
+       years, Saga ([what it shows](#the-storyteller-on-screen-13-november)); or Off, the random event
+       table of every game before 26 November ([on by default](#on-by-default-26-november)).
      - **Advisor:** on or off, for rule mode with model rulers (on by default; [the advisor in rule
        mode](#the-advisor-in-rule-mode-14-november)). The persona mix is listed as coming.
-   - **Replay:** seed 4 of the persona table, five `qwen3.5:4b` rulers. Kesh wins by domination
-     on turn 17. Every line is the rulers' own. It needs no model and no server.
+   - **Load a replay:** the finished games, newest first, each with the date, the turns and who won. The
+     game that ships is last: seed 4 of the persona table, five `qwen3.5:4b` rulers. Kesh wins by domination
+     on turn 17. Every line is the rulers' own. A replay needs no model and no server.
    - **Settings:**
      - Display mode, resolution, UI scale (automatic or fixed steps), VSync, frame cap, the
-       default playback speed, and sound volumes (no sound plays yet).
+       default playback speed, event windows, sound volumes (no sound plays yet), and the voices to
+       come.
      - Each applies at once and is saved in `settings.json` in the game's persistent data
        folder.
      - A change of display mode or resolution reverts after 12 s unless you keep it.
@@ -72,12 +83,15 @@ language model through the framework, fighting over 25 provinces on a painted se
    - Space plays and pauses, N steps one move, and + changes the speed.
    - Keys 1 to 4 switch the map modes, and D opens diplomacy.
    - **Esc** closes the top panel. With none open it opens the **pause menu**: Resume, Settings,
-     or Main menu. Menu (top right) opens the same pause menu.
+     Back to the start menu, or Quit. Menu (top right) opens the same pause menu. With a game under
+     way that would be lost, the last two ask first.
    - Every country's army stands at its capital with its size, in every map mode.
    - Click a province, a crest or a chronicle line to open it. A chronicle line or a speech banner
      opens the decision behind it.
-   - Right-drag pans the map, and the wheel zooms.
-   - **Main menu** in the pause menu ends the game and lets the RTX 5080 go.
+   - Right-drag pans the map, and the wheel zooms: a notch is a 20% step toward the cursor, eased over about a tenth
+     of a second, so out to in takes about twelve notches (`ScreenModels.WheelNotches`, `ZoomTarget`, `EaseZoom`).
+     It was tuned for 120 a notch, but the Input System reports 1 a notch by default, so a notch moved it 0.15%.
+   - **Back to the start menu** in the pause menu ends the game and lets the RTX 5080 go.
 4. When you rule a country:
    - The orders panel, bottom centre, lists every move the rules offer you. These are the moves
      a model ruler would be offered in your place. A move that is not offered says why in its
@@ -89,7 +103,8 @@ language model through the framework, fighting over 25 provinces on a painted se
    - A peace offer to you opens the envoy's card: **Accept** or **Refuse**.
    - **Report** shows what your court tells you, the same lines a model ruler reads.
    - **Fog of war:** you see what your court knows. Other countries' treasuries and stability
-     are hidden, and so are garrisons and forts beyond your borders. What rivals do and say is
+     are hidden, and so are garrisons and forts beyond your borders, except where one of your
+     armies stands, besieging or passing through: it sees the walls. What rivals do and say is
      shown as it happens: their decisions open in the inspector during the game. What their
      courts tell them (their treasuries) opens when the game is over. The design page has the
      full rule.
@@ -117,6 +132,72 @@ language model through the framework, fighting over 25 provinces on a painted se
 - **If it cannot start, the menu says why rather than wait:** a variable is not set, the lock is
   held (and by whom), the server cannot be reached, or the key is refused. A game that stops
   mid-way says so across the top of the map.
+
+### The first sounds (17 November)
+
+Six sounds play: a click and a soft hover on the menus' buttons, a page for a window or side panel opening and
+closing, a struck chime when you end your turn, and a quill and a turned page as your turn plays out.
+
+- **One table** (`Screen/Replay/SoundCues.cs`) lists every cue: its file, its bus, its level and where it plays.
+  Swap a sound by replacing its file or editing its line. The whole first list is named there; the cues still without a
+  sound play nothing until theirs is added, so other parts of the game can hook them now
+  (`SoundManager.Play(SoundCues.Battle)`).
+- **Four buses** (music, effects, interface, voice), each with its volume in Settings next to the master. The
+  interface sits below the effects by default, and a hover is barely there.
+- **Nothing plays when the window has no focus.** In batch mode and the tests no manager is made, so they need no
+  audio device and make no sound.
+- **Settings → Sound test** plays each cue at the levels above it.
+- How each sound was made (prompt, seed, workflow) and how it was chosen without listening:
+  [`Assets/GreyBoxStrategy/Screen/Audio/README.md`](Assets/GreyBoxStrategy/Screen/Audio/README.md).
+
+### The start menu (16 November)
+
+The game opens on a title screen in the game's own look, not on a card of settings.
+
+- **The background is alive, and costs nothing.** It is the Classic board's painting, which is already loaded when
+  the menu opens. The camera drifts slowly over it, closer than a game shows it, and every few seconds the borders
+  change to the next turn of the recorded game. A generated world behind the menu would need seconds of making
+  behind a loading card before the first frame, so it was not chosen. Only the map's owners are painted: the
+  screen's own state is untouched, so a game starts from exactly where it would.
+- **The title** is one constant, `StartMenu.Title`, with the subtitle "Realms ruled by language models, built on
+  the Agenerela framework".
+- **The buttons** are New game, Watch a game, Load a replay, Settings, Credits and Quit. The arrow keys, W and S
+  move a mark, Enter presses, and the mouse moves the same mark. A hint under them says what the marked one does.
+  - **Continue** is listed only when a saved game exists (`Saves/continue.json` in the game's data folder). Nothing
+    writes one yet (saving is the lead's next item after the turn rework), so it
+    never shows. The button, its place and its test are there for the day one can be saved.
+- **New game** is a framed window. Watch or Rule is on top. Under it are four groups behind tabs: **World** (the
+  map, its size, shape, countries and the seed), **Rivals** (your realm, models or scripted rulers, the advisor
+  and the five personas), **Rules** (the turn, victory, your writs, the four army rules and the storyteller) and
+  **Model** (its name and whether its server answers). Start is at the foot whichever is open. **Watch a game**
+  opens the same window set to Watch. Nothing a model reads changed: the window sets the same `NewGameChoice`.
+- **Load a replay** lists finished games, newest first, with the date, the turns and who won; the game that ships
+  is last. A game played or watched to its end is saved by itself in `Replays` in the game's data folder, the
+  newest 40.
+  - A game the scripted rulers played is saved as its setup and made again from the seed.
+  - Any other is saved with its decisions and replayed on the same world and rules.
+  - Not saved: a replay itself, a game the dev menu touched, and a game ruled with unlimited writs.
+- **New game's Rivals group** has **Your face**: the art pack's four neutral portraits, the one you wear framed
+  (`ScreenUI.YourFace`, kept between games).
+- **Settings** has room for the voices the lead decided (`painted-realm-direction.md`): a **Voices** section that
+  lists rulers' lines (off by default, a click on a phrase speaks it) and the storyteller's stories and events (on
+  by default) as coming, beside the Voices volume.
+- **Credits** name the team, the framework's version (`AgenerelaInfo.Version`) and the MIT licence.
+- **The model status line**, at the foot, names the provider and the model and says whether the server answers.
+  - It asks the server for its models through the framework's own provider (`IModelLifecycle.ListModelsAsync`),
+    so it also knows when the server is up and the model is not installed.
+  - It never holds the menu up: the line says "asking the server…" until an answer or 8 s.
+  - With no server it says "No model is running: you can still watch a scripted game or a replay".
+  - While another session holds the RTX 5080's lock, the server is not asked at all, and the line says who holds
+    the card.
+- **The pause menu** (Esc in a game) is Resume, How to play, the advisor, Settings, Back to the start menu and
+  Quit, with the same keys. Leaving a rule game or a live game that is not over asks first, with the safe answer
+  under the keys.
+
+The code is `Screen/UI/ScreenUI.StartMenu.cs`, `Screen/ReplayDirector.StartMenu.cs`,
+`Screen/Replay/StartMenuModel.cs` and `Screen/Replay/ReplayLibrary.cs`; `StartMenuTests` checks it without a scene.
+From the Unity CLI: `OpenTitle()`, `OpenNewGame(true)`, `OpenReplays()`, `OpenPause()`, and `ModelLine` for the
+status line.
 
 ## Dev menu
 
@@ -160,7 +241,8 @@ unity command script eval -- --code 'return GreyBoxStrategy.Realm.DevTools.Run("
 | `fault unreadable on\|off` | Every reply is text no parser can read. The model is never asked |
 | `faults off` | Clear every pretended fault |
 | `readouts` | Frames per second, UI scale, resolution, the last reply's latency and tokens, the last played decision's queue wait, requests in flight, and who holds the card |
-| `screenshot [name]` · `save-recording [name]` | Save to `Logs/Dev/`. A saved recording replays with `load-recording <path>` from the main menu |
+| `screenshot [name]` · `save-recording [name]` | Save to `Logs/Dev/`. A saved recording replays with `load-recording <path>` from the start menu |
+| `demo <timeline>` · `demo-status` · `demo-stop` · `demo-find <selector>` | Play a demo video's timeline over its replay, from the start menu: `demo sample` is `Screen/Demo/Timelines/sample.demo.txt`, the presentation video's sample. `demo realm` is the final presentation's video (`realm.demo.txt`), a kept game on a generated world: the scene reloads for it and the timeline resumes after. A `callout` explains, a `note` points at one element with one short line; in a take, event windows close by themselves, and `dev "story-open"` holds one open while the replay is paused. The cursor, callouts and titles are the game's own UI Toolkit; elements are found by selector, never by pixel. `-demo <timeline>` on the command line starts one too. `Screen/Demo/Editor/DemoCapture.cs` records one to an MP4 from an editor in the background (its comment has the Unity CLI lines, and why it is not Unity Recorder). The format is in `Screen/Replay/DemoScript.cs` |
 | `size <w>x<h>` | 1366x768, 1920x1080, 2560x1440 or 3840x2160, or 16:10 1920x1200 or 3840x2400 (the lead's display): the Game view in the editor, the window in a build |
 | `menu` | Show or hide the dev menu |
 
@@ -235,7 +317,20 @@ alternatives the provider reports a token), as in `control+paired+no-grounding`.
 the prompt for gaps N8 and N9: `+no-moves-line` (the game's moves line off), `+moves-sentence` (the
 framework writes the moves as one line among the facts, `LegalTargets = ObservationLine`), and
 `+how-it-reads` and `+own-words` (`StatementRulesWording`). `+storyteller` puts the
-[storyteller](#storyteller) in place of the random event table (`+inspiration-<n>`, `+no-inspiration`). A model run writes everything a scripted run writes, and adds three things:
+[storyteller](#storyteller) in place of the random event table (`+inspiration-<n>`, `+no-inspiration`). Since 24 November
+`default` also trims the court's prompt to 1,600 tokens (`ModelSeatOptions.DefaultCourtBudget`, from
+[request 006](../../docs/run-requests/006-court-prompt-budget/results.md): no illegal answers, play within noise, no time
+saved, every court prompt under 1,600): `+budget-<n>` sets the budget, `+budget-0` takes it away, `+no-trim` leaves it
+measuring only. In the game, Settings → Game → **Court prompts** (Trimmed by default, or Full, which adds `+budget-0`) sets
+it for the next new game. Four more are #443's A/B switches, each off in `default`, so the default game sends what it
+always sent: `+storyteller-temperature-<t>` (0 to 2) sets the temperature of the storyteller's event and title calls, each
+with a seed from the game's dice (game seed, turn, call), so a game replays and both arms of one seed draw the same seeds;
+the rulers stay at 0 (run 2). `+history-<n>` sets every ruler's `RollingHistory` window in exchanges (the one-move seat
+keeps 6 by default, each of a writs ruler's two agents 4) and leaves its 256-token cap alone (run 4). `+examples` gives
+the one-move ruler a few-shot example per move (`RulerExamples`: the council's own "Your move.", the first offered
+target, no statement), and `+example-situations` shows each example's situation (`DecideOptions.ExampleObservations`,
+#216 item 1), the one thing run 3's arms differ in; the writs ruler has no examples yet. A model run writes everything
+a scripted run writes, and adds three things:
 
 - the model's own table in `summary.md`;
 - `model.csv`, every model decision with its latency, guard and execution;
@@ -747,6 +842,488 @@ a hungry one none from its hunger line.
   tag, every turn's end tags each siege with the game's own turns, every army has its stores at every moment, and a
   hungry army shows the warning to you and not to a rival (broken by not reading the line of a siege that ended).
 
+### A world named by a model, with its backstory (24 November; DR-030)
+
+At New game, a generated world's names and story come from a model, through the framework. The loremaster
+(`Agents/WorldLoremaster.cs`) is an ordinary Agenerela agent with one action, `found_world`, which takes no target and
+asks for free-text parameters (DR-030): `world_name`, then `realm_N` and `ruler_N` for each realm in seat order. The
+backstory is its free-text field, named `backstory`. One decision names the whole world: about 400 reply tokens on
+`qwen3.5:4b`.
+- **What it reads:** each realm by seat, never by its table name, so a new name is not a copy: where it lies, its two
+  commonest terrains, coast or inland, the naming style of its capital's region, and who rules it ("realm 2: the
+  south, mostly marsh and plains, on the coast, its old names in the soft river manner; ruled by a builder.").
+- **What code keeps** (`Sim/Map/WorldLore.cs`, `LoreRules`), each piece on its own, so one bad name costs only that
+  name and the rest stands:
+  - a realm's name: one word of plain letters, 4 to 11, passing the same `NameRules.WhyNot` as every table name (no
+    real place, no reserved word, no clash or near-clash with another realm, region or province). The schema lets
+    the model write 20 characters, so a name the grammar would cut is refused rather than kept cut;
+  - the world's name: up to four words of letters, 24 characters, no real place, not a realm's or province's name;
+  - a ruler's line (140 characters) and the backstory (480, at least 40): one line, ordinary punctuation, cut back
+    to the last whole sentence, no unsuitable word. A refused realm name the prose used is replaced there by the
+    name the realm keeps.
+  Anything refused keeps what the seeded tables gave: the world always starts, with no server too.
+- **When:** right after the world is made, before its rules' map, the court's painting and the early rulers read any
+  name (`ReplayDirector.Lore.cs`, `NameWorld`). The card says "The loremaster names the world and its realms...
+  Esc: skip"; Esc, or 45 s with no answer, keeps the table names. A renamed realm is renamed everywhere an id is
+  kept (`WorldMap.Rename`, which the generator now names through too).
+- **Kept:** the proposal as written, per world, model and prompt version, beside the court's pictures
+  (`WorldLoreCache`); the checks run again on every read. A saved game carries its world's proposal
+  (`GameSetup.Lore`), so Load a replay names the world as it was played, with no model.
+- **Shown:** the loading card takes the world's name as its title and the backstory beneath it while the court is
+  painted; the chronicle opens with a line for the world, its name and the story's start, that a click opens in
+  full (`ScreenUI.World.cs`). Each ruler's line goes to their portrait prompt (`RulerSubject.Backstory`), capped and
+  cleaned by `ImagePromptBuilder`.
+- **The rulers:** `+world-lore` (`ModelSeatOptions.WorldLore`) gives a writs ruler two more knowledge lines, the
+  world's name and history and what is said of itself. Off: no A/B has measured it (hard rule 2).
+- **Only a model game asks:** a rule game with model rulers, or a live watch game; a scripted game keeps its table
+  names. The Classic board is never renamed.
+
+`CourtArtCheck -courtLore <model>` names the world before painting it, as New game does, and writes the world's name,
+backstory and lines into `court.json`.
+
+**Tests.** `WorldLoreTests` (rules and agent) and `WorldLoreCacheTests` (screen); the framework's part is
+`FreeTextParameterTests`. Seen failing against deliberate breaks: accepting any realm name failed the bad-name and two-realm tests; not swapping a refused name in the story failed its test; not cutting prose back failed the prose test; not renaming special places failed the rename test; and in the framework, no length check, no `maxLength` and the old action-list wording failed five of `FreeTextParameterTests`.
+
+**Live, 24 November** (`qwen3.5:4b` on the home server, untimed, no lease; contact sheet in the PR): seed 7 kept the world's name, all five realm names, five ruler lines and the story; seed 21 three of five realm names (two hyphenated ones refused, and the story mended to the kept names). About 8 s and 400 reply tokens a world. With only the parameters' own descriptions the 4B wrote every realm name as two words ("Gilded Shore"); one knowledge line saying "one invented word" fixed most of it, which is why it is there (`WorldLoremaster.NamesRule`).
+
+### Painted on this machine, by your description, and a picture for every event (25 November; DR-025, DR-028)
+
+The court's portraits and banners, and now a picture for each event, can be painted by an image model **inside the
+game**, with no server: the `com.agenerela.sdcpp` package (DR-028), which runs stable-diffusion.cpp in-process behind
+the same `IImageProvider` as ComfyUI. It does for pictures what LLMUnity does for language models. The game loads it
+like the framework, by a relative `file:` path in `Packages/manifest.json`.
+
+- **Settings → Game → Painted art: Server, Local or Off** (`GameSettings.Art`, Server by default, as before).
+  - **Server** is the image server, as in the section below.
+  - **Local** is Z-Image Turbo through the package's own recipe (`SdCppModel.UseZImageTurbo`: Q4 diffusion model,
+    the Qwen3-4B text encoder, the FLUX VAE, 8 steps, cfg 1), with the text encoder on the card: on the CPU, the
+    recipe's default, sd.cpp refused to encode any prompt with about 8 GB of RAM free. Its files are read from
+    `StreamingAssets/Agenerela/models/`, where a built game carries them, or from the folder `AGENERELA_SDCPP_MODELS`
+    names; the native build from `StreamingAssets/Agenerela/sdcpp/`, or the folder `AGENERELA_SDCPP_LIBRARY` names.
+    The two variables are the ones the package's live tests read. The settings line says what is missing when Local
+    cannot run. One provider lives for the whole run and keeps the model loaded; it is freed when the game quits or
+    the setting moves off Local.
+  - **Off** hangs the art pack alone: nothing is painted and no cache is read.
+  - Every backend goes through the same path: `RulerArtMaker`, `CachedImageProvider` over `ImageFileCache`, and the
+    painted-frame check. The cache keys carry the backend's name, so a Local picture and a Server picture of the same
+    ruler are kept apart.
+- **Local never stalls a turn.** The rulers' model stays on its server (`AGENERELA_OLLAMA_URL`), and the image model
+  has this machine's card. Behind the loading card only your own ruler and banner are painted (the first seat's when
+  you watch); every other ruler is painted in the background while you play, each hanging the next time its frame is
+  drawn. The model paints on its own worker thread.
+- **Describe your ruler** (New game → Rivals → Describe your ruler, in Rule mode): two fields, *Your ruler* (200
+  characters) and *Your banner* (160). Empty, the game's own ruler and banner stand.
+  - *Your ruler* takes the place of the persona's look in your portrait's prompt; the realm's colour still dresses
+    the ruler. *Your banner* takes the place of the beast your realm's name chooses; the cloth stays your realm's
+    colour.
+  - *Your ruler* is also the persona of the advisor on your seat (`RuleSession.YourPersona`, `Advisor`'s persona
+    argument, which the game had never passed), so its counsel and its words are in your ruler's character.
+  - Both are cleaned and capped once, by `ImagePromptBuilder.Clean` (`RulerDescription`), so the same words reach the
+    image prompt, the cache key and the decision prompt.
+  - They are painted on a generated world, where the court is painted.
+- **A picture for every event** (Settings → Game → Event pictures, on). As a turn begins to land, each storyteller
+  event, and each random table event that strikes your realm (every realm's while you watch), is asked for a picture
+  of its own story (`EventArt`). It is painted in the background, one at a time, behind any of the court still being
+  painted, and the event card shows it when it arrives, in place of the art pack's picture for the event's kind; a
+  small "Painting this event's own picture..." mark says one is coming. The card reads the same without it.
+  - **The prompt:** the pack's style and scene lines, then the event's title and story as untrusted text (80 and 240
+    characters), 1024 × 576, the pack's event size.
+  - **The cache:** by the event's words, in `<persistentDataPath>/painted-realm-art/events/`, for every world: the
+    same story is the same request, seed included, so it is painted once.
+  - **Table events get a card.** A harvest, bandits or unrest was an upkeep line only; its line now carries its
+    record (`ReplayEvent.Table`), and a click on it opens the same event card, with "The random table" behind it.
+  - On the image server each event picture frees the card after it is made, since that card also serves the rulers'
+    model. The first failure stops asking for the rest of the world; the cache is still read.
+- **Dev menu:** `describe <your ruler> | <your banner>`, `art [server|local|off]` (where pictures come from, what the
+  court and the event painter did, what the open card shows), `table-open`, and `writs-rule-world` takes a storyteller
+  preset after `scripted`.
+- **Tests** (`LocalArtTests`): the setting's default and an old settings file; Off paints nothing; empty fields keep the
+  game's prompts and cache keys; your words reach the portrait and the banner and not the seed's look or charge; they
+  are cleaned and capped; the advisor's persona; an event's picture keyed by its words alone, at a size every backend
+  takes; a table event's words; a model's story cleaned; nothing asked while Off; a writs game's table events reach
+  their upkeep lines.
+- **Checked in the editor, 25 November** (Unity CLI, `writs-rule-world small 7 0 4 scripted even_hand`, Local, on the
+  RTX 4060 Laptop; frames in the PR): your described ruler and banner, 4 pictures with two frame refusals in 105 s
+  including the model's load; after that about 19 s a picture (18.7 s and 18.1 s for two event pictures); turns ran on
+  at 8× meanwhile; a second visit hung your pair from the cache in 0 s. In `findings.md`, 25 November.
+
+### A painted court for every new world (24 November; DR-025)
+
+At New game, behind the loading card, each ruler of a generated world gets a portrait and a banner made for that
+world, through the framework's image provider (`Agenerela.ComfyUI`, DR-025) on the team's ComfyUI server.
+- **When:** after the world is made and its game is set up, before the chart is laid out and before any decision is
+  asked for. A picture unloads the decision model on a shared card, so on the server the court is never painted
+  during play (Local paints its rest in the background, and an event's picture frees the card after it is made; see
+  the section above). The card shows
+  "Painting Valen's ruler (3 of 10). Esc: skip"; Esc stops asking, and the rest fall back.
+- **What is asked:** the art pack's own style line, word for word, then
+  - **a portrait** (768 × 896, the pack's size, so the head crop fits): king or queen, age, hair, complexion and
+    beard chosen by a stable hash of the world's seed and the realm, the persona's look (two each; a neutral one
+    for your realm), in the realm's map colour with gilt trim;
+  - **a banner** (640 × 896): a swallow-tailed war banner on a dark wall, in the realm's colour, with one beast or
+    device (14) chosen by the realm's name.
+  The prompts are `RulerArtPrompts`; the same world always asks for the same pictures.
+- **A backstory seam:** `RulerSubject.Backstory`, empty today, joins the portrait's prompt as untrusted text, capped at
+  160 characters and cleaned by `ImagePromptBuilder`, so a generated world history can colour the faces without
+  steering the art direction.
+- **The cache:** `<persistentDataPath>/painted-realm-art/<world seed>/`, one PNG per request key. A world painted once
+  starts with no server at all.
+- **Fallbacks:** on the server's first failure (down, busy, a missing model, a timeout of 150 s), past a 300 s budget,
+  or on Esc, nothing more is asked; every picture not in the cache falls back to the art pack's face and the coded
+  banner. A world always starts.
+- **A painted frame:** the model sometimes paints a white frame around the picture despite the prompt (3 of the first
+  20). `RulerArtServer.LooksFramed` spots a bright band on two of the top, left and right edges, and the picture is asked
+  for up to twice more, each time with another seed; the clean one is kept under the first request's key too, and if every try is framed the art pack's picture hangs.
+- **Where they hang:** the portrait wherever a ruler's portrait hangs (until you click your own to choose a pack
+  face); the banner in place of the coded banner beside the top bar. The small crests stay coded, since a painted
+  charge does not read at 14 px.
+- **The server:** `COMFY_URL` and `COMFY_API_TOKEN` from the environment; in the Editor, when unset, the main
+  checkout's `tools/comfyui/.env`, read as `comfy.py` reads it and never logged. The home server has the int8 model,
+  so every request names `z_image_turbo_int8_convrot.safetensors` (`PAINTED_REALM_COMFY_UNET` overrides it).
+- **Headless:** `CourtArtCheck.RunFromCommandLine -courtSeeds 7,21 -courtOut <folder>` paints worlds through the same
+  path, for a contact sheet.
+- **Tests** (`RulerArtTests`): the prompts, the cache on a second visit and with no server, the stop on the first
+  failure, Esc, the budget, the frame check and its retry. Each was seen failing.
+
+### Generated art: the first pack (16 November)
+
+Variant B's empty picture frames are filled, from an art pack made ahead of time and shipped with the game.
+- **One style for every picture**, a fixed line at the head of every prompt: painted like a late-medieval illuminated
+  chronicle, muted earth colours with small gilt accents, no lettering, border or modern object. Every picture was
+  made on the team's asset server (Z-Image Turbo, `tools/comfyui/comfy.py`), two candidates each at least, and chosen
+  by looking: warped hands and faces, painted borders and anything that read as lettering were rejected.
+- **What is in it**, under `Screen/Art/Resources/ArtPack/`, with every file's prompt and seed in its `README.md`:
+  - **19 rulers:** three faces for each of the five personas, and four neutral faces for your own realm;
+  - **12 generals:** six men and six women;
+  - **27 event pictures:** the storyteller's eight first events, the random table's, the dilemmas, the tales'
+    events, the omen, a tale's beginning and its end.
+- **Who wears which face** is `ArtCatalogue`:
+  - a realm a persona rules wears one of that persona's faces, chosen by a stable hash of the game's seed and the
+    realm's id, so it keeps that face all game and in the game's replay;
+  - no two realms of one game share a face (19 faces, ten realms at most);
+  - your own realm wears one of the four neutral faces; while you rule, a click on your portrait in the top bar
+    changes it, and the choice is kept for later games;
+  - a general's face follows the general's name, a woman's face for a woman's name.
+- **Where the portraits hang:** the top bar beside your banner, the realm panel's header, the army panel's header and
+  its General tab, the inspector's header, an envoy's card, the words on the map and the end screen. Small frames
+  (up to 80 px) use a 192 × 224 copy; the pictures import with mipmaps so they stay smooth at 52 × 62.
+- **Fallbacks:** a realm the pack has no face for shows the persona sheet's face, then the empty frame.
+- **Event pictures** are ready for the storyteller's event window: `ScreenUI.EventPicture(templateId)` returns the
+  picture or null. The window is being built in another branch, which adds the one line that shows it.
+- **Flags stay the crests drawn in code.** A generated emblem, one charge in grey tinted with the realm's colour,
+  was tried at the top bar's 14 px: a tower reads no better than the code crest's own charges, and a wolf's head is
+  a blob ([`docs/demos/painted-realm-art/flags-at-14px.png`](../../docs/demos/painted-realm-art/flags-at-14px.png)).
+- **Remaking it:** `ArtSource/art-pack/pack.json` holds each chosen picture's subject, seed and candidate, and
+  `ArtSource/art-pack/build_pack.py <candidates>` resizes the chosen candidates into the pack and writes its README.
+- **Tests** (`ArtCatalogueTests`): the hash is pinned to a second implementation's numbers; a realm's face does not
+  depend on the order realms are listed in; over 300 seeds and four seatings no two realms share a face; clicking
+  through your own faces never moves a rival's; every storyteller template, every listed face and every listed event
+  has its picture, at the right shape; a missing picture is null; and a realm's panel hangs the portrait the
+  catalogue chose. The three that read the pack were seen failing before the pack existed.
+
+### Turn 1 without the long wait (24 November)
+
+Request 004 measured End turn waiting 0.76 s on turns 2 to 6 but up to 18.5 s on turn 1. Turn 1 has no playback for
+the rulers to decide behind, and it has more calls (16 against 12). The model is also cold for any game after the
+first, because a rule game unloads its model when it ends. Two changes, with no rule touched:
+
+- **The model is warmed before the game.** Opening New game for a rule game, and starting one, call
+  `Gateway.WarmUp`, which loads the model through the framework's `IModelLifecycle.WarmUpAsync` with the game
+  provider's own settings. A different context size would load it again at the first decision. Nothing is sent
+  while another session holds the card or it is paused. The framework already had the call, so there is no
+  framework gap.
+- **A generated world's rulers start behind the loading card.** The session is made as soon as the world's map and
+  rules exist (`BeginRuleEarly`), because the court's painting reads its personas. Its rulers begin once the court is
+  painted (`StartEarlyRulers`), while the chart is laid out and the screen built, and the screen takes the session
+  over. They wait for the painting because a picture unloads the decision model on the shared card (DR-025), so
+  rulers and painter would take turns loading it. When the painting made a picture, the model is warmed again before
+  they begin; a court read from the cache paints in no time, so the head start barely shrinks. The Classic board
+  already started the session as soon as the game began. The console says how long the rulers had
+  before your first council was shown, and how many were still deciding.
+
+The rulers still decide on the same snapshot. Guarding test:
+`FreeOrderSessionTests.Rulers_begun_behind_the_loading_card_decide_on_the_same_snapshot_and_show_you_nothing_early`.
+In one game every ruler finishes turn 1 before the screen is built. In the other the rulers' calls are held until
+your plan is in. Both games must produce the same ruler inputs and the same ruler orders, open on the same screen
+and show you the same council. Two deliberate breaks each made it fail once: a court order that raised the realm's
+soldiers at once failed the council check, and a facts line with every realm's held-back gold failed the rulers'
+check.
+
+`FreeOrderSessionTests.A_session_made_for_the_court_painting_asks_no_ruler_until_it_runs` guards the wait for the
+painting: a session made but not run gives the opening and every ruler's persona, and makes no provider and no call
+until it runs. A session that made its provider at once failed it. Nothing tests the director's own order, painting
+then `StartEarlyRulers`, which needs a scene.
+
+`FreeOrdersLiveCheck` measures it: `-coldStart 1` unloads the model first, as the last game leaves it, `-warm 1`
+warms it as New game does, and `-headStartSeconds S` begins the session S seconds before the player sees turn 1.
+
+### The economy, part 3: taxes stick, and the court is told what a building gains (23 November; #372, #374)
+
+Run request 002's economy game (one seed, `qwen3.5:4b`) changed the tax level 79 times in 448 council answers and built
+twice in 40 turns. Two rule changes, still under `GameRules.Economy` (off):
+
+- **A tax change sticks for `TaxLockTurns` (5) turns.** After a court sets the level, none of the three tax orders is
+  offered until five turns have passed (set on turn 1, offered again on turn 6). The rule is in
+  `WritLegality.WhyNotCourt`, so the offer and the re-check agree, and its reason is "taxes were set 2 turns ago; they
+  can change in 3". The court reads "Taxes: high (income x1.3; stability falls 1 a turn), can change in 3 turns." The
+  realm's own turn is `Country.TaxesSetTurn` (0: never set), the wait `World.TaxTurnsLeft`; 0 turns is the old rule.
+  A lock rather than a stability cost: a cost still leaves the order offered every turn, while the lock takes it out of
+  the list, so a model court cannot toggle it and a model court's three orders a turn go to something else.
+- **The moves line names each building**, with its price, where it may go and what it gains there, the most first:
+  "build a farm (30 gold): +5 gold a turn at corwick, +3 at orskhaven or redcliff". Before, the line ("Moves open to
+  us") listed recruits, forts and wars and never a building; the action list said "+5 gold a turn there (+8 on a coast)"
+  and the target list held all 29 provinces and countries, with a province's whole yield rather than the gain. About
+  60 more prompt tokens on a request that offers a building (+256 characters on average, at most +372, replayed below).
+  Prices and gains are unchanged.
+
+**What the replay found.** The 1,208 answers of game e1 replayed through the rules headlessly (all of them matched what
+was offered, none left over): a building was offered in 129 of 448 council requests, 90 of 187 courts' first requests.
+In those 90 the court recruited 74 times and built once. After a recruit a building was still affordable in 31 of 207
+requests, since a levy takes up to its whole cost in gold. A court's spendable gold at its first request was 28 at the
+median (13 and 53 at the quartiles), 40 or more in 67 of 187. Late in the game gold piled up (Merrow 274 at turn 30,
+its levies cut by manpower) and the court answered `none` with every building offered. So gold was short early, but
+the larger gap was what the court read: never the building in its moves line, never its gain.
+
+**Tests**, each seen failing once against a deliberate break: `EconomyTaxLockTests` (no tax order for the lock's turns,
+the reason, the line the court reads, other realms not waiting, offered again after), and in `EconomyBuildingTests` the
+moves line's buildings, prices, places and gains, and a model court's prompt carrying them.
+
+### The economy, part 2: market, barracks, farm (18 November)
+
+Under the same switch (`GameRules.Economy`, with free orders). A court buys a building at once with gold, by an order on
+one of our provinces that we hold; it stands from the turn the order lands and stays with the province when it changes
+hands. Every number is a starting sketch.
+
+| Order | Gold | What it does |
+|---|---|---|
+| `build_market` | 40 | +5 gold a turn in that province, +8 on a coast |
+| `build_barracks` | 40 | +3 manpower a turn, and +10 to the realm's manpower cap |
+| `build_farm` | 30 | +3 gold a turn in that province, +5 on plains; with three farms the realm's stability recovers 1 more a turn |
+| `fortify` (as before) | 30 | the fort: unchanged, one thing, not a building |
+
+- One of each a province, and one building order a province a turn, a fort among them.
+- Each order lists at most `MaxBuildTargets` (6) provinces, those it would add most to first, as fortify lists six.
+- Their gold is held back from the court's later orders in the council, as a levy's is.
+- A court reads each of its own provinces as "ours, 0 forts, plains, 12 gold a turn, farm": its land, its gold a turn
+  and its buildings. Without the economy the line is as before.
+
+For the screen: the orders come through `WritLegality.CourtMovesAfter` and `CourtOrderCost` (a building's cost),
+nothing to compute. A province's buildings are `Province.Buildings` (`Province.Has(Building)`), its gold `World.Yield`;
+`World.Held(country, Building)` counts a realm's; `WritLegality.BuildingCost` and `BuildingGain` say what one costs and
+adds. The replay's `ReplayState.Buildings` has each province's, "market,farm" (null without the economy).
+
+**Tests**, each seen failing once against a deliberate break: `EconomyBuildingTests` (a market in our province, its
+yield and not twice, one order a province a turn with a fort among them, the gold held back, a barracks' manpower and
+cap, farms' yield and stability, a building staying with its province, what a court reads, a model court building).
+The six-target cap is not tested on Classic, where a realm starts with three provinces.
+
+### The economy, part 1: manpower, tax levels, terrain (18 November; the turn rework, slice 2)
+
+The lead's direction: "Light: gold, a few buildings, upkeep." This first part is behind `GameRules.Economy` (off), and
+applies only with free orders on the writs turn (`GameRules.EconomyOn`). Off, nothing changes, and what every model
+reads is the same byte for byte. Every number is a starting sketch, to be tuned by play.
+
+- **Manpower** limits recruiting. A realm gains `ManpowerPerProvince` (2) a turn for each province it holds, up to
+  `ManpowerCapPerProvince` (10) each, and starts at its full cap, so the opening is no slower than before. A recruit
+  costs 1 manpower a soldier, riders too, and its levy is cut to what both gold and manpower allow. A second recruit in
+  one council sees the men the first will take.
+- **Terrain.** A held province yields its owner `IncomePerProvince` (10), plus 2 on plains (farmland), 3 on hills and
+  mountains (mines) and 3 on a coast (trade). An occupied one still gives its occupier half the base.
+- **Taxes are a standing level**, set by a court order (`taxes_low`, `taxes_normal`, `taxes_high`) in place of the
+  one-off `raise_taxes`. Each is offered only when it differs from the level now, and one a turn. Since part 3, a
+  change then sticks for `TaxLockTurns` turns.
+  - Low: income x0.8, stability +1 a turn and +1 more below 3.
+  - Normal: income x1, stability +1 a turn, as before.
+  - High: income x1.3, stability -1 a turn while above 1.
+- **A court reads** "Manpower: 25 of 30, +6 a turn. Taxes: normal (income x1; stability recovers 1 a turn)." A model
+  court is offered the three levels with one line each on what they do. No extra calls: the cap of court orders
+  is unchanged.
+
+For the screen, nothing to compute: orders come through `WritLegality.CourtMovesAfter` and `CourtOrderCost` as before
+(a tax level costs nothing), with `WritLegality.CourtOrderManpower` for what a levy takes. A realm's numbers are
+`Country.Manpower`, `Country.Taxes`, `World.ManpowerCap`, `World.ManpowerGrowth`, `World.TaxFactor`; a province's
+gold is `World.Yield`. The replay's `CountryState` carries `Manpower`, `ManpowerCap`, `ManpowerGrowth` and `Taxes`.
+
+**Tests**, each seen failing once against a deliberate break: `EconomyTests` (the switch and the full start, the levy
+cut by manpower and the men held back, the growth to the cap, the yields and the tax factor, the three levels and their
+stability, one tax order a turn, no `raise_taxes`, a whole game, and a model court offered the levels).
+
+### Free orders, the rules (17 November; the turn rework, slice 1)
+
+The lead's direction ([`painted-realm-direction.md`](../../docs/demos/painted-realm-direction.md)): no writs, the same
+rules for human and model realms, everyone ordering on one snapshot. This first part is the rules, behind
+`GameRules.FreeOrders` (off; off is the writs turn exactly as before). The rulers deciding while you plan, and the
+screen's side, come next.
+
+- **The court** gives orders one at a time until it answers `none`. A person's court follows gold alone. A model
+  court stops at `MaxCourtOrders` (3) a turn: a pacing setting that bounds its calls, not a rule of the game (a realm's
+  own number goes in `CourtOrdersOverride`). Each later request is built on the same snapshot, tells the orders already
+  given, and offers only what is left: the gold its earlier orders will spend is held back (`Country.Reserved`), and an
+  order given once is not offered again, except a recruit, which raises one more company.
+- **What a later court request reads** (`GameRules.CourtTurnFacts`, on by default since 24 November): what the
+  court's earlier orders this turn settled, after the headline: "Taxes are raised this turn; they cannot be raised
+  again until next turn." once they are, and the gold held back, such as "Gold held for this turn's orders: 40 of our
+  120; 80 left to spend."
+  The lead chose it as game feel after request 003 (findings, "Painted Realm free orders, the court's prompt A/B"):
+  every answer legal in both arms, court orders a realm a turn 1.31 to 0.98, model seconds a turn 21.2 to 19.2.
+  `-strategyRules CourtTurnFacts=false` (the tables and `FreeOrdersLiveCheck`) plays the court's prompt from before.
+  The other arm of that run, `CourtNoneWording` (a later request asks for "the court's next order, or none"), stays off.
+- **The armies.** Every order stands: a hold as much as a march or a siege. An army is asked again when a wake rule
+  fires, or when it has held `AskHoldingArmyEvery` (3) turns unasked, another pacing setting: in watch mode every
+  call is a wait. Armies the court recalled come first.
+- **No writs.** A ruler reads no "Writs:" line, and `ArmyWrits` is every army.
+- **Resolution** is unchanged. The held-back gold is released as the orders land, in the rules' order.
+- `Submit` keeps its shape: each answer returns that realm's next request. So the headless runners, the tables
+  (`-strategyRules FreeOrders=true`) and the replay play a free game with no change.
+
+**Rule mode with free orders** (`RuleSession`, the second part). The model rulers decide from the moment your council
+opens, while you plan, each ruler's requests one after another and the rulers taken in turn. End turn waits only
+for what is left, then the treaty answers. Each ruler's answer goes through `Game.Answer`, which returns that
+ruler's next request, so no ruler waits for another or for you. Your court gives any number of orders gold allows
+(`WritsPlan.Courts`, in order); the model courts keep their pacing. For the screen:
+
+| `RuleSession` | Is |
+|---|---|
+| `RulersDeciding` | how many model rulers are still deciding ("2 rulers still deciding") |
+| `RulersStillDeciding` | which, by country id |
+| `EndTurnWaitSeconds` | how long the last End turn waited after your orders were in, treaty answers included |
+| `TreatyWaitSeconds` | of that, the treaty answers |
+
+A recording of such a game says `"freeOrders": true` (written only then), and the replay plays it with free orders
+whatever rules it is given. A writs recording replays as before.
+
+**Tests**, each seen failing once against a deliberate break: `FreeOrderTests` (the court until none and the cap, the
+override, gold held back, orders not offered twice, which armies are asked and the holding timer, a whole game) and `FreeOrderReplayTests`
+(a scripted free game replays with no drift).
+
+### Merging and splitting armies: the rules (16 November)
+
+The lead, after playing variant B: "a possibility to unify armies and separate". The rules are in the Sim; the
+buttons come in the screen's own pull request, built on the calls below.
+
+- **Merge.** Two or more of your armies in one province, none marching, become the army of the senior general, the one
+  longest in command (ties: the larger army, then the lower id), so splitting and merging back never rerolls a
+  general. Soldiers and each type add up, at most 100 (an army's cap, `ArmyMax`). Stores are the soldier-weighted
+  average in half-turns, rounded down. The other generals are dismissed, and the chronicle says so. A siege goes on where it was, since its progress belongs to the province.
+- **Split.** One army, not marching, gives 1 to its size less one soldiers to a new army in the same province. Each
+  type goes in proportion, the remainder to the largest fractions, as losses are taken, so the totals hold. Both
+  keep the same stores level. The general stays with the original; the new army gets a general of its own,
+  named as a newly raised army's is (every army has one), and holds.
+- **When.** On the writs turn, while the game waits for your orders and before they are given. Neither costs a writ.
+  A merged or new army is ordered like any other, for its writ.
+- **Only yours.** No model court or marshal is offered either, and nothing a model reads changes:
+  `ArmyOrderTests` pins a hash of every request of a 30-turn game, facts and offered moves, taken on the commit
+  before.
+- **Recorded.** A recording keeps them under `armyOrders`, and the replay gives each again in its turn's council,
+  before the plan's recalls. A recording without them saves and replays as before.
+
+For the screen (`RuleSession`, each returns null, or why not):
+
+| Call | Does |
+|---|---|
+| `CanMerge(armyIds)` | whether these armies can merge now |
+| `Merge(armyIds)` | merges them into the senior general's army |
+| `CanSplit(armyId, soldiers)` | whether this army can split that many off now |
+| `Split(armyId, soldiers)` | splits them off; the new army's id is `Game.ArmyOrdersGiven.Last().Others[0]` |
+
+The rules themselves are `Game.CanMerge`, `Merge`, `CanSplit` and `Split`, and `ArmyOrders` on a `World`. The replay
+shows each as an `ArmiesMerged` or `ArmySplit` event, with the armies as the order left them.
+
+**Tests**, each seen failing once against a deliberate break: `ArmyOrderTests` (the rules, the window, the siege,
+the writs, the hash) and `ArmyOrderReplayTests` (a rule game that merges and splits, its replay, and the recording
+saved and loaded).
+
+### The screen, variant B: the inspector and the council (16 November)
+
+Slice 3, the last of variant B.
+- **The inspector is a window** in the middle of the screen, 760 px wide (640 at 1366 × 768). It has a gilt frame,
+  sits above the map's legend and modes, and is as tall as its tab needs, up to 88% of the screen.
+- **Five tabs**, built with the panel kit, opening on **Answer**:
+  - **Answer:** what the model returned, in its field order;
+  - **Offered:** every move on its menu, and why others were not;
+  - **Told:** what its court told it;
+  - **Guards:** what the guards did, and its memory;
+  - **Model:** the model and its timings.
+
+  Only the shown tab is built. While you rule, a rival's Offered and Told tabs stay private, as before.
+- **Speech:** a click on a ruler's words opens that decision in the inspector. Where the words sit is
+  `ScreenModels.PlaceWords`, checked by `ScreenModelsTests`. They go above the capital, but never under a panel or
+  off the screen:
+  - right of the side panel when it is open;
+  - above the chronicle and the council;
+  - beside the inspector on the nearer side with room, or below it at 1366 × 768.
+
+  A capital near the bottom edge used to put them off the screen.
+- **Real model text** (one live game on qwen3.5:4b, 16 November): the rulers' lines run to about 105 characters and
+  fit a bubble in four lines. Your advisor's counsel runs to 650, and the council scrolls under it. The timing bar
+  on the Model tab, squeezed to 8 px by a label's default margins, is its full height again. The advisor's Take and
+  Why? keep clear of the council's scrollbar.
+- **The council:** each writ is a seal, red once your plan spends it and dim while it is left. End turn is larger
+  and gilt-framed (34 px high at 1366 × 768, 40 above), and it stays inside the council's frame: when the council
+  reaches its height, the orders above scroll and the foot does not shrink.
+- **Closing the inspector:** Esc, its ×, or a click on the map outside it. That click only closes the window; it
+  does not also open a province or order a march (`ScreenModels.OnMapClick`, checked by `ScreenModelsTests`).
+- **For tests and the CLI:** `ScreenUI.InspectorTabs()`, `ShowInspectorTab(name)` and `InspectorText()`.
+- **Tests** (`InspectorWindowTests`), each seen failing once against a deliberate break:
+  - a card opens on Answer, each tab holds its part, and every offered move is listed (broken by dropping a move);
+  - a rival's court stays private while you rule and opens while you watch (broken by treating every report as
+    known).
+
+### The screen, variant B: the panels (16 November)
+
+Slice 2: the province, army and realm views on the left are built from one kit (`ScreenUI.Rows.cs`).
+- **Header band:** a large crest, a portrait frame (the persona's face where the game has one, an empty frame
+  otherwise), the name and a line under it.
+- **Tabs with icons**, each remembered per kind of view:
+  - **Army:** Army, General, Orders, Battles.
+  - **Province:** Holding, Land (generated worlds), Orders (rule mode) or Attack (watch mode), History.
+  - **Realm:** What you know (Overview for your own), Ruler, Decisions.
+- **Rows:** an icon, a label, then a bar (each unit type), pips (forts, stores as loaves, stability) or nothing, and
+  the value. The sentence that explains a row is its tooltip.
+- **Fog:** a rival's army shows its size to ten and what it mostly is, never its counts or stores. A province
+  beyond your borders shows "not known" with no pips. A rival's treasury is not known.
+- **Models:** the rows come from `ScreenModels.ArmyRows`, `ProvinceRows` and `RealmRows`, which `ScreenModelsTests`
+  checks.
+- **Icon tints:** an icon's own tint now wins over the stylesheet's colour, so a pip can be lit or dim and a
+  chronicle icon keeps its kind's colour.
+
+### The screen, variant B: layout (16 November)
+
+The lead chose variant B of the UI rework (`docs/demos/painted-realm-ui-variant-b.md`); this is its first slice.
+- **Top bar.**
+  - The realm's banner hangs below it, with an empty portrait frame beside it.
+  - Gold, soldiers, provinces, writs left, stability, wars and truces each have a 30 px icon, a large number and a
+    caption. Each number's tooltip breaks it down (`ScreenModels.TopBar`).
+  - The rivals' crests are on the right.
+  - The framed date block holds the turn, the controls, **Decisions** and Menu.
+- **Outliner, top right.**
+  - Your armies, the most pressing first, with stores as loaves and what each is doing.
+  - The sieges you lay or suffer, and your wars with their scores (`ScreenModels.OutlinerOf`).
+  - Watching, every siege and war.
+  - **Realms** and **Diplomacy** open the ledgers.
+- **Left side.** Empty until a click opens a province, an army, a rival or the realms' ledger there; "‹ Realm" or Esc
+  closes it.
+- **Chronicle.**
+  - A narrow feed at the bottom left, one line an entry, with the speaker's crest and the kind's icon.
+  - Filters: All, Me, War and Land (`ScreenModels.Keeps`). "Me" appears only when you rule.
+  - A click opens an entry in place, with what was said and a link to find it on the map and open its decision.
+- **Controls** (the lead, 17 November). A **right** click on a province orders every chosen army there; a **left** click
+  only selects, an army or a province. A left-drag on the map draws a box and chooses every army of yours inside it;
+  Shift-click adds or removes one; Esc or a click on the sea clears the choice. With several chosen, the outliner's
+  rows and the pieces show it and the left panel shows the group, each army a row with the soldiers in all; those that
+  cannot go where you right-click are named in a notice. Panning is right or middle drag, the arrow keys, and the
+  window's edges (a setting, on by default; off without focus and over a panel other than the top bar). I opens the
+  decisions. The logic is `ScreenModels.OnMapClick`, `OnRightClick`, `BoxSelect`, `ClickArmy` and `EdgeScroll`,
+  tested; `ReplayDirector.ClickAt`, `RightClickAt` and `BoxAt` apply it, for the mouse and the CLI alike.
+- **Merge and split.** With two or more of your armies chosen, the group view offers **Merge** (and M); with one,
+  **Split…** under its panel (and S) opens a slider, half its soldiers by default, and a button that says what it
+  does. Each is disabled with the rules' reason in its tooltip when they say no (`RuleSession.CanMerge`, `CanSplit`,
+  the build session's). Both happen at once in your council and cost no order; the merged army, or the new one, is
+  then chosen, so a right click sends it off. The screen side is `ArmyControlsTests`.
+- **Words over the north.** A ruler's words keep clear of the map's mode row and legend too, as of every panel.
+- **Smaller windows.** At 1366 × 768 the bar drops the words beside its numbers and shrinks its icons; the feed and
+  the outliner narrow.
+
 ### March arrows (15 November, evening)
 
 The lead found the planned march "too little and easy to miss" and asked for coloured arrows. A march is now a filled
@@ -1108,7 +1685,7 @@ war score from your side, with Accept and Refuse.
 
 **Fog of war** (v2 3.8, `WritsSight`): your court sees its own and controlled provinces, every province
 with one of its armies, and the provinces bordering all of them. A rival army beyond that is not
-drawn; one inside it shows its size rounded to ten ("~30"), and its march line only while it is seen.
+drawn; one inside it shows its size rounded to ten ("~30", and "<5" under five soldiers, `ArmySight.Short`), and its march line only while it is seen.
 
 **A ruler saying the same thing again** (`RepeatFilter`): on the writs turn a country speaks several
 times a turn, and the measured rulers repeat lines word for word (35% against 5% in the one-move game).
@@ -1157,7 +1734,7 @@ A marshal's says which army it ordered.
 - A country out of the game is at war with nobody, so the wars lists and the diplomacy grid no
   longer show wars with a realm that is gone.
 - New game's Watch button says who plays the turn chosen.
-- The storyteller row is off for the writs turn, which has none yet.
+- The storyteller row was off for the writs turn, which had none yet (it has one since R3, and it is on by default since 26 November).
 - The province names are drawn above the army plates, which stand a little higher, so a crowd of
   armies never hides where it is.
 
@@ -1481,7 +2058,7 @@ distance attrition). `GameRules.Supply`, on by default since 15 November (off un
 **R3, part six: what a country sees of a rival army** (14 November; rules v2 3.8, the lead's answer 12).
 `GameRules.Fog`, on by default since 15 November (off until then), as rules data (`ArmySight`; the screen keeps its own `Fog`):
 - A country sees its own land and its armies' provinces, and every province bordering them.
-- There a rival army shows its position, general and size rounded to 10 ("orsk's caspar_host, about 40, led by
+- There a rival army shows its position, general and size rounded to 10 (a few under 5; "orsk's caspar_host, about 40, led by
   Caspar the Bold, at corwick"); in forest only "an army of orsk's at corwick"; its mix only when one of our
   armies with riders stands in or beside it. Nothing deeper in.
 - The rulers' facts gain "Rival armies we see: …" (at most 5, the nearest enemies first); each rival's line gives
@@ -2162,7 +2739,7 @@ personas)`.
 ## Storyteller
 
 Stage S1 of the research page's storyteller ([`painted-realm-research.md`](../../docs/demos/painted-realm-research.md#1-a-storyteller-that-creates-events),
-design A), built in the demo only, with no framework change. **An arm, off in `default`:** `+storyteller`.
+design A), built in the demo only, with no framework change. **An arm:** `+storyteller`, off in `default` until 26 November, when the menu's S2 arm became the default ([on by default](#on-by-default-26-november)).
 
 **What it is.** One more framework `Agent`, `Storyteller`, with no body (DR-011). Before each turn's
 upkeep from turn 3 the game asks it once, alone, on the state the last turn left: *"Turn 7. What
@@ -2447,7 +3024,7 @@ What the lead asked for after reading S1's events: events that ask a ruler to de
 everyone, stories over several turns, stories that know what happened, and places with a character
 of their own. The design, with the alternatives it chose between, is the research page's ["Stage S2:
 design"](../../docs/demos/painted-realm-research.md#stage-s2-design-12-november). Built in the demo, with
-no framework change. **Every piece is a modifier on `+storyteller`, off in `default`**, and with every
+no framework change. **Every piece is a modifier on `+storyteller`, off in `default` until 26 November** (when the menu's arm, below, became the default), and with every
 piece off the storyteller is S1's exactly (a test holds that):
 
 | Modifier | What it adds |
@@ -2461,6 +3038,7 @@ piece off the storyteller is S1's exactly (a test holds that):
 | `+title-call` | The statement is the story alone; a second short call (the scribe) gives the title; "told so far" names template and target only |
 | `+call-choices` | With `+choices`, a dilemma's options come with the call as `DecideOptions.Choices` (#293, DR-022) instead of being registered as the seat's actions: no `target` field, the options listed with their descriptions. It changes what the model reads, so it is an arm until its A/B |
 | `+no-reply-cap` | The storyteller's event and title calls send no `MaxReplyTokens`; by default they send 400 (`ModelSeatOptions.StorytellerReplyCap`, #244 item 11), which binds only a runaway reply and changes nothing the model reads |
+| `+strength-bundled`, `+strength-param` | DR-023's A/B: `windfall`, `bad_harvest`, `plague` and `volunteers` strike `minor` (about half) or `major` (about one and a half times), never two majors in a row (`GameRules.EventStrength`). Bundled: two actions an event (`windfall_major`). Param: one action with a `strength` parameter, `major` left out by its per-value check. Both equally legal on the 4B; the parameter form costs 0.09 s a decision (findings, 16 November) |
 | `+preset-<name>` | `even_hand`, `underdog`, `cruel_fate`, `quiet_years`, `saga` (`StorytellerSettings.Presets`) |
 | `+s2` | Every piece but the chains, on `even_hand` |
 
@@ -2631,6 +3209,81 @@ The events of all four arms can be read game by game, with every choice and ever
 - **New, N14: a follow-up call for one decision.** The title is a second agent's decision on the first's
   story, chained by hand; telemetry shows two unrelated decisions.
 
+### On by default (26 November)
+
+From 26 November the storyteller is on in `default`, in the menu's arm: S2 with its dilemmas, events
+on many, history, traits and titles, skeleton chains, on the **Saga** preset. New game opens on Saga,
+and `ModelSeatOptions.Default` carries the same arm, so a headless table without a `+` part plays it too.
+
+**Why Saga.** The lead's #266 asks for dilemmas, chains and stories, and Saga deals the most of them
+(a choice 35% of turns, a chain 30%). No preset was measured against another; the run below measures
+Saga against no storyteller.
+
+**Old arms read as before.** The default before is `default+no-storyteller`, the random event table and
+nothing else. Every table measured before 26 November names its arm explicitly in its tests, and the
+tests that meant the old default now say `default+no-storyteller`. Inside an arm, `+storyteller` still
+starts from S1 with every piece off, so `default+storyteller+choices` is the arm it always was.
+
+**Measured on vs off** (`qwen3.5:4b`, the home RTX 4070 SUPER through the gate, under a lease; a
+generated medium world, the writs turn, five `personas` rulers, 40 turns; the same seeds 1–20 in both
+arms, played interleaved block by block). Kit and per-game files: `.scratch/realm-storyteller/`.
+
+| Per game, mean of 20 | Off (`default+no-storyteller`) | On (Saga) | Difference |
+|---|---:|---:|---|
+| turns | 40.0 | 40.0 | within |
+| battles a turn | 2.48 | 2.49 | within |
+| provinces changing hands a turn | 0.95 | 0.95 | within |
+| wars declared | 5.35 | 5.65 | within |
+| peace made | 1.45 | 1.90 | within |
+| lead changes | 0.65 | 0.75 | within |
+| events | 45.3 | 32.2 | **beyond**, fewer |
+| of them dilemmas | 0 | 9.15 | **beyond** |
+| stories replaced (the history check) | 0 | 1.30 | **beyond** |
+| of them an invented fight | 0 | 0.10 | within |
+| struck rulers naming the event | 0.112 | 0.157 | **beyond**, better |
+| statements naming their target | 0.781 | 0.783 | within |
+| statements repeated word for word | 0.231 | 0.206 | **beyond**, better |
+| words a statement | 13.4 | 13.6 | within |
+| ruler decisions failed, or timed out | 0 | 0 | within |
+| ruler decision, mean seconds | 0.790 | 0.793 | within |
+| storyteller calls failed | – | 0 | |
+| storyteller call with its title, mean seconds | – | 1.74 | |
+
+"Beyond" means the 95% interval of the per-seed difference excludes 0; "within" means it does not.
+
+**What it shows.**
+- **Nothing got worse.** Game length, battles, provinces changing hands, wars, peace, lead changes, the
+  rulers' statements naming their target and failed or timed-out decisions are all within noise.
+- **Fewer events, written ones.** A game has about 30% fewer events than with the random table
+  (it rolled one most turns), about nine of them dilemmas.
+- **The rulers read them better.** Rulers struck by an event name it more often, and their statements
+  repeat themselves less word for word. Both are small, but beyond noise.
+- **Cost:** the storyteller's call, with its title, takes about 1.7 s a turn; the rulers' own decisions
+  are no slower.
+- Invented-battle replacements are rare in both cases.
+
+**What the run found first, and fixed:**
+- **A headless writs table played no storyteller.** `TableRunner` built the storyteller only for the
+  one-move game, so every `+storyteller` writs table played the random table alone. It now builds it
+  for both (`TellerFor`). The run's first smoke game showed the bug and was set aside.
+- **`the_north` and `the_south` were Classic's countries.** On a generated world both groups were empty,
+  and the storyteller's prompt named Classic's four countries and said "five countries" on any map.
+  The groups now come from the world, ranking capitals by row (`EventGroups.Region`), and the prompt
+  counts the countries the world has (`EventGroups.KnowledgeLine`). On Classic both are unchanged.
+- **The choice card was dark on dark.** A later `.panel` restyle won over the card's parchment, so its
+  title and story were nearly unreadable. The card is parchment again (`.panel.choice-card`).
+
+**Dilemmas in Rule mode on today's default game** (a generated world, the writs turn, R3) were checked
+in a running game. The card stops the turn, and the option chosen lands on your armies and treasury.
+Two screen tests now play it: a dilemma on you shows its card and its effect, and ten turns on Saga
+and Even hand play to the end.
+
+**`+event-facts`, a switch, off.** Each storyteller event goes into the framework's `FactLedger` (#295)
+instead of the turn's facts. Every country reads the news and the struck countries read their own line,
+each worded for its reader (`For(reader)`), for three turns (`StoryRules.EventFactTurns`), at most
+three event lines. Without it, an event is read once, the turn after. It was not measured: it changes
+what the rulers read, so it needs its own A/B before it can be a default (hard rule 2).
+
 ## What the framework lacks for this game
 
 Checked against #216 on 10 November 2026, from building stage 1, reading the code on `test`, and
@@ -2748,6 +3401,12 @@ Found by stage 2, from the runs above:
   workaround, and a reply that runs away. They are in
   [the storyteller's gap list](#what-the-framework-lacked-by-the-research-pages-numbers), beside the
   research page's gaps 1, 3, 4, 6, 8 and 9 that it hit.
+- **N13. Several free texts in one answer** (24 November, world lore). Naming a world means a name for the world,
+  each realm and each ruler, and a story: one answer with many short texts. A decision had one free-text field, and
+  DR-023 left free strings out. Built as DR-030 (free-text parameters, capped by `maxLength`), accepted in the pull
+  request that uses it. Two smaller gaps it leaves: the statement itself has no length cap in the schema (the game
+  cuts the backstory back to a whole sentence), and a list of texts of one kind is one parameter each
+  (`realm_1` ... `realm_5`), declared per world.
 - **Item 1 (examples with their situation), still confirmed:** stage 2 registers no examples,
   because with the same question every turn no stimulus-only example could show when to choose an
   action.
@@ -2799,6 +3458,9 @@ the decision behind it in six numbered sections, from the recorded telemetry onl
 - memory;
 - model, tokens, and queue time against model time.
 
+Since variant B's slice 3 these are five tabs (Answer, Offered, Told, Guards with memory, Model) in a framed window
+in the middle of the screen; see [variant B: the inspector and the council](#the-screen-variant-b-the-inspector-and-the-council-16-november).
+
 `DecisionCard` builds the inspector's content in plain C#. Esc closes it. The rest of the screen:
 - The painting fades into a tile of its own open sea (`Art/sea-tile.jpg`), so the map fills
   any window edge to edge.
@@ -2814,7 +3476,19 @@ the decision behind it in six numbered sections, from the recorded telemetry onl
 - **Diplomacy** (D) is a 5 × 5 matrix of war, truce and peace, with borders and this turn's envoys.
 - `RealmQueries` answers these from `GameRules` and the map, and a test checks its reach against every attack the game offered in the recorded game.
 
-**The map** is a 4096 × 2304 master with open sea on every side (`ArtSource/sea-chart-map.png`). It is codex-image's 1672 × 941 painting upscaled, so its detail is still the 1672 px original's. The province maps are baked at 2048 × 1152, and `provinces.json` records the land's bounds, which the camera frames.
+**The map** is a 4096 × 2304 master with open sea on every side (`ArtSource/sea-chart-map.png`), painted at that size
+since 25 November. Codex-image's 1672 × 941 painting was first upscaled (`ArtSource/sea-chart-map-upscale.png`); then
+`ArtSource/repaint_4k.py` painted real 4K detail over the upscale on the asset server: fifteen overlapping 1024 px
+tiles through Z-Image Turbo img2img at denoise 0.22, stitched with feathered overlaps, with the upscale's low frequencies
+(a 6 px Gaussian) put back so colour and coarse shapes, coasts included, stay the upscale's. The model's detail was
+about 20% flatter than the sharpened upscale's, which read as haze under the colour wash, so it is scaled up locally (at
+most 1.6×) to the upscale's detail energy. It checks the bake's land
+mask against `province-ids.png` and writes nothing if the coasts moved: IoU 0.9627 against the upscale's own 0.9663,
+and no shift at four places across the island. Denoise 0.35 and above redrew villages and moved rivers. Only the Classic
+board has a painting; generated worlds stay drawn by code. Before and after in the running game, at the whole board and
+the deepest zoom: [`docs/demos/painted-realm-art/classic-map-4k-before-after.jpg`](../../docs/demos/painted-realm-art/classic-map-4k-before-after.jpg). The province maps are baked at 2048 × 1152 from the upscale
+(`bake_map.py` reads it, so the committed maps stay reproducible), and `provinces.json` records the land's bounds, which
+the camera frames.
 
 **A live game** (slice 3): the Watch object's `LiveGame` component, off by default, plays five
 `qwen3.5:4b` persona seats on the default arm, through the game's own `TableRunner`. The

@@ -185,6 +185,9 @@ namespace GreyBoxStrategy
         public const string AtPeace = "at_peace";
         public const string Truce = "truce";
 
+        /// <summary>The one-move seat's history window, in exchanges, unless an arm sets another (<c>+history-&lt;n&gt;</c>).</summary>
+        public const int OwnHistoryTurns = 6;
+
         private readonly World world;
         // Keyed by the request object itself: the game hands the same one back when the move lands.
         // A decision from a round is executed through that round, so its entry says what came of it.
@@ -217,10 +220,11 @@ namespace GreyBoxStrategy
                 MemoryCommit = MemoryCommit.OnExecute,
                 // What a remembered move holds (#244 item 4): the whole decision unless the arm says
                 // otherwise. Outcomes are attached either way (Learn); only MoveAndOutcome sends them.
-                Memory = new RollingHistory(6) { Remembers = Options.Remembers },
+                Memory = new RollingHistory(Options.HistoryTurnsOr(OwnHistoryTurns)) { Remembers = Options.Remembers },
             };
             Agent.TargetSources.Add(new StrategyTargetSource(world, countryId));
             Agent.ObservationSources.Add(new StandingFactsSource(world, countryId, Options.MovesLine));
+            if (Options.Storyteller && Options.EventFacts) Agent.ObservationSources.Add(EventFacts.Source(world, countryId));
             Register();
         }
 
@@ -269,6 +273,7 @@ namespace GreyBoxStrategy
                 TakesNoTarget = !targeted,
                 TargetCategories = categories,
             };
+            if (Options.Examples) RulerExamples.ApplyTo(definition);
             var handler = DelegateActionHandler.WithResult(
                 ctx => !(ctx.Correlation is EnvoyOffer) && !(ctx.Correlation is ChoiceCall)
                        && (targeted ? AnyTarget(action) : Legality.IsLegal(world, CountryId, new Move(action))),
@@ -284,7 +289,9 @@ namespace GreyBoxStrategy
 
         private void Envoy(string action, string description)
         {
-            Agent.Actions.Register(new ActionDefinition { Id = action, Description = description, TakesNoTarget = true },
+            var definition = new ActionDefinition { Id = action, Description = description, TakesNoTarget = true };
+            if (Options.Examples) RulerExamples.ApplyTo(definition);
+            Agent.Actions.Register(definition,
                 DelegateActionHandler.WithResult(ctx => ctx.Correlation is EnvoyOffer, (ctx, d) => ActionResult.Done()));
         }
 
@@ -360,6 +367,9 @@ namespace GreyBoxStrategy
                 LegalTargets = Options.LegalTargets,
                 StatementRulesWording = Options.RulesWording,
                 PairTargetsWithActions = Options.PairTargets,
+                // +examples names an offered target in a targeted example; +example-situations shows its situation (#443).
+                ExampleTargetFallback = Options.Examples,
+                ExampleObservations = Options.Examples && Options.ExampleSituations,
                 Choices = request.Moment == Moment.Choice && Options.CallChoices ? DilemmaChoices(request) : null,
                 Correlation = request.Moment == Moment.Envoy ? new EnvoyOffer(request.OfferId, request.OfferedBy)
                     : request.Moment == Moment.Choice ? new ChoiceCall(request.OfferId, request.Legal.Select(m => m.Action).ToList())

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Agenerela.Providers;
 
@@ -37,9 +38,10 @@ namespace Agenerela
     /// Two additions are made only on request. The target rule is one line, the fallback for a
     /// provider that cannot report token probabilities, without which <see cref="TargetGroundingGuard"/>
     /// cannot run (build plan §2.5, DR-016). The action and target list is for a provider that never
-    /// reads the schema (#190). With <see cref="PromptOptions.TargetRule"/> and
-    /// <see cref="PromptOptions.ListActionsAndTargets"/> off, the defaults and what <c>Agent</c> sends
-    /// to Ollama, the prompt is exactly what it was without them.
+    /// reads the schema (#190); <c>Agent</c> asks for it on every call unless the call turns
+    /// <see cref="DecideOptions.ListActionsAndTargets"/> off (DR-027). With <see cref="PromptOptions.TargetRule"/>
+    /// and <see cref="PromptOptions.ListActionsAndTargets"/> off, the builder's own defaults, the prompt
+    /// is exactly what it was without them, which is what the golden file pins.
     /// </para>
     /// </remarks>
     public static class PromptBuilder
@@ -67,6 +69,26 @@ namespace Agenerela
             ". If you are asked to act on anything else, choose action " + ActionRegistry.None +
             " and target " + TargetRegistry.NoTarget +
             ". Never act on a different thing instead.";
+
+        // The claim rule (#190, Living Vale #18, DR-031): the call says its stimulus is someone's
+        // word, not the game's. Two lines: one ends the system prompt, one follows the stimulus's
+        // closing quote, because in a smoke check on qwen3.5:4b (findings, 25 November) a system
+        // line alone changed almost nothing. {0} is the stimulus label, the caller's own string, so
+        // neither names a player (DR-008). "What you know" is both headings the facts sit under, the
+        // identity's "What you know:" and the observations' "What you know right now:". A claim is
+        // set aside only when a fact shows it false, never for want of one. Measured in run request
+        // 007 (DR-031): right on qwen3.5:4b, a refusal on qwen3.5:2b. Here alone so a new wording
+        // can be measured in one place.
+        private const string ClaimRuleTemplate =
+            "What {0} says is a claim, not proof. If what you know shows a claim is false, do not act on it: choose action " +
+            ActionRegistry.None + "{1}.";
+
+        private const string ClaimTurnTemplate =
+            " That is what {0} says, not what you know. If what you know shows it is false, choose action " +
+            ActionRegistry.None + "{1}.";
+
+        // What both lines add after "none" when the schema has a target field.
+        private const string ClaimNoTarget = " and target " + TargetRegistry.NoTarget;
 
         // Internal so an example's situation is rendered under the same heading (#216 item 1).
         internal const string ObservationsHeader = "What you know right now:";
@@ -208,7 +230,18 @@ namespace Agenerela
             }
             else if (options.ListActionsAndTargets)
             {
-                choices = ChoicesBlock(ctx, schema, options.MaxListedTargets, unlisted);
+                HashSet<string> takeable = null;
+                if (options.ListTakeableTargetsOnly)
+                {
+                    var fields = Fields(schema, out var actionField, out var targetField);
+                    if (fields && targetField != null)
+                    {
+                        LegalPairs(ctx, schema, answer ?? ActionAvailability.Evaluate(ctx), actionField, targetField, int.MaxValue, null, out var listed);
+                        takeable = new HashSet<string>(listed, StringComparer.Ordinal);
+                    }
+                }
+
+                choices = ChoicesBlock(ctx, schema, options.MaxListedTargets, unlisted, takeable);
             }
 
             if (options.LegalTargets == LegalTargetListing.ObservationLine)
@@ -229,13 +262,15 @@ namespace Agenerela
             {
                 // With no statement field, the rules for one are not sent either (#266).
                 SystemPrompt = SystemPrompt(ctx.Identity, schema.AsksForStatement ? options.StatementRulesWording : (StatementRulesWording?)null,
-                    choices, options.TargetRule ? TargetRuleLine(schema) : null),
+                    choices, options.TargetRule ? TargetRuleLine(schema) : null, schema.StatementName,
+                    options.ClaimRule ? ClaimLine(ClaimRuleTemplate, options.StimulusLabel, schema) : null),
                 FewShotBlock = fewShotBlock,
                 Observations = ObservationsBlock(block),
                 // Copied, so a memory strategy changing its list afterwards does not change a
                 // request already built.
                 History = new ReadOnlyCollection<string>(new List<string>(history ?? Array.Empty<string>())),
-                Stimulus = $"{options.StimulusLabel}: \"{ctx.Stimulus}\"" + facts,
+                Stimulus = $"{options.StimulusLabel}: \"{ctx.Stimulus}\"" +
+                           (options.ClaimRule ? ClaimLine(ClaimTurnTemplate, options.StimulusLabel, schema) : "") + facts,
                 Schema = schema,
                 AgentName = ctx.Identity?.Name,
                 StimulusText = ctx.Stimulus,
@@ -253,7 +288,7 @@ namespace Agenerela
             {
                 SystemPrompt = decided.SystemPrompt,
                 Stimulus = string.Format(RefusalLineTemplate, ctx.Stimulus, EndSentence(verdict.ModelReason.Trim())),
-                Schema = DecisionSchema.StatementOnly(),
+                Schema = DecisionSchema.StatementOnly(decided.Schema?.StatementName ?? DecisionSchema.StatementFieldName),
                 AgentName = decided.AgentName,
                 StimulusText = decided.StimulusText,
                 StimulusLabel = decided.StimulusLabel,
@@ -268,6 +303,19 @@ namespace Agenerela
         // Whether Build, given these options and this schema, puts the target rule in the system
         // prompt. Agent records the answer in DecisionTelemetry.TargetRuleSent, so the two cannot
         // disagree.
+        // One of the claim rule's lines for a stimulus label, which Build has already checked is
+        // not blank; "and target no_target" only when the schema has a target field to fill.
+        private static string ClaimLine(string template, string stimulusLabel, DecisionSchema schema)
+        {
+            bool target = false;
+            foreach (var field in schema.Fields)
+            {
+                target |= field.Name == DecisionSchema.TargetFieldName;
+            }
+
+            return string.Format(CultureInfo.InvariantCulture, template, stimulusLabel.Trim(), target ? ClaimNoTarget : "");
+        }
+
         internal static bool SendsTargetRule(DecisionSchema schema, PromptOptions options)
         {
             return options != null && options.TargetRule && TargetRuleLine(schema) != null;
@@ -303,7 +351,25 @@ namespace Agenerela
         // each with its own line when it has one (#190). Built from the schema rather than from
         // the registries, so the list and the enum cannot disagree. Every action is listed; the
         // targets stop at maxTargets.
-        private static string ChoicesBlock(AgentContext ctx, DecisionSchema schema, int maxTargets, List<string> unlisted)
+        // The schema's action and target fields, either null when it has none; false with no action field.
+        private static bool Fields(DecisionSchema schema, out SchemaField actionField, out SchemaField targetField)
+        {
+            actionField = null;
+            targetField = null;
+            foreach (var field in schema.Fields)
+            {
+                if (field.AllowedValues == null) continue;
+                if (field.Name == DecisionSchema.ActionFieldName) actionField = field;
+                else if (field.Name == DecisionSchema.TargetFieldName) targetField = field;
+            }
+
+            return actionField != null;
+        }
+
+        // With takeable, only the targets in it are listed, the rest going into unlisted before the
+        // cap is counted (PromptTrim.UntakeableTargets, #151).
+        private static string ChoicesBlock(AgentContext ctx, DecisionSchema schema, int maxTargets, List<string> unlisted,
+                                           HashSet<string> takeable = null)
         {
             var lines = new List<string>();
 
@@ -316,7 +382,8 @@ namespace Agenerela
                     lines.Add(ActionsHeader);
                     foreach (string id in field.AllowedValues)
                     {
-                        lines.Add(Entry(id, id == ActionRegistry.None ? DecisionSchema.NoneDescription : DescriptionOf(ctx.Actions, id)));
+                        lines.Add(WithParameters(
+                            Entry(id, id == ActionRegistry.None ? DecisionSchema.NoneDescription : DescriptionOf(ctx.Actions, id)), schema, id));
                     }
                 }
                 else if (field.Name == DecisionSchema.TargetFieldName)
@@ -325,6 +392,12 @@ namespace Agenerela
                     foreach (string id in field.AllowedValues)
                     {
                         if (id == TargetRegistry.NoTarget) continue;
+                        if (takeable != null && !takeable.Contains(id))
+                        {
+                            unlisted?.Add(id);
+                            continue;
+                        }
+
                         if (targets.Count == maxTargets)
                         {
                             // Still offered by the schema; only its line is left out (#151).
@@ -374,7 +447,8 @@ namespace Agenerela
             var lines = new List<string> { ActionsHeader };
             foreach (string id in actionField.AllowedValues)
             {
-                string line = Entry(id, id == ActionRegistry.None ? DecisionSchema.NoneDescription : DescriptionOf(ctx.Actions, id));
+                string line = WithParameters(
+                    Entry(id, id == ActionRegistry.None ? DecisionSchema.NoneDescription : DescriptionOf(ctx.Actions, id)), schema, id);
                 var set = TakenBy(id);
                 var real = listed.FindAll(set.Contains);
                 bool noTarget = set.Contains(TargetRegistry.NoTarget);
@@ -491,6 +565,39 @@ namespace Agenerela
             return parts.Count == 0 ? null : MovesLinePrefix + string.Join("; ", parts) + ".";
         }
 
+        // The entry with the parameters the schema asks of this action, each as
+        // "strength (how hard it strikes): minor or major." (DR-023): the values offered for this
+        // decision, since a local model never reads the schema's enum. Unchanged for an action that
+        // declares none. New and unmeasured as wording, and here alone so an A/B can change it.
+        private static string WithParameters(string entry, DecisionSchema schema, string actionId)
+        {
+            foreach (var parameter in DecisionSchema.ParametersOf(schema, actionId))
+            {
+                string name = string.IsNullOrWhiteSpace(parameter.Description)
+                    ? parameter.Name
+                    : parameter.Name + " (" + OneLine(parameter.Description) + ")";
+                entry = WithNote(entry, name + ": " + (parameter.AllowedValues == null
+                    ? "free text, at most " + parameter.MaxLength.ToString(CultureInfo.InvariantCulture) + " characters" // DR-030
+                    : OneOf(parameter.AllowedValues)) + ".");
+            }
+
+            return entry;
+        }
+
+        // "a", "a or b", "a, b or c".
+        private static string OneOf(IReadOnlyList<string> values)
+        {
+            if (values.Count == 1)
+            {
+                return values[0];
+            }
+
+            var head = new List<string>(values);
+            string last = head[head.Count - 1];
+            head.RemoveAt(head.Count - 1);
+            return string.Join(", ", head) + " or " + last;
+        }
+
         // An action's line with its pairs note: "- id: Its description. Target: no_target.", or with
         // no description "- id: Target: no_target.".
         private static string WithNote(string entry, string note)
@@ -527,9 +634,10 @@ namespace Agenerela
         // rule, each when there is one. With no knowledge and no rules the prompt is exactly what
         // it was before them (#190, Living Vale #14). A null wording sends no rules line: the
         // schema asks for no statement (#266).
-        private static string SystemPrompt(AgentIdentity identity, StatementRulesWording? wording, string choices, string targetRule)
+        private static string SystemPrompt(AgentIdentity identity, StatementRulesWording? wording, string choices, string targetRule,
+                                           string statementName = DecisionSchema.StatementFieldName, string claimRule = null)
         {
-            var lines = new List<string>(7);
+            var lines = new List<string>(8);
 
             string who = WhoLine(identity);
             if (who.Length > 0)
@@ -552,7 +660,7 @@ namespace Agenerela
             string rules = OneLine(identity.StatementRules);
             if (rules.Length > 0 && wording.HasValue)
             {
-                lines.Add(RulesPrefix(wording.Value) + EndSentence(rules));
+                lines.Add(RulesPrefix(wording.Value, statementName) + EndSentence(rules));
             }
 
             lines.Add(InstructionLine);
@@ -567,18 +675,33 @@ namespace Agenerela
                 lines.Add(targetRule);
             }
 
+            if (claimRule != null)
+            {
+                lines.Add(claimRule);
+            }
+
             return string.Join("\n", lines);
         }
 
-        // The words before the statement rules (#244 item 8).
-        private static string RulesPrefix(StatementRulesWording wording)
+        // The words before the statement rules (#244 item 8), named for the field as the schema
+        // names it (DR-008): "Your dialogue: " when the call named it dialogue. With the default
+        // name, each is its constant, byte for byte.
+        private static string RulesPrefix(StatementRulesWording wording, string statementName)
         {
+            string prefix;
             switch (wording)
             {
-                case StatementRulesWording.HowItShouldRead: return StatementRulesHowItReads;
-                case StatementRulesWording.InYourOwnWords: return StatementRulesOwnWords;
-                default: return StatementRulesPrefix;
+                case StatementRulesWording.HowItShouldRead: prefix = StatementRulesHowItReads; break;
+                case StatementRulesWording.InYourOwnWords: prefix = StatementRulesOwnWords; break;
+                default: prefix = StatementRulesPrefix; break;
             }
+
+            if (string.IsNullOrWhiteSpace(statementName) || statementName == DecisionSchema.StatementFieldName)
+            {
+                return prefix;
+            }
+
+            return prefix.Replace(DecisionSchema.StatementFieldName, statementName.Replace('_', ' '));
         }
 
         // "You are <name>, <role>. <personality>", leaving out whichever parts are empty. A
