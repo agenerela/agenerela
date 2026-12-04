@@ -98,7 +98,11 @@ written. A test checks that our set breaks none of them.
   taken off again on 24 November: on `qwen3.5:4b` the counter-examples cost 10 answers, and with
   the statements about a third of the replies copied one word for word (findings, "#151 after
   #384"). An arm that wants them sets them on a copy of the profile; `PromptSetStartTests` checks
-  that no example matches a prompt.
+  that no example matches a prompt. Since #443 each of the four actions also carries a two-line
+  situation (`ExampleObservations`), shown only in an arm that sets `DecideOptions.ExampleObservations`
+  (run 3 of #443), so the default prompt is unchanged. None of the lines matches or rewords a
+  prompt's; the closest in idea is `stop_following`'s "mending a fence", beside `situation_023` and
+  `event_047` (a player settling into something).
 - **Targets are registered ids, not descriptions.** Name a concrete `wolf`, not
   `nearby_enemy`. A new target goes into `agent.json` first, with its category: a label
   `move_to` / `wolf` is refused, because `move_to` takes places.

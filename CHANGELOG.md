@@ -20,6 +20,10 @@ phase table and the open issues, not here.
 
 ## [Unreleased]
 
+### Added
+
+- **GreyBoxStrategy: switches for #443's last A/B runs**, each off in `default`: `+storyteller-temperature-<t>` (the storyteller's own calls only, seeded from the game's dice; run 2), `+history-<n>` (every ruler's `RollingHistory` window; run 4), and `+examples` with `+example-situations` (a few-shot example per one-move ruler move, `RulerExamples`, and its situation, `DecideOptions.ExampleObservations`; run 3). The evaluation set's `VillageGuard` actions gain a two-line situation each (`ExampleObservations`), shown only in run 3's arm, so the 209 set's default prompt is unchanged. The runs themselves go through the card owner on degenerator.
+
 ## [0.5.0] - 2026-12-03
 
 ### Framework

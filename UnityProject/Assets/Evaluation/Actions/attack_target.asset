@@ -19,5 +19,8 @@ MonoBehaviour:
     ExampleStimulus: Strike the {0}.
     PreferredExampleTargets:
     - wolf
+    ExampleObservations:
+    - The {0} is tearing open the grain sacks outside the mill
+    - Your spear is in your hand
     TargetCategories:
     - creature

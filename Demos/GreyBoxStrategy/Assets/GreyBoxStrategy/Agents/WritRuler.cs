@@ -121,7 +121,7 @@ namespace GreyBoxStrategy
                 // without it 43% of later orders lost "Ordered this turn" in a scripted probe (14 November).
                 MaxObservations = Options.OwnLines ? 13 : 12,
                 MemoryCommit = MemoryCommit.OnExecute,
-                Memory = new RollingHistory(MemoryDecisions) { Remembers = Options.Remembers },
+                Memory = new RollingHistory(Options.HistoryTurnsOr(MemoryDecisions)) { Remembers = Options.Remembers },
             };
         }
 
