@@ -22,6 +22,11 @@ moment.
 - **Remove:** press ✕. This only takes the action off the profile; the asset is kept.
 - **Edit:** open a row to edit the action right there ([actions.md](actions.md)).
 
+Actions written in a script with `[AgentAction]`, as the New Agent wizard writes them, are listed
+too, as locked rows saying which file and line they are on, such as `GateGuard.cs:12`. Edit them in
+the script. They are found on the GameObjects in the open scenes whose **Agent Behaviour** uses this
+profile, so an agent only in a prefab or a closed scene does not show its script's actions here.
+
 ## `none` and the idle example
 
 Every agent can also choose `none`: do nothing. The framework adds it for you, so its row is

@@ -18,8 +18,22 @@ namespace Agenerela.Tests
         // Where + Add's test saves its profile; deleted after each test.
         private const string Folder = "Assets/AgentProfileInspectorTests";
 
-        // Profiles and actions made by a test, destroyed after it.
+        // Profiles, actions and GameObjects made by a test, destroyed after it.
         private readonly List<Object> created = new List<Object>();
+
+        /// <summary>A guard's script with two actions, one also made as an asset in the test.</summary>
+        public sealed class GuardScript : MonoBehaviour
+        {
+            [AgentAction("wave", "Wave at whoever is there.", TakesNoTarget = true)]
+            private void Wave()
+            {
+            }
+
+            [AgentAction("move_to", "Walk to a named place.", RequiresTarget = true)]
+            private void MoveTo(Transform place)
+            {
+            }
+        }
 
         [TearDown]
         public void TearDown()
@@ -133,6 +147,24 @@ namespace Agenerela.Tests
             Assert.That(AgentProfileEditor.Header(Action("move_to")), Is.EqualTo("move_to"));
             Assert.That(AgentProfileEditor.Header(noId), Is.EqualTo("NewAction"), "Its file name until it has an id.");
             Assert.That(AgentProfileEditor.Header(null), Is.EqualTo(AgentProfileEditor.EmptyRow));
+        }
+
+        [Test]
+        public void AScriptsActionsShowAsLockedRows()
+        {
+            AgentProfile profile = Profile(Action("move_to"));
+            GameObject guard = new GameObject("Guard");
+            created.Add(guard);
+            guard.AddComponent<AgentBehaviour>().Profile = profile;
+            guard.AddComponent<GuardScript>();
+
+            Assert.That(AgentProfileEditor.ScriptActions(profile).Select(found => found.Id), Is.EqualTo(new[] { "wave" }), "move_to has an asset row already.");
+            using (UiTree tree = EditorUiFixtures.Inspector(profile))
+            {
+                VisualElement rows = tree.Find<VisualElement>(AgentProfileEditor.ScriptActionsName);
+                Assert.That(rows.Query<Label>().ToList().Select(label => label.text), Does.Contain("wave"));
+                Assert.That(rows.Q<Button>(), Is.Null, "Read only: no ✕.");
+            }
         }
 
         // A named profile listing these actions; null makes an empty row.

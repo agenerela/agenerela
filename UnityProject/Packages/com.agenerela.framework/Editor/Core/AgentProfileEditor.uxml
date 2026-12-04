@@ -16,6 +16,7 @@
         </ui:VisualElement>
         <ui:VisualElement class="pf-list">
             <ui:ListView name="actions" binding-path="Actions" reorderable="true" reorder-mode="Animated" virtualization-method="DynamicHeight" show-bound-collection-size="false" />
+            <ui:VisualElement name="scriptActions" tooltip="Actions written in a script on an agent using this profile, in the open scenes." />
             <ui:VisualElement name="noneRow" class="pf-action pf-none">
                 <ui:Foldout class="pf-grow" value="false" text="none">
                     <ui:Label name="noneDescription" class="pf-note ag-muted" />

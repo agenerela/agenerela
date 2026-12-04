@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Agenerela.Editor.UI;
 using UnityEditor;
 using UnityEditor.UIElements;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Agenerela.Editor
@@ -14,6 +16,7 @@ namespace Agenerela.Editor
         internal const string ActionsName = "actions";
         internal const string AddName = "addAction";
         internal const string NoneRowName = "noneRow";
+        internal const string ScriptActionsName = "scriptActions";
         internal const string DropName = "drop";
         internal const string FoldName = "fold";
         internal const string RemoveName = "remove";
@@ -28,6 +31,7 @@ namespace Agenerela.Editor
         private const string LayoutPath = "Packages/com.agenerela.framework/Editor/Core/AgentProfileEditor.uxml";
         private const string SheetPath = "Packages/com.agenerela.framework/Editor/Core/AgentProfileEditor.uss";
         private const string ActionsPath = "Actions";
+        private const BindingFlags AnyMethod = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         private VisualElement root;
 
@@ -76,6 +80,26 @@ namespace Agenerela.Editor
             return assets
                 .Where(asset => Length(asset) > MuchLonger * assets.Where(other => other != asset).Average(Length))
                 .Select(Header)
+                .ToList();
+        }
+
+        /// <summary>
+        /// The [AgentAction] methods an agent using this profile gets from its scripts: those on the same GameObject
+        /// as an Agent Behaviour with this profile, in the open scenes. An id an asset row already has is left out.
+        /// Script is where it is written, such as GateGuard.cs:12.
+        /// </summary>
+        internal static List<(string Id, string Description, string Script)> ScriptActions(AgentProfile profile)
+        {
+            HashSet<string> listed = new HashSet<string>(profile.Actions.Where(asset => asset != null).Select(asset => asset.Action.Id));
+            return UnityEngine.Object.FindObjectsByType<AgentBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(agent => agent.Profile == profile)
+                .SelectMany(agent => agent.GetComponents<MonoBehaviour>())
+                .Where(script => script != null) // a missing script
+                .SelectMany(script => script.GetType().GetMethods(AnyMethod)
+                    .Select(method => (Attribute: method.GetCustomAttribute<AgentActionAttribute>(), Script: script)))
+                .Where(found => found.Attribute != null && !listed.Contains(found.Attribute.Id))
+                .GroupBy(found => found.Attribute.Id)
+                .Select(same => (same.Key, same.First().Attribute.Description, WrittenAt(same.First().Script, same.Key)))
                 .ToList();
         }
 
@@ -143,6 +167,33 @@ namespace Agenerela.Editor
             else
             {
                 problem.ClearFix();
+            }
+
+            ShowScriptActions(profile);
+        }
+
+        // One locked row per script action, between the asset rows and none.
+        private void ShowScriptActions(AgentProfile profile)
+        {
+            VisualElement rows = root.Q(ScriptActionsName);
+            rows.Clear();
+            List<(string Id, string Description, string Script)> found = ScriptActions(profile);
+
+            // With no asset rows, the empty list would leave a gap above the script rows, so it hides.
+            Show(root.Q<ListView>(ActionsName), profile.Actions.Count > 0 || found.Count == 0);
+            foreach ((string id, string description, string script) in found)
+            {
+                VisualElement row = new VisualElement { tooltip = description };
+                row.AddToClassList("pf-action");
+                row.AddToClassList("pf-script");
+                Label title = new Label(id);
+                title.AddToClassList("pf-grow");
+                Label from = new Label($"in {script}") { tooltip = $"Written in {script} with [AgentAction]. Edit it there." };
+                from.AddToClassList("pf-locked");
+                from.AddToClassList("ag-muted");
+                row.Add(title);
+                row.Add(from);
+                rows.Add(row);
             }
         }
 
@@ -216,6 +267,21 @@ namespace Agenerela.Editor
             }
 
             serializedObject.ApplyModifiedProperties();
+        }
+
+        // The script's file and the line of the action's [AgentAction], or just the class name when there is no file to read.
+        private static string WrittenAt(MonoBehaviour script, string id)
+        {
+            MonoScript file = MonoScript.FromMonoBehaviour(script);
+            if (file == null)
+            {
+                return script.GetType().Name;
+            }
+
+            string name = System.IO.Path.GetFileName(AssetDatabase.GetAssetPath(file));
+            string[] lines = file.text.Split('\n');
+            int index = System.Array.FindIndex(lines, line => line.Contains($"[AgentAction(\"{id}\""));
+            return index < 0 ? name : $"{name}:{index + 1}";
         }
 
         private static int Length(ActionDefinitionAsset asset)

@@ -38,6 +38,12 @@
     border-radius: var(--ag-radius);
 }
 
+/* Script actions are read only: no handle, no foldout, no ✕. */
+.pf-script {
+    align-items: center;
+    padding-left: 20px;
+}
+
 /* Lines up with the rows above, which start after the drag handle. */
 .pf-none {
     padding-left: 20px;
