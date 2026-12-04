@@ -18,3 +18,6 @@ MonoBehaviour:
     RequiresTarget: 0
     ExampleStimulus: Tag along behind me.
     PreferredExampleTargets: []
+    ExampleObservations:
+    - The player is shouldering a pack by the stable
+    - You are not following anyone
