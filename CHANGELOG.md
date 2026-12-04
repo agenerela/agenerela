@@ -20,14 +20,11 @@ phase table and the open issues, not here.
 
 ## [Unreleased]
 
-### Tools
-
-- **Blind labelling in the browser** (`tools/labelling/`): the Prompt Set window's Label mode as a local page, for teammates labelling without opening Unity. `label.py` (standard library only) serves the page on 127.0.0.1, sends it only what the agent is told, offers only the actions and targets the agent would be offered, never replaces a saved answer, and writes `labels/<name>/<category>.json` with `.meta` files, plus `unsure` and `notes`. `assignments.json` gives Hunter, Hero and Tim the 76-prompt cohort (#148) and splits the 133 AI-labelled prompts between Maxim and Tigran (#147).
-- **CI's scene check covers audio:** `AudioSource`, `AudioClip` and `AudioListener` may appear only under the framework's `Runtime/Unity/`, as DR-024 keeps providers to plain audio data. #358 leaned on this check for that rule, but it never listed the audio types; the #436 review found it.
-- **The run queue's tray app** (`tools/live-runs/runner/tray.cmd`): runs the runner on the RTX 5080 machine only while it is open, with a coloured dot for its state, a menu to pause after the block, stop now (the GPU free within seconds; the block replays later), resume and quit, a queue window, and game mode, which stops the block in hand while a game runs and resumes after. The runner gains Stop now, stops when the tray closes (`--parent-pid`), reads a local queue for trials (`--local`), and unloads only its own model.
-- **A run queue on the RTX 5080 machine** (`tools/live-runs/runner/`, designed in its `DESIGN.md`): live runs played on that machine beside Ollama, resumable block by block, with a queue on `test` (`docs/run-requests/QUEUE.json`) that can be paused, reordered and switched. `runq.py` serves the queue, plays one request anywhere, checks a request's `run.json`, and reports status; results come back on branches `runs/<request id>`, the only branches it pushes. A block still running at twice its estimate is killed, the model unloaded, and tried once more. `check` refuses a flag given twice, since the game reads only its first copy. Standard-library tests prove resume after a hard kill, the timeout, pause and switch.
+## [0.5.0] - 2026-12-03
 
 ### Framework
+
+- **Released as 0.5.0**, which covers Phases 3 and 4: 0.4.0 went out only as previews (29 October and 16 November), so no full 0.4.0 exists (#445). Notes for a developer are in `docs/releases/v0.5.0.md`; the package's section of the same name has the API.
 
 - **Phase 4 (Evaluation harness) closed** on 3 December when its gate (#150) passed: 209 scored prompts,
   118 of them game-triggered, each declaring its state (#147); the A/B runner and its classified report (#145),
@@ -42,6 +39,13 @@ phase table and the open issues, not here.
   annotator's answer in `labels`. The runs already reported were scored on the old labels and are not rescored.
   `tools/benchmarks/prompt_set_balance.py` counts retired prompts apart.
 - **DR-024, accepted 17 November:** speech and images as two more provider kinds beside the language model (`ISpeechProvider`, `IImageProvider`), reached only through an agent's statement and through actions. Nothing is built; GreyBoxStrategy builds both in its own code first. Issues #358 and #359.
+
+### Tools
+
+- **Blind labelling in the browser** (`tools/labelling/`): the Prompt Set window's Label mode as a local page, for teammates labelling without opening Unity. `label.py` (standard library only) serves the page on 127.0.0.1, sends it only what the agent is told, offers only the actions and targets the agent would be offered, never replaces a saved answer, and writes `labels/<name>/<category>.json` with `.meta` files, plus `unsure` and `notes`. `assignments.json` gives Hunter, Hero and Tim the 76-prompt cohort (#148) and splits the 133 AI-labelled prompts between Maxim and Tigran (#147).
+- **CI's scene check covers audio:** `AudioSource`, `AudioClip` and `AudioListener` may appear only under the framework's `Runtime/Unity/`, as DR-024 keeps providers to plain audio data. #358 leaned on this check for that rule, but it never listed the audio types; the #436 review found it.
+- **The run queue's tray app** (`tools/live-runs/runner/tray.cmd`): runs the runner on the RTX 5080 machine only while it is open, with a coloured dot for its state, a menu to pause after the block, stop now (the GPU free within seconds; the block replays later), resume and quit, a queue window, and game mode, which stops the block in hand while a game runs and resumes after. The runner gains Stop now, stops when the tray closes (`--parent-pid`), reads a local queue for trials (`--local`), and unloads only its own model.
+- **A run queue on the RTX 5080 machine** (`tools/live-runs/runner/`, designed in its `DESIGN.md`): live runs played on that machine beside Ollama, resumable block by block, with a queue on `test` (`docs/run-requests/QUEUE.json`) that can be paused, reordered and switched. `runq.py` serves the queue, plays one request anywhere, checks a request's `run.json`, and reports status; results come back on branches `runs/<request id>`, the only branches it pushes. A block still running at twice its estimate is killed, the model unloaded, and tried once more. `check` refuses a flag given twice, since the game reads only its first copy. Standard-library tests prove resume after a hard kill, the timeout, pause and switch.
 
 ### Added
 

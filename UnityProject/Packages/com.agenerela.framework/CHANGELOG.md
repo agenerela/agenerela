@@ -8,6 +8,8 @@ While the version stays `0.x`, the public API may change in any release.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
 ### Added
 
 - **Speech provider** (#358, PR #436). An optional voice on the identity (`AgentVoice`: open string id plus rate and pitch), `ISpeechProvider`, `Speech.SayAsync` that speaks only the final statement after guards, a scripted provider for tests, Unity playback that turns the samples into an `AudioClip`, and a file cache keyed by a hash of the text and voice. Text is cleaned before it is sent. No real TTS backend ships in the core. See `Documentation~/speech.md`.
