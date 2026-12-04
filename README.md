@@ -124,7 +124,7 @@ In Unity 6 (6000.0 or later), open *Window → Package Manager → + → Install
 URL* and paste:
 
 ```
-https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.3.0
+https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.5.0
 ```
 
 The part after `#` is the release tag. Use the one on the release badge above for the latest

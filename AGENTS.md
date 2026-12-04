@@ -250,7 +250,8 @@ when its gate (#150) passed: 209 labelled prompts, more than half of them game-t
 A/B runner and its report of five outcomes (#145), agreement with a second pass, the AI-assisted record
 DR-032 counts (#148), and the methodology checklist (`docs/llm-wiki/measuring.md`). Its live A/B, guards
 on against none, scored 184/184 on `qwen3.5:4b` and 149/149 on `qwen3.5:2b`, and every answer a guard
-stopped was wrong (findings, 1 December). The A/B runs it makes possible are #151. **Phase 5 (Editor
+stopped was wrong (findings, 1 December). The A/B runs it makes possible are #151. Phases 3 and 4 are released together as 0.5.0 (#445), since 0.4.0
+went out only as previews. **Phase 5 (Editor
 tooling) is next.**
 
 Beside the phases: the Prompt Set window, where the evaluation set's next prompts and second
