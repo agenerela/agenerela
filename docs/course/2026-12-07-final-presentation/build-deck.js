@@ -185,11 +185,11 @@ const notes = (s, lines) => { if (lines.length) s.addNotes(lines.join("\n")); };
 // ---------- the parts, for the outline and the notes ----------
 // Six parts of roughly three minutes; part D is the recorded demo.
 const PARTS = [
-  ["A", "Introduction", "1–5", "2:55"],
-  ["B", "Requirements: then and now", "6–7", "1:40"],
+  ["A", "Introduction", "1–5", "3:00"],
+  ["B", "Requirements: then and now", "6–7", "1:45"],
   ["C", "Design updates", "8–10", "2:15"],
-  ["D", "Demo: Painted Realm (video 4:30)", "11–12", "5:35"],
-  ["E", "GitHub repository", "13–15", "2:15"],
+  ["D", "Demo: Painted Realm (video 4:30)", "11–12", "5:40"],
+  ["E", "GitHub repository", "13–15", "2:20"],
   ["F", "Group management, thanks", "16–19", "2:55"],
 ];
 
@@ -215,7 +215,7 @@ async function build() {
       { x: 0.4, y: 4.6, w: 9.2, h: 0.24, size: S.small, color: C.onDark, align: "center" });
     text(s, "Final presentation, December 2026", { x: 0.6, y: 4.88, w: 8.8, h: 0.24, size: S.small, color: C.onDark2, align: "center" });
     notes(s, [
-      "Hello everyone. We're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim. Today we'll show you what we built since our design presentation in October, a demo, and how we worked as a team.",
+      "Hello everyone. I'm Tigran, and we're the Agenerela team: Yevhen, Hunter, Tim, Tigran, Hero and Maxim. Today we'll show you what we built since our design presentation in October, a demo, and how we worked as a team.",
     ]);
   }
 
@@ -240,7 +240,7 @@ async function build() {
       text(s, d, { x: x + 0.2, y: y + 0.98, w: 2.6, h: 0.48, size: S.small, color: C.ink2 });
       text(s, `${PRESENTER["ABCDEF"[i]] === TBD ? "Presenter: TBD" : PRESENTER["ABCDEF"[i]]} · ≈ ${PARTS[i][3]}`, { x: x + 0.2, y: y + 1.46, w: 2.75, h: 0.2, size: S.cap, bold: true, color: C.blue });
     });
-    source(s, "About 17½ minutes in all, then 3 minutes of questions. Times are the scripts in the speaker notes, read at about 130 words a minute.");
+    source(s, "About 18 minutes in all, then 3 minutes of questions. Times are the scripts in the speaker notes, read at about 130 words a minute.");
     notes(s, [
       "Our talk has six parts. First, what Agenerela is. Then how our requirements and our design changed. Then a demo of our strategy game, how we used GitHub, and how we managed the group.",
     ]);
@@ -394,7 +394,7 @@ async function build() {
       { x: 0.4, y: 4.2, w: 9.25, h: 0.55, size: S.small, color: C.ink2 });
     source(s, "Source: Software Requirements Specification, 10 Sep 2026 (one feature per member) and build plan §6.6 [1, 2].");
     notes(s, [
-      "In September, each of us owned one major requirement. These six were the first version.",
+      "Thanks, Tigran. In September, each of us owned one major requirement. These six were the first version.",
       "",
       "They cover how a game asks, what an agent can do, which options are legal, what an action aims at, which model answers, and what gets recorded.",
       "",
@@ -463,7 +463,7 @@ async function build() {
     });
     source(s, "Figure 2. Agenerela's modules then and now, our own drawing from build plan §2 and DR-012 to DR-032 [1]. Grey: September; blue: added since. Status on test, 3 Dec 2026.");
     notes(s, [
-      "This is our design: six modules, in the order a decision flows. The grey line in each box is what we had in September. The blue chips are what we added.",
+      "Thanks, Hunter. This is our design: six modules, in the order a decision flows. The grey line in each box is what we had in September. The blue chips are what we added.",
       "",
       "The agent gained observations, memory, and outcomes. The game now tells the framework what actually happened, so memory records that, not just the choice.",
       "",
@@ -584,7 +584,7 @@ async function build() {
     ], { x: 5.95, y: 1.45, w: 3.7, h: 3.3, size: S.small, gap: 5 });
     source(s, "Times are the video's chapters [11]. Painted Realm is Demos/GreyBoxStrategy; its pictures come from Z-Image Turbo (Demos/README.md).");
     notes(s, [
-      "This is Painted Realm, our strategy game. There are six realms on a generated map. Five are ruled by a language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
+      "Thanks, Maxim. This is Painted Realm, our strategy game. There are six realms on a generated map. Five are ruled by a language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
       "",
       "While you watch, look for the framework, not the game. Every ruler is an agent with a persona. The pictures are painted by the framework's image provider. A storyteller invents events and links them into tales. And the guards stop a bad answer.",
       "",
@@ -604,7 +604,7 @@ async function build() {
     notes(s, [
       "Video: " + DEMO_URL,
       "",
-      "Here is the video. It has no sound, so the captions on screen explain each part. It runs about four and a half minutes.",
+      "Here is the video. It has music, and captions on screen explain each part. It runs about four and a half minutes.",
       "",
       "That was Painted Realm. Every ruler, picture and story in it came from one Unity package. Now Tim will show how we used GitHub.",
     ]);
@@ -645,7 +645,7 @@ async function build() {
     ], { x: 0.55, y: 4.2, w: 9.0, h: 0.8, size: S.small, gap: 3 });
     source(s, "Figure 5. Our branch model (own drawing). Source: GitHub branch protection and tags, 3 Dec 2026; AGENTS.md \"Working conventions\" [4]; docs/RELEASING.md.");
     notes(s, [
-      "We use three kinds of branch. Every piece of work starts on a feature branch named after its issue, and comes back through a pull request.",
+      "Thanks, Yevhen. We use three kinds of branch. Every piece of work starts on a feature branch named after its issue, and comes back through a pull request.",
       "",
       "Test is our default branch, where everything comes together. To merge into it, a pull request must pass our hygiene checks, and nobody can force-push to it or delete it.",
       "",
@@ -731,7 +731,7 @@ async function build() {
     });
     source(s, "Source: GitHub project \"Agenerela\" and milestones, 3 Dec 2026; course submission of 20 Oct (docs/course/2026-10-20-github-roadmap); AGENTS.md [4].");
     notes(s, [
-      "We ran everything on GitHub, so the plan sits right next to the code.",
+      "Thanks, Tim. We ran everything on GitHub, so the plan sits right next to the code.",
       "",
       "We had one project board, with dates and priorities. Every task is an issue that names the files its owner touches, so two people rarely edit the same file. Each phase is a milestone, and its gate issue lists the tests it must pass.",
       "",
@@ -819,7 +819,7 @@ async function build() {
     notes(s, [
       "We'd like to thank our instructor and the department, the people we interviewed, and the open-source projects and AI tools we built on.",
       "",
-      "Thank you for listening. We're happy to take your questions.",
+      "Thank you for listening. Now we're happy to take your questions.",
     ]);
   }
 

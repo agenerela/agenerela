@@ -58,7 +58,7 @@ the placeholder text on each section slide.
 |---|---|---|
 | 1 | Title slide: "COMP 490 Senior Design Project", "Project Report for &lt;project name&gt;", the members' names, Department of Computer Science, California State University, Northridge | Slide 1: the logo and the name Agenerela as the title (the lead's choice, in place of "Project Report for Agenerela"), then the members, "COMP 490 Senior Design Project", the department and the university |
 | 2 | Outline: Introduction, Updates on Requirements, Updates on Design, Demo of Project Prototype, GitHub Repository, Group Management, Acknowledgement, References. Names need not match, and a section may take several slides | Slide 2, drawn like the October deck's outline, then the same order through slide 20 |
-| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:35 by the scripts (see the slide map below), with a Q & A slide (21) |
+| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:55 by the scripts (see the slide map below), with a Q & A slide (21) |
 | 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:30 |
 | 5 | Less text: use diagrams, images, tables and keywords | Figures 1–5, two charts, and tables on slides 6, 7, 14, 15, 17 and 18 |
 | 6 | Format text consistently | One type scale in `build-deck.js` (`S`), used on every slide |
@@ -82,13 +82,13 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:30, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:35 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:30, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:40 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
 | 31 | GitHub: the work shown by commits on the branches | Slide 14: commits, merged pull requests by month and by base branch |
 | 32 | GitHub: merge rules and the merges done | Slide 13's rules and releases, and slide 14's merge counts by base branch |
-| 33 | GitHub: problems with git or GitHub, the solutions and their results; 2–3 minutes | Slide 15; part E takes about 2:15 |
+| 33 | GitHub: problems with git or GitHub, the solutions and their results; 2–3 minutes | Slide 15; part E takes about 2:20 |
 | 34 | Project management: experience with tools (for example Jira or GitHub Projects) | Slide 16: GitHub Projects, issues and milestones |
 | 35 | Project management: pie charts or tables of the work done, the workload and each member's contribution | Slide 17: a table and two pie charts |
 | 36 | Project management: problems in group work, the strategies used and their results; 2–3 minutes | Slide 18; part F takes about 2:55 |
@@ -113,7 +113,8 @@ the placeholder text on each section slide.
 
 **The speaker notes are the script** (the lead, 3 December). Each slide's notes hold only the words
 its presenter says, in spoken English, to be read as they are. A slide that changes speaker ends on
-the spoken hand-off. Everything else that used to be in the notes is here: times, sources, stage
+the spoken hand-off ("Now Hunter will…"), and the next speaker opens with a thanks ("Thanks, Tigran.",
+added 5 December). Everything else that used to be in the notes is here: times, sources, stage
 directions and reminders in the slide map, and the answers to questions someone may ask under
 "Likely questions, by part".
 
@@ -124,32 +125,32 @@ and the pill on each slide, and this table.
 
 | Part | Slides | Section | Presenter | Time |
 |---|---|---|---|---|
-| A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 2:55 |
-| B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:40 |
+| A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 3:00 |
+| B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:45 |
 | C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
-| D | 11–12 | Demo: about 65 s of speaking and the 4:30 video | Yevhen Mishchenko | ≈ 5:35 |
-| E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:15 |
+| D | 11–12 | Demo: about 65 s of speaking and the 4:30 video | Yevhen Mishchenko | ≈ 5:40 |
+| E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:20 |
 | F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
 | Everyone | 21 | Questions | | 3:00 |
 
-The estimate is about **17 minutes 35 seconds**, inside the 15 to 21 the course allows; part D is
+The estimate is about **17 minutes 55 seconds**, inside the 15 to 21 the course allows; part D is
 mostly the video.
 
 | Slide | Title | Presenter | Time | Sources, directions and reminders (not said) |
 |---|---|---|---|---|
-| 1 | Agenerela | Tigran | 0:15 | |
+| 1 | Agenerela | Tigran | 0:20 | |
 | 2 | Outline | Tigran | 0:15 | Point at the cards; don't read them |
 | 3 | What Agenerela is | Tigran | 0:25 | Source: our design presentation of 15 October; build plan §0. |
 | 4 | One decision, start to finish | Tigran | 1:10 | Follow the numbered steps on the figure. Source: build plan §2. |
 | 5 | Goals and where they stand | Tigran → Hunter | 0:50 | Status on test, 3 December: goal 5 partly (Ollama only), goal 8 is Phase 5. |
 | 6 | Our six starting requirements | Hunter | 0:35 | Source: the SRS of 10 September; build plan §6.6. |
-| 7 | Requirements we added, and why | Hunter → Maxim | 1:05 | The speech provider is Built: #436 merged on 3 December. |
+| 7 | Requirements we added, and why | Hunter → Maxim | 1:10 | The speech provider is Built: #436 merged on 3 December. |
 | 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
-| 11 | What to watch for in the demo | Yevhen | 0:40 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video is silent: its callouts carry it, so don't talk over it. If the room has no internet, play the backup .mp4 (see "The demo video"). |
-| 13 | Branches, and the rules for merging | Tim | 0:50 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
+| 11 | What to watch for in the demo | Yevhen | 0:45 | The list follows the video's chapters, with their times |
+| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video has music and sound, and its callouts carry it, so don't talk over it; check the room's speakers before the talk. If the room has no internet, play the backup .mp4 (see "The demo video"). |
+| 13 | Branches, and the rules for merging | Tim | 0:55 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,032 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
 | 16 | How we tracked the work | Hero | 0:40 |  |
