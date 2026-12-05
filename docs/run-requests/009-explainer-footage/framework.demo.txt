@@ -1,0 +1,154 @@
+# Painted Realm footage for the framework explainer (run request 009): realm.demo.txt with every overlay removed.
+# Generated from realm.demo.txt: the callout, note, title, chapter, dim and clear steps are dropped, everything else
+# (clicks, waits, speed, map moves, the court) is kept, so each shot holds as long as the original callout did.
+
+
+load Assets/GreyBoxStrategy/Screen/Replays/seed-0007-vaelthorin-rule-4b.json
+ui-scale 1.2
+turn 1
+pause
+wait 1.5
+roll
+fade in time=0.8
+
+click ".tbtn'Realms'"
+wait 0.4
+click ".realm .row'Kharaz'"
+wait 0.6
+wait 7
+click ".side .ktab:has('Ruler')"
+wait 0.5
+wait 7.5
+click ".side .tbtn'×'"
+wait 0.3
+
+map fit time=0.6
+court on
+wait 0.6
+wait 7.5
+wait 4
+wait 8
+wait 4
+court off
+
+speed 8
+after TakeNeutral vaelthorin
+wait 1.5
+pause
+click ".chronicle .lg'Vaelthorin: raises 20 pikes'"
+wait 0.4
+click ".chronicle .lg-item'Raises 20 pikes'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+wait 7.5
+click ".inspector .ktab:has('Told')"
+wait 0.4
+wait 7
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+turn 3
+speed 1
+play
+wait 3
+pause
+dev "story-open"
+wait 0.6
+wait 7
+wait 6
+wait 4
+click ".event-card .unity-button'So '"
+wait 0.4
+
+speed 2
+turn 4
+pause
+wait 0.8
+click ".chronicle .lg'Mornath: declares war'"
+wait 0.4
+click ".chronicle .lg-item'Declares war on Ostariel'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+wait 4
+wait 3.5
+wait 3.5
+wait 3.5
+click ".inspector .ktab:has('Offered')"
+wait 0.4
+wait 6
+wait 4
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+wait 6
+wait 4
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+map fit time=0.8
+turn 14
+speed 16
+play
+wait 1
+wait 7
+wait 4
+turn 19
+speed 16
+until Battle vaelthorin
+speed 8
+after Battle vaelthorin
+wait 2.5
+pause
+
+click ".chronicle .lg'Kharaz: holds: a guard stopped'"
+wait 0.4
+click ".chronicle .lg-item'a guard stopped its move'"
+wait 0.6
+click ".inspector .ktab:has('Answer')"
+wait 0.3
+wait 7
+click ".inspector .ktab:has('Guards')"
+wait 0.4
+wait 4
+wait 4
+click ".inspector .panel-head .tbtn"
+wait 0.3
+
+turn 29
+pause
+wait 0.6
+dev "story-open"
+wait 0.6
+wait 7
+wait 3.5
+wait 3.5
+click ".event-card .unity-button'So '"
+wait 0.3
+turn 31
+pause
+wait 0.6
+dev "story-open"
+wait 0.6
+wait 7
+wait 4
+click ".event-card .tbtn'decision: unrest'"
+wait 0.6
+click ".inspector .ktab:has('Told')"
+wait 0.4
+wait 6
+wait 4
+click ".inspector .panel-head .tbtn"
+wait 0.3
+click ".event-card .unity-button'So '"
+wait 0.3
+click ".tbtn'Tales'"
+wait 0.6
+wait 7
+wait 4
+click ".tales .tbtn'×'"
+map fit time=0.9
+
+hide-cursor
+wait 0.6
+fade out time=1
