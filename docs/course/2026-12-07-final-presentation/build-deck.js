@@ -27,7 +27,7 @@ const HERE = __dirname;
 const FIG = (n) => path.join(HERE, "figures", n);
 const OUT = process.env.DECK_OUT || path.join(HERE, "Agenerela-Final-Presentation.pptx");
 // The demo video is on YouTube, in 4K (3 December): slide 12 is its poster, and its notes give the link (README, "The demo video").
-const DEMO_URL = "https://youtu.be/m4adPIhzYlY";
+const DEMO_URL = "https://youtu.be/poYqnJrgunY";
 
 // ---------- design tokens ----------
 const C = {
@@ -188,7 +188,7 @@ const PARTS = [
   ["A", "Introduction", "1–5", "2:55"],
   ["B", "Requirements: then and now", "6–7", "1:40"],
   ["C", "Design updates", "8–10", "2:15"],
-  ["D", "Demo: Painted Realm (video 4:31)", "11–12", "5:35"],
+  ["D", "Demo: Painted Realm (video 4:30)", "11–12", "5:35"],
   ["E", "GitHub repository", "13–15", "2:15"],
   ["F", "Group management, thanks", "16–19", "2:55"],
 ];
@@ -600,7 +600,7 @@ async function build() {
     const s = pres.addSlide();
     slideNo++;
     s.background = { color: "000000" };
-    s.addImage({ path: FIG("painted-realm-video-poster.png"), x: 0, y: 0, w: 10, h: 5.625, altText: "Painted Realm demo video, 4:31, the title card" });
+    s.addImage({ path: FIG("painted-realm-video-poster.png"), x: 0, y: 0, w: 10, h: 5.625, altText: "Painted Realm demo video, 4:30, the title card" });
     notes(s, [
       "Video: " + DEMO_URL,
       "",
@@ -838,7 +838,7 @@ async function build() {
       "[8] undreamai, LLMUnity. https://github.com/undreamai/LLMUnity",
       "[9] Unity Technologies, Unity 6 (6000.3.23f1). https://unity.com",
       "[10] COMP490_L Final Presentation Template, course Google Slides, 2026.",
-      "[11] Agenerela team, \"Painted Realm: demo,\" video, 4:31, YouTube, 3 Dec. 2026. " + DEMO_URL,
+      "[11] Agenerela team, \"Painted Realm: demo,\" video, 4:30, YouTube, 4 Dec. 2026. " + DEMO_URL,
     ];
     const col = (list, x) => s.addText(list.map((r, i) => ({ text: r, options: { breakLine: i < list.length - 1 } })), {
       x, y: 1.15, w: 4.5, h: 3.85, fontFace: F.sans, fontSize: S.small, color: C.ink2, valign: "top", margin: 0,

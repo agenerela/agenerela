@@ -7,9 +7,9 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 **Our own notes so far** (not the course's):
 
-- The demo is Painted Realm (`Demos/GreyBoxStrategy/`), shown as a **recorded video** of 4:31,
+- The demo is Painted Realm (`Demos/GreyBoxStrategy/`), shown as a **recorded video** of 4:30,
   built from a replay of a game played live on 1 December, so it has no model waits. It is on
-  YouTube in 4K, <https://youtu.be/m4adPIhzYlY> (unlisted, 3 December). Slide 12 is its poster
+  YouTube in 4K with music and sound, <https://youtu.be/poYqnJrgunY> (unlisted, 4 December). Slide 12 is its poster
   alone, the link is in its speaker notes, and the presenter plays it in the browser.
 - What the demo should show: **how the framework serves the game**, every decision and tool in it
   that goes through the framework (rulers, personas, storyteller, advisor, guards, memory,
@@ -59,7 +59,7 @@ the placeholder text on each section slide.
 | 1 | Title slide: "COMP 490 Senior Design Project", "Project Report for &lt;project name&gt;", the members' names, Department of Computer Science, California State University, Northridge | Slide 1: the logo and the name Agenerela as the title (the lead's choice, in place of "Project Report for Agenerela"), then the members, "COMP 490 Senior Design Project", the department and the university |
 | 2 | Outline: Introduction, Updates on Requirements, Updates on Design, Demo of Project Prototype, GitHub Repository, Group Management, Acknowledgement, References. Names need not match, and a section may take several slides | Slide 2, drawn like the October deck's outline, then the same order through slide 20 |
 | 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:35 by the scripts (see the slide map below), with a Q & A slide (21) |
-| 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:31 |
+| 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:30 |
 | 5 | Less text: use diagrams, images, tables and keywords | Figures 1–5, two charts, and tables on slides 6, 7, 14, 15, 17 and 18 |
 | 6 | Format text consistently | One type scale in `build-deck.js` (`S`), used on every slide |
 | 7 | Capitalise the first word of a sentence | Every phrase on the slides starts with a capital, except names like `test` and `main` |
@@ -82,7 +82,7 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:31, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:35 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:30, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:35 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
@@ -103,7 +103,7 @@ the placeholder text on each section slide.
 | Title and acknowledgement slides | 1, 19 |
 | Introduction (2 pts) | 3–5: what Agenerela is, one decision through it, goals |
 | Requirements and design updates (5 pts) | 6 the six initial requirements, 7 the framework features added since; 8 design then and now, 9 decision records, 10 phase plan |
-| Demo (5 pts), about 5 minutes | 11 what to watch for, 12 the video (4:31, from YouTube, full screen) |
+| Demo (5 pts), about 5 minutes | 11 what to watch for, 12 the video (4:30, from YouTube, full screen) |
 | GitHub (4 pts) | 13 branches and merge rules, 14 pull requests and commits, 15 git problems and fixes |
 | Group management (4 pts) | 16 tools (GitHub Projects), 17 contribution table and two pie charts, 18 group-work problems |
 | Figures captioned and cited | Every figure has a caption and a source line; References on slide 20. Slide 12's video has neither on screen: slide 11 introduces it, and the video's own title card names it |
@@ -127,7 +127,7 @@ and the pill on each slide, and this table.
 | A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 2:55 |
 | B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:40 |
 | C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
-| D | 11–12 | Demo: about 65 s of speaking and the 4:31 video | Yevhen Mishchenko | ≈ 5:35 |
+| D | 11–12 | Demo: about 65 s of speaking and the 4:30 video | Yevhen Mishchenko | ≈ 5:35 |
 | E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:15 |
 | F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
 | Everyone | 21 | Questions | | 3:00 |
@@ -261,13 +261,17 @@ chapters, which slide 11 follows:
 | 2:35 | War | Turns 14 to 19, sped up |
 | 3:00 | Guards | A peace offer the model was unsure of, stopped by a guard |
 | 3:20 | A tale | "The Weeping Crown": each stage follows from the last and from your choice |
-| 4:22 | Closing | "All of this is Agenerela." |
+| 4:22 | Closing | "All of this is powered by Agenerela." |
 
-The times are the storyboard's, within a few seconds of this encode. It is on YouTube in
-3840 × 2160 at 60 fps, <https://youtu.be/m4adPIhzYlY>, uploaded by the lead on 3 December as
-unlisted, and cited on slide 20 as [11]. No .mp4 is committed: the deck links to YouTube (until
-3 December it embedded the 1080p file), and the files stay on the lead's machine,
-`.scratch/final-deck/demo-video.mp4` (1080p60) and `demo-video-4k60.mp4` (the 4K60 master).
+The times are the storyboard's, within a few seconds of this encode. The cut on YouTube is its final
+version, made on 3 December: the same cut with the war chapter opening on the whole map, the one-line
+close, and a sound track (an original score and the game's six sounds, -14.1 LUFS), 4:30 (270.4 s),
+3840 × 2160 at 60 fps, <https://youtu.be/poYqnJrgunY>, uploaded by the lead on 4 December as unlisted,
+and cited on slide 20 as [11]. It replaced the silent upload of 3 December
+(<https://youtu.be/m4adPIhzYlY>). No .mp4 is committed: the deck links to YouTube (until 3 December
+it embedded the 1080p file), and the files stay on the lead's machine, `.scratch/final-deck/`:
+`demo-video-4k60-sound.mp4` (the uploaded file), `demo-video.mp4` (1080p60, silent) and
+`demo-video-4k60.mp4` (the silent 4K60 master).
 
 ### Rebuilding
 
