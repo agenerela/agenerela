@@ -56,6 +56,50 @@ namespace GreyBoxStrategy.Screen.Tests
         }
 
         [Test]
+        public async Task Stand_in_rulers_on_a_generated_world_with_the_economy_give_only_orders_their_request_offers()
+        {
+            // The dev menu's stand-in rulers (writs-rule-world ... scripted) once picked from every legal court order, so a
+            // court's later request could get a second building in a province its first order built in: the schema guard
+            // turned it away (30 November, the in-game check of request 010).
+            var setup = GameSetup.Writs(1, GameSetup.GeneratedMapId);
+            setup.Countries = 5;
+            setup.Generator = new MapSettings { Size = MapSize.Medium };
+            setup.MapSeed = 1;
+            var map = setup.BuildMap();
+            var rules = setup.BuildRules(map);
+            rules.FreeOrders = true;
+            rules.Economy = true;
+            string you = map.Countries[0].Id;
+            World w = null;
+            var rng = new System.Random(1);
+            var provider = new ScriptedProvider { Callback = r => ReplayDirector.ScriptedRuler(r, rng, w) };
+            provider.Otherwise(ScriptedReply.Decide("none", statement: "We wait."));
+            string log = Path.Combine(folder, "stand-ins.jsonl");
+            var s = new RuleSession(you, "scripted", "default+no-storyteller", 1, log, (m, world) => { w = world; return provider; }, null, map, rules);
+            var run = s.RunAsync();
+            for (int t = 1; t <= 8; t++)
+            {
+                await Until(() => (s.WaitingFor == RuleSession.Waiting.Orders && s.Orders != null) || s.WaitingFor == RuleSession.Waiting.Envoy || s.Finished, $"turn {t}'s orders");
+                if (s.Finished) break;
+                if (s.WaitingFor == RuleSession.Waiting.Envoy) { s.Answer(false); t--; continue; }
+                s.Plan(new RuleSession.WritsPlan());
+                int turn = t;
+                while (true)
+                {
+                    await Until(() => s.Resolved == turn || s.Finished || s.WaitingFor == RuleSession.Waiting.Envoy, $"turn {turn} to resolve");
+                    if (s.WaitingFor != RuleSession.Waiting.Envoy) break;
+                    s.Answer(false);
+                }
+            }
+            s.Stop();
+            await run;
+            string text = File.ReadAllText(log);
+            int builds = Regex.Matches(text, "\"action\":\"build_(market|barracks|farm)\"").Count;
+            Assert.That(builds, Is.GreaterThan(5), "the stand-in courts built, so a second building in a province was possible");
+            Assert.That(text, Does.Not.Contain("SchemaLegalityGuard rejected"), "no stand-in order was one its request did not offer");
+        }
+
+        [Test]
         public async Task The_rulers_decide_while_you_plan_your_court_gives_several_orders_and_the_game_replays()
         {
             var setup = GameSetup.Writs(5);

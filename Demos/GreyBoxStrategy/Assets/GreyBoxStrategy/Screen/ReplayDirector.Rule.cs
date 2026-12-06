@@ -190,7 +190,7 @@ namespace GreyBoxStrategy.Realm
         };
 
         // A stand-in ruler: one of the moves the rules offer its country, at random, with a stock line.
-        internal static ScriptedReply ScriptedRuler(ScriptedRequest r, System.Random rng, World world)
+        public static ScriptedReply ScriptedRuler(ScriptedRequest r, System.Random rng, World world)
         {
             if (r.IsRefusalLine) return ScriptedReply.Statement("We will not.");
             // A storyteller game: the stand-in storyteller and scribe, and a ruler's answer to a dilemma.
@@ -232,13 +232,24 @@ namespace GreyBoxStrategy.Realm
                 moves = m.Success && world.FindArmy(m.Groups[1].Value) != null ? WritLegality.ArmyMoves(world, country, m.Groups[1].Value) : new List<Move>();
             }
             else moves = WritLegality.CourtMoves(world, country);
-            moves = moves.Where(x => x.Action != Actions.None).ToList();
+            // Only what this request offers: with free orders a court's later request leaves out what its earlier orders
+            // took (a second building in a province given one this turn, gold held back), which CourtMoves does not know.
+            moves = moves.Where(x => x.Action != Actions.None && Offered(r, x)).ToList();
             if (moves.Count == 0 || rng.NextDouble() < (marshal ? 0.15 : 0.3)) return ScriptedReply.Decide("none", statement: marshal ? "Hold the line." : "We wait and watch.");
             // Wars and treaty terms a little more often than the rest, so a short game has some.
             var pick = moves.FirstOrDefault(x => Actions.IsTerm(x.Action) && rng.NextDouble() < 0.5)
                        ?? moves.FirstOrDefault(x => x.Action == Actions.DeclareWar && rng.NextDouble() < 0.3)
                        ?? moves[rng.Next(moves.Count)];
             return ScriptedReply.Decide(pick.Action, pick.Target ?? TargetRegistry.NoTarget, advisor ? AdvisorLines[rng.Next(AdvisorLines.Length)] : StockLines[rng.Next(StockLines.Length)]);
+        }
+
+        /// <summary>Whether the request's schema offers this move: in one of its pairs when it has them, else in its two lists.</summary>
+        public static bool Offered(ScriptedRequest r, Move m)
+        {
+            string target = m.Target ?? TargetRegistry.NoTarget;
+            var pairs = r.Request?.Schema?.Pairs;
+            if (pairs != null && pairs.Count > 0) return pairs.Any(p => p.Actions.Contains(m.Action) && p.Targets.Contains(target));
+            return r.OfferedActions.Contains(m.Action) && (r.OfferedTargets.Count == 0 || r.OfferedTargets.Contains(target));
         }
 
         /// <summary>

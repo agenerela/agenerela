@@ -5848,3 +5848,59 @@ record (DR-032) without waiting for Maxim, so Phase 4 could close; Maxim may reo
   reported were scored on the old labels and are not rescored.
 - **Would change it:** Maxim's reasons for his three answers, or a person's blind pass that reads these prompts
   as the writer did.
+
+### Painted Realm's economy and event facts against today's default: neither goes on, and free orders cost statements and time (5 December 2026)
+
+**Question.** Two built parts of Painted Realm are off: the economy (`GameRules.Economy`, #372 to #379), which applies
+only with free orders (`GameRules.FreeOrders`, also off), and `+event-facts` (#295, #426). Is either no worse than
+today's default beyond noise, with a clear benefit, so it can go on? The tech lead set the flip rules before the run:
+event facts must leave every game measure no worse and make struck rulers name the event more often; free orders must be
+no worse on length, battles, armies holding, failed decisions and the statement measures, and must not grow model time
+a turn enough to hurt play; the economy goes on only with free orders.
+
+**Setup.** Run request 010 (played as 009). Four arms: d `default` (the control), f `FreeOrders=true`, e
+`FreeOrders=true;Economy=true`, x `default+event-facts`. Each game is a generated medium world (map seed 1), five
+`personas` rulers, the writs turn, the storyteller on Saga, 40 turns, `qwen3.5:4b` for every seat and the storyteller.
+Seeds 1–20 an arm, interleaved d f e x in blocks of four, test `9858f190`, the home RTX 4070 SUPER through the gate,
+a clean lease a block that the kit checked at both ends. Six blocks were void (a lost lease, or the laptop's Modern
+Standby) and replayed whole. All on the LAN but d4 (VPN); without group 4 every conclusion holds. The comparison is
+paired by seed (95% interval of the difference), from `tools/live-runs/realm-ab/compare.py`.
+
+| Per game, mean of 20 | d | f | e | x |
+|---|---:|---:|---:|---:|
+| battles a turn | 2.49 | 2.41 | 2.78 **beyond** | 2.56 |
+| wars declared / peace made | 5.65 / 1.90 | 2.55 / 4.60 **beyond** | 2.55 / 6.50 **beyond** | 6.05 / 2.00 |
+| struck rulers naming the event | 0.157 | 0.168 | 0.146 | **0.029, beyond** |
+| statements naming their target | 0.783 | **0.740, beyond** | 0.741 | 0.772 |
+| statements repeated word for word | 0.206 | **0.260, beyond** | **0.282, beyond** | 0.213 |
+| decisions failed, timed out or illegal | 0 | 0 | 0 | 0 |
+| armies holding (share of army-turns) | 0.078 | 0.072 | 0.062 **beyond** | 0.066 |
+| model calls a turn | 17.6 | 25.4 **beyond** | 29.4 **beyond** | 17.6 |
+| model seconds a turn, median / 90th percentile (800 turns) | 14.6 / 17.0 | 20.2 / 28.4 | 24.1 / 34.5 | 14.3 / 16.1 |
+| buildings / tax changes | 0 / 0 | 0 / 0 | 27.3 / 21.1 | 0 / 0 |
+
+**What it means.**
+- **Event facts stay off.** Struck rulers name the event a fifth as often (−0.128 [−0.158, −0.097]). Without the switch
+  a struck ruler's own line is among the turn's facts, the list the court's headline is taken from
+  (`WritRuler.OptionsFor`); with it the game no longer tells the line there and it reaches the court only as a ledger
+  observation, so the event loses its place. Nothing else moved beyond noise, and it costs no time. The switch would
+  need the struck ruler's line kept among the turn's facts before another run.
+- **Free orders stay off, and so does the economy.** f is worse than d on both statement measures (naming the target
+  −0.044 [−0.085, −0.002], repeats +0.054 [+0.027, +0.080]) and a turn's model time grows by 5.9 s at the median and
+  11.6 s [10.0, 13.1] at the 90th percentile: the court orders one at a time until
+  `none`, so a turn takes more calls (17.6 to 25.4). Its
+  games have fewer wars and more peace, which is a change in how the game plays, not counted as worse. These are headless
+  games: in a played game the rulers decide while the player plans (request 004), so the time a player waits would be
+  less than this.
+- **The economy works as built.** With it, courts build 27 times a game and send every market and barracks, and 28 of 39
+  farms, to the place the moves line lists as paying most. Persona matters (eta squared 0.47), but through the merchant
+  (15.9 buildings a seat); the builder builds no more than the others (2.65 against 2.6 to 3.4). It adds 3.7 s a turn
+  at the median over f, and court prompts over the 1,600-token budget roughly double (7.6 to 16.1 a game).
+
+**Found on the way, fixed before reading:** the dev stand-in court (`ReplayDirector.ScriptedRuler`) could name an order
+its request no longer offered (a second building in one province), which `SchemaLegalityGuard` refused. It now gives
+only offered moves. Model rulers were not affected.
+
+**Would change it:** for event facts, keeping the struck ruler's line among the turn's facts with the ledger beside it;
+for free orders, a builder persona that reads the economy, or a court that stops after fewer orders, measured against
+the same control. The lead decides whether free orders' changes to the game are wanted.
