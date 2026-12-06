@@ -1,6 +1,6 @@
 # 009: Painted Realm footage for the framework explainer
 
-Status: open
+Status: done (5 December 2026, [results](results.md))
 
 **Why.** A second explainer video for the final presentation is being made on the RTX 5080 machine: about
 4:40, about the framework itself, with each framework feature proved by a real shot from Painted Realm. It
