@@ -216,7 +216,7 @@ namespace Agenerela.Tests
             var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
             try
             {
-                config.Endpoint = "https://example.invalid/?key=secret";
+                config.Endpoint = "https://example.invalid/?query=secret";
                 var handler = ScriptedHandler.Replying("{}");
                 var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
                 Assert.That(result.Reachable, Is.False);
