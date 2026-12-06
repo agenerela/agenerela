@@ -26,8 +26,9 @@ const fa = require("react-icons/fa6");
 const HERE = __dirname;
 const FIG = (n) => path.join(HERE, "figures", n);
 const OUT = process.env.DECK_OUT || path.join(HERE, "Agenerela-Final-Presentation.pptx");
-// The demo video is on YouTube, in 4K (3 December): slide 12 is its poster, and its notes give the link (README, "The demo video").
-const DEMO_URL = "https://youtu.be/poYqnJrgunY";
+// The explainer video is on YouTube, in 4K (5 December): slide 12 is its poster, and its notes give the link (README, "The demo video").
+// It replaced the captioned demo video (https://youtu.be/poYqnJrgunY) on 5 December; slide 11's loop shows the game first.
+const DEMO_URL = "https://youtu.be/TU3PhVGPMEA";
 
 // ---------- design tokens ----------
 const C = {
@@ -188,7 +189,7 @@ const PARTS = [
   ["A", "Introduction", "1–5", "3:00"],
   ["B", "Requirements: then and now", "6–7", "1:45"],
   ["C", "Design updates", "8–10", "2:15"],
-  ["D", "Demo: Painted Realm (video 4:30)", "11–12", "5:40"],
+  ["D", "Demo: Painted Realm and the explainer (video 4:34)", "11–12", "5:45"],
   ["E", "GitHub repository", "13–15", "2:20"],
   ["F", "Group management, thanks", "16–19", "2:55"],
 ];
@@ -199,6 +200,7 @@ async function build() {
   const ic = {
     pen: await icon(fa.FaPenToSquare), shield: await icon(fa.FaShieldHalved), cloud: await icon(fa.FaCloud),
     repeat: await icon(fa.FaRepeat), check: await icon(fa.FaCheck), play: await icon(fa.FaPlay),
+    crown: await icon(fa.FaCrown), flag: await icon(fa.FaFlag), brush: await icon(fa.FaPaintbrush),
   };
 
 
@@ -228,7 +230,7 @@ async function build() {
       ["Introduction", "What Agenerela is, one decision through it, and our goals"],
       ["Requirements", "The six we started with, and the ones we added"],
       ["Design updates", "What the design gained, our decision records, the phase plan"],
-      ["Demo", "Painted Realm, our strategy game, in a 4½-minute video"],
+      ["Demo", "Painted Realm, our strategy game, then a 4½-minute explainer video"],
       ["GitHub", "Branches and merge rules, the work in numbers, git problems"],
       ["Group management", "Our tools, who did what, group problems, thanks"],
     ];
@@ -564,49 +566,58 @@ async function build() {
     ]);
   }
 
-  // 12 ── Demo: what to watch for ────────────────────────────────────────────
+  // 12 ── Demo: what the game looks like ────────────────────────────────────
   {
+    // Slide 11 shows the game before the explainer video, which is mostly about the framework (the lead,
+    // 5 December). Figure 4 is a silent 18 s loop cut from the overlay-free recording of run request 009:
+    // the court, turn 1, the war of turns 14 to 19 at 3x, the storyteller's event on turn 3, and back to the
+    // court, so it wraps with no jump. A GIF, because the team presents from Google Slides, and a GIF
+    // loops by itself there and in PowerPoint alike (README, "The game loop").
     const s = pres.addSlide();
-    header(s, "4 · DEMO · PAINTED REALM", "What to watch for in the demo", "D");
-    s.addImage({ path: FIG("painted-realm-storyteller.jpg"), x: 0.4, y: 1.15, w: 5.3, h: 5.3 * 1080 / 1920, altText: "Painted Realm: the storyteller's event on turn 3, with its painted picture and the model's choice behind it" });
-    text(s, "Figure 4. A frame from the demo video: the storyteller's event on turn 3, its picture painted while the game played by the framework's local image provider (Z-Image Turbo).",
-      { x: 0.4, y: 4.18, w: 5.3, h: 0.5, size: S.cap, italic: true, color: C.ink3 });
-    text(s, "ALL OF IT RUNS ON AGENERELA", { x: 5.95, y: 1.15, w: 3.7, h: 0.22, size: S.cap, bold: true, color: C.ink3, cs: 1 });
-    bullets(s, [
-      "**0:07 Rulers:** every realm is an agent with a persona",
-      "**0:28 Pictures:** portraits and banners the framework painted",
-      "**0:57 Advisor:** a plan for your turn, and what it was told",
-      "**1:30 Storyteller:** an event it invents, painted as the game plays",
-      "**1:52 A ruler's turn:** its answer, the legal moves, its memory",
-      "**2:35 War:** turns 14 to 19, sped up",
-      "**3:00 Guards:** a peace offer a guard stopped",
-      "**3:20 A tale:** a chain of events that follows your choices",
-    ], { x: 5.95, y: 1.45, w: 3.7, h: 3.3, size: S.small, gap: 5 });
-    source(s, "Times are the video's chapters [11]. Painted Realm is Demos/GreyBoxStrategy; its pictures come from Z-Image Turbo (Demos/README.md).");
+    header(s, "4 · DEMO · PAINTED REALM", "Painted Realm, our strategy game", "D");
+    const gw = 6.25, gh = gw * 9 / 16;
+    s.addShape(pres.shapes.RECTANGLE, { x: 0.38, y: 1.13, w: gw + 0.04, h: gh + 0.04, fill: { color: C.dark }, line: { color: C.dark } });
+    s.addImage({ path: FIG("painted-realm-loop.gif"), x: 0.4, y: 1.15, w: gw, h: gh, altText: "Painted Realm, looping: the court's painted portraits, the map on turn 1, armies and borders moving through a war, and a storyteller's event card" });
+    text(s, "Figure 4. Painted Realm on a loop: the court, turn 1, the war of turns 14 to 19 at three times speed, and the storyteller's event on turn 3.",
+      { x: 0.4, y: 4.7, w: gw, h: 0.36, size: S.cap, italic: true, color: C.ink3 });
+    const cards = [
+      [ic.crown, "Six realms", "Five ruled by a local model, one by you"],
+      [ic.flag, "Armies and borders", "Wars start and end, and borders move, every turn"],
+      [ic.brush, "Events and pictures", "Invented and painted while the game plays"],
+      [ic.play, "Next: the explainer", "How Agenerela runs all of it, in 4½ minutes"],
+    ];
+    for (const [i, [glyph, h, d]] of cards.entries()) {
+      const x = 6.95, y = 1.15 + i * 0.9;
+      box(s, x, y, 2.7, 0.78, C.fill);
+      await iconDot(s, x + 0.13, y + 0.19, 0.4, glyph, i === 3 ? C.dark2 : C.blue);
+      text(s, h, { x: x + 0.66, y: y + 0.1, w: 1.97, h: 0.22, size: S.small, bold: true });
+      text(s, d, { x: x + 0.66, y: y + 0.33, w: 1.97, h: 0.4, size: S.cap, color: C.ink2 });
+    }
+    source(s, "Painted Realm is Demos/GreyBoxStrategy, replaying a game played live on 1 December; pictures by Z-Image Turbo (Demos/README.md).");
     notes(s, [
-      "Thanks, Maxim. This is Painted Realm, our strategy game. There are six realms on a generated map. Five are ruled by a language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
+      "Thanks, Maxim. This is Painted Realm, our one big demo game so far. Six realms share a generated map. Five are ruled by a local language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
       "",
-      "While you watch, look for the framework, not the game. Every ruler is an agent with a persona. The pictures are painted by the framework's image provider. A storyteller invents events and links them into tales. And the guards stop a bad answer.",
+      "Every turn, armies march, wars start and end, and the borders move. A storyteller invents events like this one, and the framework paints their pictures while the game plays. The portraits of the court were painted the same way.",
       "",
-      "The video replays a game we played live, so you won't wait for the model.",
+      "Next is a short video that explains how Agenerela runs all of this, with shots from the same game. It replays a game we played live, so you won't wait for the model.",
     ]);
   }
 
   // 13 ── Demo: the video ────────────────────────────────────────────────────
   {
-    // "Demo: Painted Realm", part D (README, slide map). The video's poster, full size, and nothing
-    // else: no title, pill or page number. The presenter plays the video from YouTube in the browser;
-    // the link is the notes' first line (the lead, 3 December).
+    // "Demo: the explainer", part D (README, slide map). The explainer video's poster, its end card, full
+    // size, and nothing else: no title, pill or page number. The presenter plays the video from YouTube in
+    // the browser; the link is the notes' first line (the lead, 3 December; the explainer since 5 December).
     const s = pres.addSlide();
     slideNo++;
     s.background = { color: "000000" };
-    s.addImage({ path: FIG("painted-realm-video-poster.png"), x: 0, y: 0, w: 10, h: 5.625, altText: "Painted Realm demo video, 4:30, the title card" });
+    s.addImage({ path: FIG("agenerela-explainer-poster.png"), x: 0, y: 0, w: 10, h: 5.625, altText: "Agenerela explainer video, 4:34: the logo, \"The model chooses. The game decides.\", over a globe of agents" });
     notes(s, [
       "Video: " + DEMO_URL,
       "",
-      "Here is the video. It has music, and captions on screen explain each part. It runs about four and a half minutes.",
+      "Here is the video. It's narrated, so I'll let it speak. It runs about four and a half minutes.",
       "",
-      "That was Painted Realm. Every ruler, picture and story in it came from one Unity package. Now Tim will show how we used GitHub.",
+      "That was Agenerela. Every ruler, picture and story in Painted Realm came from that one Unity package. Now Tim will show how we used GitHub.",
     ]);
   }
 
@@ -813,7 +824,7 @@ async function build() {
       "Our **COMP 490 instructor** and the **Department of Computer Science**, California State University, Northridge, for the course and their feedback",
       "The people we interviewed for our requirements in September",
       "The engine, tools and open models we build on: **Unity**, **Ollama**, the **Qwen3.5** models, **Newtonsoft JSON**, **LLMUnity**, **ComfyUI**",
-      "The AI tools we used: **Claude Code** and **Codex** for code and review; **Z-Image Turbo**, **stable-diffusion.cpp**, **ComfyUI** and **OpenAI's image model** for game art",
+      "The AI tools we used: **Claude Code** and **Codex** for code and review; **Z-Image Turbo**, **stable-diffusion.cpp**, **ComfyUI** and **OpenAI's image model** for game art; **ElevenLabs** for the explainer's voice, music and sound",
     ], { x: 0.4, y: 1.2, w: 9.25, h: 3.5, size: S.body, gap: 14 });
     source(s, "Tool and model licences are listed in Demos/README.md and tools/comfyui/README.md.");
     notes(s, [
@@ -838,7 +849,7 @@ async function build() {
       "[8] undreamai, LLMUnity. https://github.com/undreamai/LLMUnity",
       "[9] Unity Technologies, Unity 6 (6000.3.23f1). https://unity.com",
       "[10] COMP490_L Final Presentation Template, course Google Slides, 2026.",
-      "[11] Agenerela team, \"Painted Realm: demo,\" video, 4:30, YouTube, 4 Dec. 2026. " + DEMO_URL,
+      "[11] Agenerela team, \"Agenerela: explainer,\" video, 4:34, YouTube, 5 Dec. 2026. " + DEMO_URL,
     ];
     const col = (list, x) => s.addText(list.map((r, i) => ({ text: r, options: { breakLine: i < list.length - 1 } })), {
       x, y: 1.15, w: 4.5, h: 3.85, fontFace: F.sans, fontSize: S.small, color: C.ink2, valign: "top", margin: 0,
@@ -846,7 +857,7 @@ async function build() {
     });
     col(refs.slice(0, 5), 0.4);
     col(refs.slice(5), 5.15);
-    source(s, "Every figure, chart and the video are our own work; the game's pictures in Figure 4 and the video were painted by Z-Image Turbo (Demos/README.md).");
+    source(s, "Every figure, chart and the video are our own work; the game's pictures in Figure 4 and in the video's game shots were painted by Z-Image Turbo (Demos/README.md).");
     notes(s, []);
   }
 

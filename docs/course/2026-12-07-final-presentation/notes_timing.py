@@ -1,11 +1,11 @@
 # Times each slide's script (its speaker notes) at 130 words a minute and sums each part, rounding each
-# slide to 5 s. Slide 12 adds the 271 s video. Gives the times in the README's slide map.
+# slide to 5 s. Slide 12 adds the 274 s explainer video. Gives the times in the README's slide map.
 # Run: python notes_timing.py Agenerela-Final-Presentation.pptx   (needs python-pptx)
 import sys, pptx
 
 PART = {**{n: "A" for n in range(1, 6)}, 6: "B", 7: "B", 8: "C", 9: "C", 10: "C", 11: "D", 12: "D",
         13: "E", 14: "E", 15: "E", **{n: "F" for n in range(16, 20)}}
-VIDEO = {12: 271}
+VIDEO = {12: 274}
 
 p = pptx.Presentation(sys.argv[1])
 parts = {}

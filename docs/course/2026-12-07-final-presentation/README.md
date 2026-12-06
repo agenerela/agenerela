@@ -7,10 +7,12 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 **Our own notes so far** (not the course's):
 
-- The demo is Painted Realm (`Demos/GreyBoxStrategy/`), shown as a **recorded video** of 4:30,
-  built from a replay of a game played live on 1 December, so it has no model waits. It is on
-  YouTube in 4K with music and sound, <https://youtu.be/poYqnJrgunY> (unlisted, 4 December). Slide 12 is its poster
-  alone, the link is in its speaker notes, and the presenter plays it in the browser.
+- The demo is in two steps (the lead, 5 December). Slide 11 shows Painted Realm (`Demos/GreyBoxStrategy/`)
+  itself, as an 18-second loop the presenter talks over. Slide 12 is then the **narrated explainer video**,
+  4:34, about how Agenerela runs that game, with shots from a replay of a game played live on 1 December,
+  so it has no model waits. It is on YouTube in 4K, <https://youtu.be/TU3PhVGPMEA> (unlisted, 5 December).
+  Slide 12 is its poster alone, the link is in its speaker notes, and the presenter plays it in the
+  browser. It replaced the captioned demo video of 4 December (see "The demo video").
 - What the demo should show: **how the framework serves the game**, every decision and tool in it
   that goes through the framework (rulers, personas, storyteller, advisor, guards, memory,
   observations, the decision inspector), not the game for its own sake.
@@ -19,12 +21,12 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 
 | File | What it is |
 |---|---|
-| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes (about 2 MB). Slide 12 is the demo video's poster, filling the slide; the first line of its speaker notes is the YouTube link, and the presenter plays the video in the browser, where **F** plays it full screen |
-| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint. Slide 11's source and reference [11] give the video's address. Submit the PDF you export after the team's edits, not this one |
+| `Agenerela-Final-Presentation.pptx` | The deck, 21 slides with a spoken script in the speaker notes (about 22 MB, nearly all of it slide 11's loop). Slide 12 is the explainer video's poster, filling the slide; the first line of its speaker notes is the YouTube link, and the presenter plays the video in the browser, where **F** plays it full screen |
+| `Agenerela-Final-Presentation.pdf` | A preview exported from PowerPoint. Reference [11] gives the video's address; slide 11's loop shows its first frame, the court. Submit the PDF you export after the team's edits, not this one |
 | `contact-sheet.png` | All 21 slides on one page |
 | `build-deck.js` | Builds the .pptx. Every figure and chart is drawn here as shapes, so it stays editable after the import |
-| `figures/painted-realm-storyteller.jpg` | Figure 4: a frame of the demo video at 1:40, the storyteller's event on turn 3 |
-| `figures/painted-realm-video-poster.png` | The video's poster: its first chapter at 0:03. It fills slide 12 |
+| `figures/painted-realm-loop.gif` | Figure 4, on slide 11: Painted Realm as a silent 18.4 s loop, 960 × 540 at 15 fps, 21 MB (see "The game loop") |
+| `figures/agenerela-explainer-poster.png` | The explainer's poster: its end card at 4:32, the logo and "The model chooses. The game decides." It fills slide 12 |
 | `figures/agenerela-logo-wordmark.png` | The logo and the name, for the title and Q & A slides: drawn from `tools/branding`'s traced geometry, the name in Bahnschrift as in the logo animation |
 | `numbers.md` | Every number on the slides and the command or page it came from |
 | `numbers/` | `fetch_gh.py`, `stats.py` and `months.py`, which pull and count the GitHub data |
@@ -37,7 +39,7 @@ described in [The deck](#the-deck-up-to-date-on-3-december) below.
 - title and Q & A slides on the logo's navy, with the logo and the name
 - a blue kicker over each title, and the presenter in a pill at the top right
 - a source line at the bottom of each slide
-- except slide 12, which is the demo video's poster, linked to the video: no title, pill or page number
+- except slide 12, which is the explainer video's poster, linked to the video: no title, pill or page number
 - figures drawn the way `docs/design/` draws them
 - Arial only, so Google Slides doesn't reflow the text; code names are bold, not in a code font.
   The name on the title and Q & A slides is part of the logo image, so it keeps its Bahnschrift
@@ -58,13 +60,13 @@ the placeholder text on each section slide.
 |---|---|---|
 | 1 | Title slide: "COMP 490 Senior Design Project", "Project Report for &lt;project name&gt;", the members' names, Department of Computer Science, California State University, Northridge | Slide 1: the logo and the name Agenerela as the title (the lead's choice, in place of "Project Report for Agenerela"), then the members, "COMP 490 Senior Design Project", the department and the university |
 | 2 | Outline: Introduction, Updates on Requirements, Updates on Design, Demo of Project Prototype, GitHub Repository, Group Management, Acknowledgement, References. Names need not match, and a section may take several slides | Slide 2, drawn like the October deck's outline, then the same order through slide 20 |
-| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 17:55 by the scripts (see the slide map below), with a Q & A slide (21) |
-| 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:30 |
+| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 18:00 by the scripts (see the slide map below), with a Q & A slide (21) |
+| 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:34 |
 | 5 | Less text: use diagrams, images, tables and keywords | Figures 1–5, two charts, and tables on slides 6, 7, 14, 15, 17 and 18 |
 | 6 | Format text consistently | One type scale in `build-deck.js` (`S`), used on every slide |
 | 7 | Capitalise the first word of a sentence | Every phrase on the slides starts with a capital, except names like `test` and `main` |
 | 8 | Use a larger font size for slide text (> 24 pt) | **Not met, by choice.** Titles are 26 pt, body text 14 pt and tables 11–12 pt, close to our October deck. At 24 pt, the tables the rubric's content needs would not fit. This is for the lead to decide |
-| 9 | Increase the text size in figures | Figure text is set on the slide at 10 to 14 pt rather than shrunk from an image. The one image, Figure 4, is a frame of the video |
+| 9 | Increase the text size in figures | Figure text is set on the slide at 10 to 14 pt rather than shrunk from an image. The one image, Figure 4, is the game itself, a loop of the recording |
 | 10 | Dark text; no light colours (yellow, light green, pink) in figures | Text is near-black, or white on dark. There are no yellow, light-green or pink fills |
 | 11 | Add reference information for others' work | References on slide 20, a source line on every content slide, and where the game's pictures came from in Figure 4's caption |
 | 12 | Questions may come before the end; prepare for questions on each slide | "Likely questions, by part" below gives a short answer for each part, and slide 21's notes hold the spoken answers to the likely questions |
@@ -82,8 +84,8 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 12: the recorded video, 4:30, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:40 |
-| 28 | Demo: the features, how to use the software, and how it responds to user actions | That is the video's job. Slide 11 lists what to watch for, in the video's order with its times |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 11 shows the game on a loop; slide 12 is the narrated explainer, 4:34, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:45 |
+| 28 | Demo: the features, how to use the software, and how it responds to user actions | Slide 11 shows what the game looks like and how it responds, turn by turn; the explainer then shows what the framework does for each part of it |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
 | 31 | GitHub: the work shown by commits on the branches | Slide 14: commits, merged pull requests by month and by base branch |
@@ -103,10 +105,10 @@ the placeholder text on each section slide.
 | Title and acknowledgement slides | 1, 19 |
 | Introduction (2 pts) | 3–5: what Agenerela is, one decision through it, goals |
 | Requirements and design updates (5 pts) | 6 the six initial requirements, 7 the framework features added since; 8 design then and now, 9 decision records, 10 phase plan |
-| Demo (5 pts), about 5 minutes | 11 what to watch for, 12 the video (4:30, from YouTube, full screen) |
+| Demo (5 pts), about 5 minutes | 11 the game on a loop, 12 the explainer video (4:34, from YouTube, full screen) |
 | GitHub (4 pts) | 13 branches and merge rules, 14 pull requests and commits, 15 git problems and fixes |
 | Group management (4 pts) | 16 tools (GitHub Projects), 17 contribution table and two pie charts, 18 group-work problems |
-| Figures captioned and cited | Every figure has a caption and a source line; References on slide 20. Slide 12's video has neither on screen: slide 11 introduces it, and the video's own title card names it |
+| Figures captioned and cited | Every figure has a caption and a source line; References on slide 20. Slide 12's video has neither on screen: slide 11 introduces it, its poster names it, and reference [11] cites it |
 | Accuracy | Every number is in `numbers.md`. The rubric doesn't ask for measured results, so no slide shows one; they are in the slide map's answers for questions, with n, the control and the noise floor (hard rule 2) |
 
 ### Slide map: who presents, for how long, and what to be ready for
@@ -128,12 +130,12 @@ and the pill on each slide, and this table.
 | A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 3:00 |
 | B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:45 |
 | C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
-| D | 11–12 | Demo: about 65 s of speaking and the 4:30 video | Yevhen Mishchenko | ≈ 5:40 |
+| D | 11–12 | Demo: about 70 s of speaking and the 4:34 video | Yevhen Mishchenko | ≈ 5:45 |
 | E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:20 |
 | F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
 | Everyone | 21 | Questions | | 3:00 |
 
-The estimate is about **17 minutes 55 seconds**, inside the 15 to 21 the course allows; part D is
+The estimate is about **18 minutes**, inside the 15 to 21 the course allows; part D is
 mostly the video.
 
 | Slide | Title | Presenter | Time | Sources, directions and reminders (not said) |
@@ -148,8 +150,8 @@ mostly the video.
 | 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
-| 11 | What to watch for in the demo | Yevhen | 0:45 | The list follows the video's chapters, with their times |
-| 12 | Demo: Painted Realm (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the video's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video has music and sound, and its callouts carry it, so don't talk over it; check the room's speakers before the talk. If the room has no internet, play the backup .mp4 (see "The demo video"). |
+| 11 | Painted Realm, our strategy game | Yevhen | 0:50 | The loop plays by itself, in Google Slides and in PowerPoint; talk over it. "An event like this one" is the event card, which comes about 12 s into the loop |
+| 12 | Demo: the explainer (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the explainer's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video is narrated, with music and subtitles, so don't talk over it; check the room's speakers before the talk. If the room has no internet, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:55 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,032 commits on test, merges excluded. |
 | 15 | Git problems, and our fixes | Tim → Hero | 1:05 | Sources: AGENTS.md "Lessons"; pull requests #37, #38, #41, #61, #62, #342; commit c9d6160. |
@@ -242,14 +244,46 @@ open" after the video (its hand-off is now slide 12's script, and the "Can I pla
   without a control arm and the noise floor (hard rule 2).
 - **Play the video once on the room's computer**, from the link in slide 12's notes, and check YouTube offers
   2160p (it adds 4K some time after the upload). If the room has no internet, the backup is the
-  .mp4 on a USB stick (`.scratch/final-deck/demo-video.mp4` or `demo-video-4k60.mp4` on the lead's machine).
+  .mp4 on a USB stick: `agenerela-explainer-v2-4k60.mp4` (321 MB) or `agenerela-explainer-v2-preview-1080p.mp4`
+  (28 MB), in `.scratch/explainer-animation/v2/out/` on the RTX 5080 machine, to be copied to the lead's laptop.
+- **Check slide 11's loop moves after importing the .pptx into Google Slides.** Google Slides plays
+  animated GIFs; if the import ever shows it still, insert `figures/painted-realm-loop.gif` on the slide
+  by hand (Insert → Image), in the same place.
 
-### The demo video
+### The game loop
+
+Slide 11's Figure 4, `figures/painted-realm-loop.gif`, is cut from `framework-3840x2160.mp4`, run request 009's
+recording without callouts (`docs/run-requests/009-explainer-footage/`): the same seed-7 replay as the videos,
+with every picture painted. Four pieces, joined by short fades:
+
+| Loop | Recording | What it shows |
+|---|---|---|
+| 0:00–0:05.5 | 46.0–51.5 s | The court closing on turn 1, rulers' quotes, the first armies |
+| 0:05–0:12 | 150–172 s, at 3× | The war of turns 14 to 19: armies, borders and an event card (The Fever's March) |
+| 0:12–0:15 | 81.0–84.6 s | The storyteller's event on turn 3, The Shadow at the Gates |
+| 0:15–0:18.4 | 23.4–26.8 s | The court opening, so the loop wraps to its first frame with no jump |
+
+It is a GIF, not a video, because the team presents from Google Slides, and a GIF loops by itself
+there and in PowerPoint alike. Cut at 1920 × 1080, 30 fps, then 960 × 540 at 15 fps with one palette per frame
+(`palettegen=stats_mode=diff`); a 1280-wide GIF was 35 MB. The cut and its 1080p .mp4 are in
+`.scratch/deck-game-loop/` on the RTX 5080 machine; the ffmpeg command is in that folder's README.
+
+### The explainer video
+
+`agenerela-explainer-v2-4k60.mp4`, 4:34 (274.4 s), 3840 × 2160 at 60 fps, narrated, with music and
+sound effects, -14.5 LUFS: <https://youtu.be/TU3PhVGPMEA>, uploaded by the lead on 5 December as
+unlisted and cited on slide 20 as [11]. It explains the framework first, a decision loop drawn as
+flat-vector animation, and uses Painted Realm's recorded shots as the proof, then closes on what
+other games could do with it. Narration, music and sound effects are ElevenLabs; the animation is code;
+its game shots come from run request 009. It is made in `.scratch/explainer-animation/` on the RTX 5080
+machine, with the `explainer-video` skill. It replaced the demo video below on slide 12 on 5 December.
+
+### The demo video (until 5 December)
 
 `realm-v2-1080p60.mp4`, the revised cut of 1 December: 4:31 (270.6 s), 1920 × 1080 at 60 fps,
 H.264, silent, 50 MB, with a 4K60 master of the same cut (488 MB). Made by the realm-demo-video session from a replay of a rule game played
 live on 1 December (seed 7, five `qwen3.5:4b` rulers, your realm played by its advisor). Its
-chapters, which slide 11 follows:
+chapters, which slide 11 followed until 5 December:
 
 | Time | Chapter | What the callouts point at |
 |---|---|---|
@@ -285,7 +319,7 @@ npm install pptxgenjs react react-dom react-icons sharp
 $env:NODE_PATH = "<that folder>\node_modules"; node build-deck.js
 ```
 
-The build needs no video: slide 12 is the poster, and its notes give `DEMO_URL`, set at the top of
+The build needs no video: slide 11's loop is a GIF in `figures/`, slide 12 is the poster, and its notes give `DEMO_URL`, set at the top of
 `build-deck.js`.
 
 ```powershell
