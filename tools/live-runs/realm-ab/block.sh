@@ -6,7 +6,7 @@ set -a; . /c/Unity_Projects/agenerela/.scratch/phase4-runs/runs.env; set +a
 export AGENERELA_OLLAMA_API_KEY="$AGENERELA_RUNS_API_KEY"
 export AGENERELA_OLLAMA_URL=http://192.168.1.4:11436
 OUT=$1; name=$2; seed=$3; index=$4; games=$5; arm=$6; extra=$7; max=$8; kind=watch
-WT=${WT:-/c/Unity_Projects/wt-r009}
+WT=${WT:-/c/Unity_Projects/wt-r010}
 UNITY="/c/Program Files/Unity/Hub/Editor/6000.3.23f1/Editor/Unity.exe"
 PROJECT="$(cygpath -m "$WT")/Demos/GreyBoxStrategy"
 # Tech lead, 24 Nov: before and after each block, check with degen_status that the lease is still this block's.

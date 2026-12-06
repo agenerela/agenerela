@@ -1150,6 +1150,15 @@ stability, one tax order a turn, no `raise_taxes`, a whole game, and a model cou
 
 ### Free orders, the rules (17 November; the turn rework, slice 1)
 
+**Measured on today's default game, and both stay off** (run request 010, 5 December; findings): free orders
+against the writs turn, and free orders with the economy, 20 games an arm on a generated medium world, Saga, 40 turns,
+`qwen3.5:4b`. Free orders make statements name their target less (0.740 against 0.783) and repeat word for word more
+(0.260 against 0.206), both beyond noise, and the five rulers' model time a turn grows from 14.6 to 20.2 s at the
+median and 17.0 to 28.4 s at the 90th percentile. Games have fewer wars and more peace. With the economy too, courts
+build 27 times a game, where the moves line says it pays most, and 24.1 s a turn at the median; the merchant builds most
+(15.9 a seat), the builder no more than the others (2.65). Nothing failed or timed out. Free orders change how the game
+plays, so the lead decides.
+
 The lead's direction ([`painted-realm-direction.md`](../../docs/demos/painted-realm-direction.md)): no writs, the same
 rules for human and model realms, everyone ordering on one snapshot. This first part is the rules, behind
 `GameRules.FreeOrders` (off; off is the writs turn exactly as before). The rulers deciding while you plan, and the
@@ -3281,8 +3290,11 @@ and Even hand play to the end.
 **`+event-facts`, a switch, off.** Each storyteller event goes into the framework's `FactLedger` (#295)
 instead of the turn's facts. Every country reads the news and the struck countries read their own line,
 each worded for its reader (`For(reader)`), for three turns (`StoryRules.EventFactTurns`), at most
-three event lines. Without it, an event is read once, the turn after. It was not measured: it changes
-what the rulers read, so it needs its own A/B before it can be a default (hard rule 2).
+three event lines. Without it, an event is read once, the turn after. **Measured, and it stays off**
+(run request 010, 5 December, 20 games against today's default): struck rulers name the event a fifth
+as often (0.029 against 0.157, beyond noise). Without it, the struck ruler's line is among the turn's
+facts the court's headline comes from; with it, the line is one of the ledger's observations. Nothing
+else moved beyond noise, and it costs no time.
 
 ## What the framework lacks for this game
 

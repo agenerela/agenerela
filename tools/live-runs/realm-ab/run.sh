@@ -5,7 +5,7 @@
 # Per block: take a Unity slot, then degen_lease.py run --clean around (warm qwen3.5:4b; the Unity block), release both.
 # The key is never on a command line: Unity, ollama_remote.py and degen_lease.py read it from the environment.
 REPO=/c/Unity_Projects/agenerela
-WT=${WT:-/c/Unity_Projects/wt-r009}; export WT
+WT=${WT:-/c/Unity_Projects/wt-r010}; export WT
 WIN_WT=$(cygpath -m "$WT")
 SLOT=$REPO/.scratch/unity-slot
 LEASE=/c/Users/Draga/.claude/skills/degenerator/scripts/degen_lease.py
@@ -28,7 +28,7 @@ for spec in "$@"; do
   while [ -e "$SLOT/pause" ]; do echo "$(date -Iseconds) unity-slot pause; waiting"; sleep 60; done
   until [ "$(powershell -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -d '\r')" -ge 4 ]; do echo "$(date -Iseconds) under 4 GB free; waiting"; sleep 60; done
   until { mkdir "$SLOT/held-1" 2>/dev/null && H=$SLOT/held-1; } || { mkdir "$SLOT/held-2" 2>/dev/null && H=$SLOT/held-2; }; do sleep 15; done
-  echo "phase4-runs session for request 009, GreyBoxStrategy block $name in $WT under a home-server lease, since $(date)" > "$H/owner.txt"
+  echo "phase4-runs session for request 010, GreyBoxStrategy block $name in $WT under a home-server lease, since $(date)" > "$H/owner.txt"
   # Open the project once outside the lease, so import and compile never spend lease time (23 November: t1's start
   # took 53 min on a starved laptop, past its lease).
   echo "$(date -Iseconds) block $name: opening the project outside the lease"

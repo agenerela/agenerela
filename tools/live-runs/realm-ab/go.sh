@@ -1,13 +1,13 @@
 #!/bin/sh
-# Request 009 (docs/run-requests/009-realm-economy-event-facts/): for the card owner (phase4-runs) only, which alone
+# Request 010 (docs/run-requests/010-realm-economy-event-facts/): for the card owner (phase4-runs) only, which alone
 # takes leases. Painted Realm's default game (a generated medium world, map seed 1, five personas seats, the writs
 # turn, the storyteller on Saga), qwen3.5:4b, cap 40, seeds 1-20 in blocks of 4, one lease a block, the arms
 # interleaved block by block. Skips blocks already done; stops at the first failed block, or before a block on low
 # battery or with the gate unreachable.
 #   OUT=<runs folder> WT=<run worktree> sh go.sh
 K=$(cd "$(dirname "$0")" && pwd)
-OUT=${OUT:-/c/Unity_Projects/agenerela/.scratch/r009/runs}
-export WT=${WT:-/c/Unity_Projects/wt-r009}
+OUT=${OUT:-/c/Unity_Projects/agenerela/.scratch/r010/runs}
+export WT=${WT:-/c/Unity_Projects/wt-r010}
 C="-strategyTurn writs -strategyCap 40 -strategyMap medium"
 # arm letter | -strategyArms | extra arguments | max minutes a block (four games)
 ARMS="d|default||110
@@ -40,4 +40,4 @@ done
 echo "$specs" | while IFS= read -r spec; do
   one "$spec" || { log "stopped at ${spec%%|*}"; exit 1; }
 done
-log "=== request 009 runs done"
+log "=== request 010 runs done"

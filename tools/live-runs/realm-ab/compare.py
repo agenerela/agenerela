@@ -1,4 +1,4 @@
-"""Painted Realm A/B runs, paired by seed: arms against a control, from blocks of several games (#20, request 009).
+"""Painted Realm A/B runs, paired by seed: arms against a control, from blocks of several games (#20, request 010).
 
     python -I -X utf8 tools/live-runs/realm-ab/compare.py <runs> --control d --arms f,e,x [--limit 1600]
 

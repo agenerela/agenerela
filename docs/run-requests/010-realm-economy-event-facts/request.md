@@ -1,6 +1,6 @@
-# 009: Painted Realm's economy and `+event-facts`, each against today's default
+# 010: Painted Realm's economy and `+event-facts`, each against today's default
 
-Status: open, 30 November 2026 (realm-economy-default session; played by phase4-runs, after request 008)
+Status: done, 5 December 2026 (played as 009 by phase4-runs; renumbered 010, see [results](results.md))
 
 **Why.** Two built pieces of Painted Realm (#20) are still off because nothing has measured them in today's game:
 
@@ -53,13 +53,13 @@ Seeds 1–20, four a block, the arms interleaved block by block:
 on Classic, so f and e blocks may take about an hour. About 15 hours in all; the smoke game says more. Report the smoke
 game and d1 to x1 before going on.
 
-**The kit:** [`tools/live-runs/realm-ab/`](../../tools/live-runs/realm-ab/): `go.sh` plays every block above in order
+**The kit:** [`tools/live-runs/realm-ab/`](../../../tools/live-runs/realm-ab/): `go.sh` plays every block above in order
 (the smoke game first), skipping blocks already done; `run.sh` and `block.sh` are #426's kit (the phase4-runs
 `rows/run2.sh` and `block2.sh`) with the worktree from `WT`, the lease note `agenerela realm-ab <block>` and the lease
 check matching it. `OUT=<runs folder> WT=<run worktree> sh go.sh`.
 
 **Code.** `test` at `9858f190` or later: every arm is in the code already, so no pull request needs to merge first.
-Check out a fresh short-path worktree (`C:\Unity_Projects\wt-r009`) at that commit; `run.sh` opens the project outside
+Check out a fresh short-path worktree (`C:\Unity_Projects\wt-r010`) at that commit; `run.sh` opens the project outside
 each lease. Record the commit.
 
 **Machine.** The home server (RTX 4070 SUPER) through its gate, the card owner's client `agenerela-runs`, one clean

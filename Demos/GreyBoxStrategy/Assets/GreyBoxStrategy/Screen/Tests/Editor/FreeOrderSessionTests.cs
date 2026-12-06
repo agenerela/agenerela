@@ -60,7 +60,7 @@ namespace GreyBoxStrategy.Screen.Tests
         {
             // The dev menu's stand-in rulers (writs-rule-world ... scripted) once picked from every legal court order, so a
             // court's later request could get a second building in a province its first order built in: the schema guard
-            // turned it away (30 November, the in-game check of request 009).
+            // turned it away (30 November, the in-game check of request 010).
             var setup = GameSetup.Writs(1, GameSetup.GeneratedMapId);
             setup.Countries = 5;
             setup.Generator = new MapSettings { Size = MapSize.Medium };

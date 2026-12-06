@@ -1,6 +1,6 @@
 # Painted Realm A/B runs, paired by seed
 
-The kit for [request 009](../../../docs/run-requests/009-realm-economy-event-facts/request.md): Painted Realm's
+The kit for [request 010](../../../docs/run-requests/010-realm-economy-event-facts/request.md): Painted Realm's
 default game against arms that change one thing, `qwen3.5:4b`, seeds in blocks of four, one clean lease a block on the
 home server (RTX 4070 SUPER). **For the card owner only** (the phase4-runs session), which alone takes leases.
 
