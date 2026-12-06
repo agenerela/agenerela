@@ -82,6 +82,209 @@ namespace Agenerela.Tests
 
         // ---- The request ----------------------------------------------------------------------
 
+        // ---- Config inspection (#173): the same fake HTTP handler, never a real Ollama ----------
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ConfigCheckReportsMissingOrPulledModel(bool pulled)
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                config.Model = "qwen3.5:2b";
+                var handler = ScriptedHandler.Replying("{\"version\":\"test\",\"models\":" +
+                    (pulled ? "[{\"name\":\"qwen3.5:2b\",\"size\":123}]" : "[]") + "}");
+                var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
+                Assert.That(result.Reachable, Is.True);
+                Assert.That(result.ModelReady, Is.EqualTo(pulled));
+                Assert.That(result.Message, Is.EqualTo(pulled ? "Connected · qwen3.5:2b is pulled" :
+                    "qwen3.5:2b is not pulled: run ollama pull qwen3.5:2b"));
+                Assert.That(handler.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
+                Assert.That(handler.Requests.Select(r => r.Uri.AbsolutePath),
+                    Is.EqualTo(new[] { "/api/version", "/api/tags" }), "No generation, pulling or residency request.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [Test]
+        public async Task ConfigCheckSaysOllamaIsNotRunning()
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                var handler = ScriptedHandler.Throwing(new HttpRequestException("a raw transport error"));
+                var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
+                Assert.That(result.Reachable, Is.False);
+                Assert.That(result.ModelReady, Is.False);
+                Assert.That(result.Message, Is.EqualTo("Ollama is not running"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [TestCase(HttpStatusCode.Unauthorized, "Ollama rejected the check. Check access and API Key Variable.")]
+        [TestCase(HttpStatusCode.ServiceUnavailable, "Ollama is busy. Try Test connection again shortly.")]
+        [TestCase(HttpStatusCode.InternalServerError, "Ollama could not complete the check. Check the server and try again.")]
+        public async Task ConfigCheckNeverEchoesAKeyAndDoesNotRetry(HttpStatusCode status, string message)
+        {
+            const string variable = "AGENERELA_TEST_INSPECTION_KEY";
+            const string key = "private-test-key-never-display";
+            string old = Environment.GetEnvironmentVariable(variable);
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                Environment.SetEnvironmentVariable(variable, key);
+                config.ApiKeyVariable = variable;
+                config.Retry = RetryPolicy.Patient;
+                var handler = ScriptedHandler.Replying("{\"error\":\"" + key + "\"}", status);
+                var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
+                Assert.That(result.Reachable, Is.True);
+                Assert.That(result.ModelReady, Is.False);
+                Assert.That(result.Message, Is.EqualTo(message));
+                Assert.That(result.Message, Does.Not.Contain(key));
+                Assert.That(handler.Requests, Has.Count.EqualTo(1));
+                Assert.That(handler.Requests[0].Authorization, Is.EqualTo("Bearer " + key));
+                Assert.That(config.Retry.MaxAttempts, Is.EqualTo(RetryPolicy.Patient.MaxAttempts));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(variable, old);
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public async Task ConfigCheckRedactsAKeyEvenIfItWasAlsoPastedIntoTheModelField()
+        {
+            const string variable = "AGENERELA_TEST_INSPECTION_KEY";
+            const string key = "private-test-key-never-display";
+            string old = Environment.GetEnvironmentVariable(variable);
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                Environment.SetEnvironmentVariable(variable, key);
+                config.ApiKeyVariable = variable;
+                config.Model = key;
+                var result = await Fixtures.NotCancelled(config.CheckAsync(
+                    ScriptedHandler.Replying("{\"version\":\"test\",\"models\":[]}"), CancellationToken.None));
+                Assert.That(result.Message, Does.Not.Contain(key));
+                Assert.That(result.Message, Does.Contain("[redacted]"));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(variable, old);
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [TestCase("not json")]
+        [TestCase("{\"version\":\"test\",\"models\":{}}")]
+        public async Task ConfigCheckReportsMalformedRepliesWithoutQuotingThem(string reply)
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                var result = await Fixtures.NotCancelled(config.CheckAsync(ScriptedHandler.Replying(reply), CancellationToken.None));
+                Assert.That(result.Reachable, Is.True);
+                Assert.That(result.ModelReady, Is.False);
+                Assert.That(result.Message, Is.EqualTo("The server did not return an Ollama response. Check the endpoint."));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [Test]
+        public async Task ConfigCheckUsesEditedValuesWithoutReplacingTheCachedProviderAndAcceptsLatestAlias()
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                var live = config.Provider;
+                config.Model = "qwen3.5";
+                var result = await Fixtures.NotCancelled(config.CheckAsync(
+                    ScriptedHandler.Replying("{\"version\":\"test\",\"models\":[{\"name\":\"qwen3.5:latest\"}]}"),
+                    CancellationToken.None));
+                Assert.That(result.ModelReady, Is.True);
+                Assert.That(result.Message, Is.EqualTo("Connected · qwen3.5 is pulled"));
+                Assert.That(config.Provider, Is.SameAs(live));
+                Assert.That(((OllamaProvider)live).Model, Is.EqualTo(new OllamaSettings().Model));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [Test]
+        public async Task ConfigCheckRejectsInvalidSettingsWithoutSendingOrEchoingThem()
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                config.Endpoint = "https://example.invalid/?key=secret";
+                var handler = ScriptedHandler.Replying("{}");
+                var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
+                Assert.That(result.Reachable, Is.False);
+                Assert.That(result.ModelReady, Is.False);
+                Assert.That(result.Message, Does.StartWith("Ollama configuration is invalid."));
+                Assert.That(result.Message, Does.Not.Contain("secret"));
+                Assert.That(handler.Requests, Is.Empty);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [Test]
+        public async Task ConfigCheckTimesOutRatherThanHanging()
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                config.TimeoutSeconds = 0.02f;
+                var handler = ScriptedHandler.Hanging();
+                var result = await Fixtures.NotCancelled(config.CheckAsync(handler, CancellationToken.None));
+                Assert.That(result.ModelReady, Is.False);
+                Assert.That(result.Message, Is.EqualTo("Ollama did not answer in time. Try Test connection again."));
+                Assert.That(handler.Aborted, Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ConfigCheckPropagatesCancellation(bool beforeSending)
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            using var cancellation = new CancellationTokenSource();
+            try
+            {
+                var handler = ScriptedHandler.Hanging();
+                if (beforeSending) { cancellation.Cancel(); }
+                var pending = ExpectCheckCancellation(config.CheckAsync(handler, cancellation.Token));
+                cancellation.Cancel();
+                Assert.That(await Fixtures.NotCancelled(pending), Is.True);
+                Assert.That(handler.Requests.Count, Is.EqualTo(beforeSending ? 0 : 1));
+                if (!beforeSending) { Assert.That(handler.Aborted, Is.True); }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        private static async Awaitable<bool> ExpectCheckCancellation(Awaitable<ProviderCheckResult> pending)
+        {
+            try { await pending; return false; }
+            catch (OperationCanceledException) { return true; }
+        }
+
+        [Test]
+        public async Task ConfigModelListWorksWithAnEmptySelectionAndDoesNotChangeIt()
+        {
+            var config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            try
+            {
+                config.Model = "";
+                var handler = ScriptedHandler.Replying("{\"models\":[{\"name\":\"qwen3.5:2b\"}]}");
+                var result = await Fixtures.NotCancelled(config.ListModelsAsync(handler, CancellationToken.None));
+                Assert.That(result.Select(m => m.Name), Is.EqualTo(new[] { "qwen3.5:2b" }));
+                Assert.That(config.Model, Is.Empty);
+                Assert.That(handler.Requests.Single().Uri.AbsolutePath, Is.EqualTo("/api/tags"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
         [Test]
         public async Task TheVillageGuardRequestIsTheGoldenBody()
         {

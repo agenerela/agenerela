@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading;
 using UnityEngine;
 
 namespace Agenerela.Providers
@@ -84,6 +87,82 @@ namespace Agenerela.Providers
                  "such as AGENERELA_OLLAMA_API_KEY. Empty for a local Ollama. The key itself is never " +
                  "stored in the asset. Restart Unity, and Unity Hub, after setting the variable.")]
         public string ApiKeyVariable = "";
+
+        /// <summary>
+        /// Checks the server and whether this config's model is pulled. It neither runs nor loads a
+        /// model, and never changes the provider an agent holds. One attempt, at most five seconds
+        /// per request, even when the config's decisions use patient retries.
+        /// </summary>
+        public override Awaitable<ProviderCheckResult> CheckAsync(CancellationToken ct = default)
+        {
+            return CheckAsync(null, ct);
+        }
+
+        // The same fake-handler seam as OllamaProviderTests; production creates its own handler.
+        internal async Awaitable<ProviderCheckResult> CheckAsync(HttpMessageHandler handler, CancellationToken ct)
+        {
+            using (handler = handler ?? new HttpClientHandler())
+            {
+                ct.ThrowIfCancellationRequested();
+                OllamaProvider inspection;
+                try
+                {
+                    inspection = new OllamaProvider(InspectionSettings(), handler);
+                }
+                catch (ArgumentException)
+                {
+                    // A config can contain a secret in any string; do not quote an exception.
+                    return new ProviderCheckResult(false, false,
+                        "Ollama configuration is invalid. Check the endpoint, model, request settings and API Key Variable.");
+                }
+
+                try
+                {
+                    return await inspection.CheckConnectionAsync(ct);
+                }
+                finally
+                {
+                    inspection.DisposeInspection();
+                }
+            }
+        }
+
+        // Editor discovery uses the current edited values too, not the Play-mode cached provider.
+        // IModelLifecycle owns the HTTP call. An empty model must not prevent choosing one.
+        internal Awaitable<IReadOnlyList<ModelInfo>> ListModelsAsync(CancellationToken ct)
+        {
+            return ListModelsAsync(null, ct);
+        }
+
+        internal async Awaitable<IReadOnlyList<ModelInfo>> ListModelsAsync(HttpMessageHandler handler, CancellationToken ct)
+        {
+            using (handler = handler ?? new HttpClientHandler())
+            {
+                ct.ThrowIfCancellationRequested();
+                var settings = InspectionSettings();
+                if (string.IsNullOrWhiteSpace(settings.Model))
+                {
+                    settings.Model = Defaults.Model;
+                }
+                var inspection = new OllamaProvider(settings, handler);
+                try
+                {
+                    return await inspection.ListModelsAsync(ct);
+                }
+                finally
+                {
+                    inspection.DisposeInspection();
+                }
+            }
+        }
+
+        private OllamaSettings InspectionSettings()
+        {
+            var settings = ToSettings();
+            settings.TimeoutSeconds = Math.Min(settings.TimeoutSeconds, 5f);
+            settings.Retry = RetryPolicy.None;
+            return settings;
+        }
 
         /// <summary>
         /// This config's values as <see cref="OllamaSettings"/>, a new object each call, with

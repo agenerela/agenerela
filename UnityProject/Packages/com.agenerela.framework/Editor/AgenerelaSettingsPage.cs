@@ -1,7 +1,11 @@
+using System;
 using System.IO;
+using Agenerela.Editor.UI;
 using Agenerela.Providers;
 using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Agenerela.Editor
 {
@@ -17,6 +21,7 @@ namespace Agenerela.Editor
     /// </remarks>
     internal static class AgenerelaSettingsPage
     {
+        internal const string ProviderAssetPath = "Assets/Agenerela/OllamaLocal.asset";
         internal const string SettingsPath = "Project/Agenerela";
         internal const string AssetPath = "Assets/Agenerela/Resources/" + AgenerelaSettings.ResourceName + ".asset";
 
@@ -54,99 +59,186 @@ namespace Agenerela.Editor
             return new SettingsProvider(SettingsPath, SettingsScope.Project)
             {
                 label = "Agenerela",
-                guiHandler = _ => Draw(),
+                activateHandler = (_, root) => root.Add(CreateView()),
                 keywords = new[] { "Agenerela", "Provider", "Default Provider", "Model", "Ollama", "Evaluation", "Arm A", "Arm B",
                                    "Profile", "Development", "Production" },
             };
         }
 
-        private static void Draw()
+        internal static VisualElement CreateView(string settingsAt = AssetPath, string providerAt = ProviderAssetPath)
         {
-            var settings = Find();
-            var current = settings != null ? settings.DefaultProvider : null;
-
-            bool readOnly = settings != null && IsReadOnly(settings);
-
-            EditorGUILayout.Space();
-            EditorGUI.BeginChangeCheck();
-            ProviderConfig chosen;
-            using (new EditorGUI.DisabledScope(readOnly))
-            {
-                chosen = (ProviderConfig)EditorGUILayout.ObjectField(DefaultLabel, current, typeof(ProviderConfig), false);
-            }
-
-            if (EditorGUI.EndChangeCheck() && !readOnly)
-            {
-                settings = SetDefault(chosen, AssetPath);
-            }
-
-            if (readOnly)
-            {
-                EditorGUILayout.HelpBox(
-                    "These settings are in a read-only package, so they cannot be changed here. Move " +
-                    AgenerelaSettings.ResourceName + ".asset into a Resources folder under Assets, and " +
-                    "remove the package's copy: a project keeps exactly one.",
-                    MessageType.Warning);
-            }
-
-            if (chosen == null)
-            {
-                EditorGUILayout.HelpBox(
-                    "No default: an agent without a provider config of its own cannot decide. Create one with " +
-                    "Create → Agenerela → Ollama Provider, and choose it here.",
-                    MessageType.Info);
-            }
-
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Profiles", EditorStyles.boldLabel);
-            if (settings != null)
-            {
-                DrawProfiles(settings, readOnly);
-            }
-            else if (GUILayout.Button("Create Settings for Profiles", GUILayout.Width(220)))
-            {
-                settings = CreateSettings(AssetPath);
-            }
-
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Evaluation", EditorStyles.boldLabel);
-            settings = ArmField(settings, ArmALabel, Slot.ArmA, readOnly);
-            settings = ArmField(settings, ArmBLabel, Slot.ArmB, readOnly);
-            EditorGUILayout.HelpBox(
-                "An A/B run asks every prompt of a set in arm A and in arm B, in one session: two configs, " +
-                "or one config twice with different options, such as the grounding guard off. Arms on two " +
-                "models must run one after the other (hard rule 3).",
-                MessageType.None);
-
-            if (settings != null)
-            {
-                EditorGUILayout.LabelField("Saved in", AssetDatabase.GetAssetPath(settings), EditorStyles.miniLabel);
-            }
+            return new SettingsView(settingsAt, providerAt);
         }
 
-        // The profile fields through a SerializedObject, which records the undo and marks the asset
-        // dirty; saved at once, as the provider slots are.
-        private static void DrawProfiles(AgenerelaSettings settings, bool readOnly)
+        // A stable tree: refreshing values does not steal focus or rebuild a field being edited.
+        private sealed class SettingsView : ScrollView
         {
-            var serialized = new SerializedObject(settings);
-            using (new EditorGUI.DisabledScope(readOnly))
+            private readonly string settingsAt;
+            private readonly string providerAt;
+            private readonly ObjectField defaultProvider;
+            private readonly ObjectField development;
+            private readonly ObjectField production;
+            private readonly EnumField editorUses;
+            private readonly ObjectField armA;
+            private readonly ObjectField armB;
+            private readonly VisualElement profiles;
+            private readonly Button createProfiles;
+            private readonly Button createDefault;
+            private readonly ProblemBox noDefault;
+            private readonly ProblemBox readOnly;
+            private readonly ProblemBox saveProblem;
+            private readonly Label active;
+            private readonly Label savedIn;
+
+            internal SettingsView(string settingsAt, string providerAt)
             {
-                EditorGUILayout.PropertyField(serialized.FindProperty(nameof(AgenerelaSettings.Development)), DevelopmentLabel);
-                EditorGUILayout.PropertyField(serialized.FindProperty(nameof(AgenerelaSettings.Production)), ProductionLabel);
-                EditorGUILayout.PropertyField(serialized.FindProperty(nameof(AgenerelaSettings.EditorProfile)), EditorProfileLabel);
+                this.settingsAt = settingsAt;
+                this.providerAt = providerAt;
+                name = "agenerela-settings";
+                AgenerelaStyles.Apply(this);
+                Add(new SectionTitle("Provider"));
+                defaultProvider = ProviderField(DefaultLabel, Slot.Default, "default-provider");
+                Add(ProviderConfigEditor.Text("An agent uses its own provider, then the project default. " +
+                    "An active settings profile can supply the project provider.", "provider-resolution"));
+                noDefault = new ProblemBox("") { name = "no-default" };
+                Add(noDefault);
+                createDefault = AgenerelaButtons.Primary("Create an Ollama provider and make it the default", () => Save(() =>
+                {
+                    var config = CreateOllamaDefault(providerAt, settingsAt);
+                    Selection.activeObject = config;
+                    EditorGUIUtility.PingObject(config);
+                }));
+                createDefault.name = "create-default";
+                Add(createDefault);
+                readOnly = new ProblemBox("These settings are in a read-only package, so they cannot be changed here. " +
+                    "Move " + AgenerelaSettings.ResourceName + ".asset into a Resources folder under Assets, and " +
+                    "remove the package's copy: a project keeps exactly one.") { name = "read-only-settings" };
+                Add(readOnly);
+                saveProblem = new ProblemBox("", ProblemSeverity.Error) { name = "save-problem" };
+                Show(saveProblem, false);
+                Add(saveProblem);
+
+                Add(new SectionTitle("Profiles"));
+                createProfiles = new Button(() => Save(() => CreateSettings(settingsAt)))
+                    { text = "Create Settings for Profiles", name = "create-profiles" };
+                Add(createProfiles);
+                profiles = new VisualElement { name = "profiles" };
+                development = ProfileField(DevelopmentLabel, nameof(AgenerelaSettings.Development));
+                production = ProfileField(ProductionLabel, nameof(AgenerelaSettings.Production));
+                profiles.Add(development);
+                profiles.Add(production);
+                editorUses = new EnumField(EditorProfileLabel.text, ProfileChoice.Automatic)
+                    { tooltip = EditorProfileLabel.tooltip, name = "editor-profile" };
+                editorUses.RegisterValueChangedCallback(evt => Save(() =>
+                    EditProfile(settings => settings.EditorProfile = (ProfileChoice)evt.newValue)));
+                profiles.Add(editorUses);
+                active = ProviderConfigEditor.Text("", "active-profile");
+                profiles.Add(active);
+                Add(profiles);
+
+                Add(new SectionTitle("Evaluation"));
+                armA = ProviderField(ArmALabel, Slot.ArmA, "arm-a");
+                armB = ProviderField(ArmBLabel, Slot.ArmB, "arm-b");
+                Add(ProviderConfigEditor.Text("An A/B run asks every prompt of a set in arm A and in arm B, " +
+                    "in one session: two configs, or one config twice with different options, such as the " +
+                    "grounding guard off. Arms on two models must run one after the other (hard rule 3)."));
+                savedIn = ProviderConfigEditor.Text("", "saved-in");
+                savedIn.AddToClassList("ag-muted");
+                Add(savedIn);
+                Refresh();
+                // Scheduled work stops automatically when the page leaves its panel. Undo and edits
+                // made in another Inspector are picked up without a static event retaining this view.
+                schedule.Execute(Refresh).Every(250);
             }
 
-            if (!readOnly && serialized.ApplyModifiedProperties())
+            private ObjectField ProviderField(GUIContent label, Slot slot, string fieldName)
             {
+                var field = new ObjectField(label.text)
+                    { objectType = typeof(ProviderConfig), allowSceneObjects = false, tooltip = label.tooltip, name = fieldName };
+                field.RegisterValueChangedCallback(evt => Save(() => Set(slot, (ProviderConfig)evt.newValue, settingsAt)));
+                Add(field);
+                return field;
+            }
+
+            private ObjectField ProfileField(GUIContent label, string property)
+            {
+                var field = new ObjectField(label.text)
+                    { objectType = typeof(AgenerelaProfile), allowSceneObjects = false, tooltip = label.tooltip, name = property };
+                field.RegisterValueChangedCallback(evt => Save(() => EditProfile(settings =>
+                {
+                    if (property == nameof(AgenerelaSettings.Development))
+                    {
+                        settings.Development = (AgenerelaProfile)evt.newValue;
+                    }
+                    else
+                    {
+                        settings.Production = (AgenerelaProfile)evt.newValue;
+                    }
+                })));
+                return field;
+            }
+
+            private void EditProfile(Action<AgenerelaSettings> edit)
+            {
+                var settings = Find();
+                if (settings == null || IsReadOnly(settings))
+                {
+                    return;
+                }
+                Undo.RecordObject(settings, "Set Agenerela Profile");
+                edit(settings);
+                EditorUtility.SetDirty(settings);
                 AssetDatabase.SaveAssetIfDirty(settings);
             }
 
-            var active = AgenerelaSettings.ActiveProvider;
-            EditorGUILayout.HelpBox(
-                $"Active now: {AgenerelaSettings.ActiveProfileKind}. {AgenerelaSettings.ActiveProfileReason} " +
-                $"Agents without a config of their own use {(active != null ? active.name : "nothing")}. " +
-                "Keys never go in a profile or a config: a config names the environment variable that holds one.",
-                MessageType.None);
+            private void Save(Action change)
+            {
+                try
+                {
+                    change();
+                    Show(saveProblem, false);
+                }
+                catch (Exception)
+                {
+                    saveProblem.Message = "Could not save Agenerela settings. Check that the asset paths are writable.";
+                    Show(saveProblem, true);
+                }
+                Refresh();
+            }
+
+            private void Refresh()
+            {
+                var settings = Find();
+                bool immutable = settings != null && IsReadOnly(settings);
+                var current = settings != null ? settings.DefaultProvider : null;
+                defaultProvider.SetValueWithoutNotify(current);
+                development.SetValueWithoutNotify(settings != null ? settings.Development : null);
+                production.SetValueWithoutNotify(settings != null ? settings.Production : null);
+                editorUses.SetValueWithoutNotify(settings != null ? settings.EditorProfile : ProfileChoice.Automatic);
+                armA.SetValueWithoutNotify(settings != null ? settings.EvaluationArmA : null);
+                armB.SetValueWithoutNotify(settings != null ? settings.EvaluationArmB : null);
+                foreach (var field in new VisualElement[] { defaultProvider, profiles, armA, armB, createDefault, createProfiles })
+                {
+                    field.SetEnabled(!immutable);
+                }
+
+                var resolved = AgenerelaSettings.ActiveProvider;
+                noDefault.Message = resolved == null
+                    ? "No default: an agent without a provider config of its own cannot decide."
+                    : "No default provider is set. The active profile currently supplies a provider.";
+                Show(noDefault, current == null);
+                Show(createDefault, current == null);
+                Show(readOnly, immutable);
+                Show(profiles, settings != null);
+                Show(createProfiles, settings == null);
+                active.text = $"Active now: {AgenerelaSettings.ActiveProfileKind}. {AgenerelaSettings.ActiveProfileReason} " +
+                    $"Agents without a config of their own use {(resolved != null ? resolved.name : "nothing")}. " +
+                    "Keys never go in a profile or a config: a config names the environment variable that holds one.";
+                savedIn.text = settings != null ? "Saved in " + AssetDatabase.GetAssetPath(settings) : "";
+            }
+
+            private static void Show(VisualElement element, bool visible) =>
+                element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Creates the settings at <paramref name="createAt"/>, or returns the project's own.</summary>
@@ -157,25 +249,82 @@ namespace Agenerela.Editor
             {
                 return settings;
             }
-
+            ValidateAssetPath(createAt);
+            if (AssetDatabase.LoadMainAssetAtPath(createAt) != null || File.Exists(createAt))
+            {
+                throw new InvalidOperationException("The settings path is occupied by another asset.");
+            }
             CreateFolders(Path.GetDirectoryName(createAt).Replace('\\', '/'));
             settings = ScriptableObject.CreateInstance<AgenerelaSettings>();
             AssetDatabase.CreateAsset(settings, createAt);
+            Undo.RegisterCreatedObjectUndo(settings, "Create Agenerela Settings");
             return settings;
         }
 
-        private static AgenerelaSettings ArmField(AgenerelaSettings settings, GUIContent label, Slot slot, bool readOnly)
+        /// <summary>Creates a uniquely named Ollama config and assigns only the missing default.</summary>
+        internal static ProviderConfig CreateOllamaDefault(string providerAt, string settingsAt)
         {
-            var current = settings == null ? null : slot == Slot.ArmA ? settings.EvaluationArmA : settings.EvaluationArmB;
-            EditorGUI.BeginChangeCheck();
-            ProviderConfig chosen;
-            using (new EditorGUI.DisabledScope(readOnly))
+            var before = Find();
+            if (before != null && before.DefaultProvider != null)
             {
-                chosen = (ProviderConfig)EditorGUILayout.ObjectField(label, current, typeof(ProviderConfig), false);
+                return before.DefaultProvider;
             }
-
-            return EditorGUI.EndChangeCheck() && !readOnly ? Set(slot, chosen, AssetPath) ?? settings : settings;
+            if (before != null && IsReadOnly(before))
+            {
+                throw new InvalidOperationException("The Agenerela settings are in a read-only package.");
+            }
+            ValidateAssetPath(providerAt);
+            ValidateAssetPath(settingsAt);
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Create Ollama Provider and Default");
+            OllamaProviderConfig config = null;
+            AgenerelaSettings settings = null;
+            string uniquePath = null;
+            try
+            {
+                settings = CreateSettings(settingsAt);
+                CreateFolders(Path.GetDirectoryName(providerAt).Replace('\\', '/'));
+                uniquePath = AssetDatabase.GenerateUniqueAssetPath(providerAt);
+                config = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+                AssetDatabase.CreateAsset(config, uniquePath);
+                Undo.RegisterCreatedObjectUndo(config, "Create Ollama Provider");
+                SetDefault(config, settingsAt);
+                Undo.FlushUndoRecordObjects();
+                Undo.CollapseUndoOperations(group);
+                return config;
+            }
+            catch
+            {
+                Undo.RevertAllDownToGroup(group);
+                if (config != null)
+                {
+                    if (AssetDatabase.Contains(config))
+                    {
+                        AssetDatabase.DeleteAsset(uniquePath);
+                    }
+                    else
+                    {
+                        UnityEngine.Object.DestroyImmediate(config);
+                    }
+                }
+                if (before == null && settings != null && AssetDatabase.Contains(settings))
+                {
+                    AssetDatabase.DeleteAsset(settingsAt);
+                }
+                throw;
+            }
         }
+
+        private static void ValidateAssetPath(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !path.StartsWith("Assets/", StringComparison.Ordinal)
+                || !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase) || path.Contains("..") || path.Contains('\\'))
+            {
+                throw new ArgumentException("Choose an .asset path under Assets.", nameof(path));
+            }
+        }
+
 
         /// <summary>The project's settings, found the way a player finds them; null when there are none.</summary>
         internal static AgenerelaSettings Find()
@@ -216,9 +365,7 @@ namespace Agenerela.Editor
                     return null;
                 }
 
-                CreateFolders(Path.GetDirectoryName(createAt).Replace('\\', '/'));
-                settings = ScriptableObject.CreateInstance<AgenerelaSettings>();
-                AssetDatabase.CreateAsset(settings, createAt);
+                settings = CreateSettings(createAt);
             }
 
             switch (slot)

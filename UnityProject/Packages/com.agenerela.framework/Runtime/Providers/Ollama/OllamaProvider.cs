@@ -494,6 +494,60 @@ namespace Agenerela.Providers
 
         // ---- Model lifecycle (DR-019) -----------------------------------------------------------
 
+        // Used only by a config's short-lived inspection provider. Never dispose an agent's cached
+        // provider: its decisions may still be using this client.
+        internal void DisposeInspection() => client.Dispose();
+
+        internal async Awaitable<ProviderCheckResult> CheckConnectionAsync(CancellationToken ct)
+        {
+            bool reachable = false;
+            try
+            {
+                await ReadVersionAsync(ct);
+                reachable = true;
+                var installed = await ListModelsAsync(ct);
+                ct.ThrowIfCancellationRequested();
+                bool ready = false;
+                foreach (var entry in installed)
+                {
+                    ready |= SameModel(entry.Name, model);
+                }
+
+                // Even a model field accidentally containing the key must not echo it to the UI.
+                string label = model;
+                string key = client.DefaultRequestHeaders.Authorization?.Parameter;
+                if (!string.IsNullOrEmpty(key))
+                {
+                    label = label.Replace(key, "[redacted]");
+                }
+
+                return new ProviderCheckResult(true, ready, ready
+                    ? $"Connected · {label} is pulled"
+                    : $"{label} is not pulled: run ollama pull {label}");
+            }
+            catch (ProviderException e)
+            {
+                ct.ThrowIfCancellationRequested();
+                // Fixed messages deliberately exclude response bodies, addresses and exceptions,
+                // all of which may contain credentials, including a key echoed by a proxy.
+                switch (e.Kind)
+                {
+                    case ProviderErrorKind.Unreachable:
+                        return new ProviderCheckResult(reachable, false, "Ollama is not running");
+                    case ProviderErrorKind.Timeout:
+                        return new ProviderCheckResult(reachable, false, "Ollama did not answer in time. Try Test connection again.");
+                    case ProviderErrorKind.Rejected:
+                        return new ProviderCheckResult(true, false, "Ollama rejected the check. Check access and API Key Variable.");
+                    case ProviderErrorKind.RateLimited:
+                        return new ProviderCheckResult(true, false, "Ollama is busy. Try Test connection again shortly.");
+                    case ProviderErrorKind.MalformedResponse:
+                        return new ProviderCheckResult(true, false, "The server did not return an Ollama response. Check the endpoint.");
+                    default:
+                        return new ProviderCheckResult(true, false, "Ollama could not complete the check. Check the server and try again.");
+                }
+            }
+        }
+
         /// <summary>
         /// The models the server has pulled, from <c>/api/tags</c>, with their sizes on disk. Ollama
         /// names each with its tag, so <c>qwen3.5</c> is listed as <c>qwen3.5:latest</c>.

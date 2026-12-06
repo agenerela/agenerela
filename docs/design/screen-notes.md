@@ -283,7 +283,7 @@ inline · ⑥ labelling blind · ⑦ one file per person · ⑧ agreement · ⑨
 ## Screen 9 — Provider config
 
 **Image:** `png/09-provider-config.png`
-**Status:** proposal for #173; awaiting lead approval before implementation.
+**Status:** approved by the requester on 6 December 2026, before implementation of #173.
 
 This develops workflow figure 2 into an Inspector for `ProviderConfig`, with Ollama's
 current fields grouped under Connection, Model, Generation and Requests. No existing
@@ -292,8 +292,8 @@ generation foldout (Token Probabilities, Token Alternatives, Think and Keep Thin
 and the expandable retry policy all remain. Backend is the asset's type,
 not an editable choice. API key values never appear in fields or check messages.
 
-The Model control offers the pulled models and a custom text entry. Opening the Inspector
-may refresh the list, and Refresh list explicitly reloads it. Neither operation overwrites
+The Model control offers the pulled models and a custom text entry. Refresh list explicitly
+loads the list; opening the Inspector alone sends no request. Refresh never overwrites
 the selected model. Offline, empty-list and unlisted-model states retain free text.
 The runtime's model lifecycle capability supplies the list; Editor code owns no HTTP paths.
 
@@ -320,7 +320,7 @@ or a claim about which Development/Production profile currently resolves.
 ## Screen 10 — Project Settings
 
 **Image:** `png/10-project-settings.png`
-**Status:** proposal for #173; awaiting lead approval before implementation.
+**Status:** approved by the requester on 6 December 2026, before implementation of #173.
 
 The empty page offers **Create an Ollama provider and make it the default** only while the
 Default Provider slot is empty. One click saves a uniquely named config under

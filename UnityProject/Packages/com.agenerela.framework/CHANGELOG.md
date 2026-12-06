@@ -8,6 +8,15 @@ While the version stays `0.x`, the public API may change in any release.
 
 ## [Unreleased]
 
+### Added
+
+- **Provider setup checks** (#173). Every provider config Inspector gets **Test connection** and
+  project-default/A/B assignments through the new virtual `ProviderConfig.CheckAsync` and
+  `ProviderCheckResult`. Ollama reports offline, missing-model and ready states without generating
+  a decision, and offers a pulled-model dropdown with custom text. Project Settings → Agenerela
+  uses the Editor UI kit, preserves profiles and evaluation arms, and can create an Ollama config
+  and assign the missing default in one click. See `Documentation~/providers.md`.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

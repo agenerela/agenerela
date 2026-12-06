@@ -347,6 +347,48 @@ run needs two alive at once, and the same page names them as **Arm A** and **Arm
 (`AgenerelaSettings.EvaluationArmA` and `EvaluationArmB`), which agents never read
 ([evaluation.md](evaluation.md#running-an-ab)).
 
+When **Default Provider** is empty, the page offers **Create an Ollama provider and make it
+the default** (#173). It saves `Assets/Agenerela/OllamaLocal.asset` (using a unique name if
+that path is occupied), creates settings if needed, assigns the default and selects the
+config. Its initial model is the runtime default, currently `qwen3.5:4b`. It preserves
+profiles and evaluation arms. Opening the page creates nothing; **Create Settings for
+Profiles** is still available for a project that wants profiles without a default.
+
+### Inspecting and testing a config
+
+Select the config asset to see its fields grouped, **Test connection**, and its direct
+assignments as project default, arm A and arm B. **Open Project Settings** edits those
+assignments. The Ollama Inspector's **Refresh list** reads the server's pulled models;
+choose one in **Model**, or choose **Custom…** to type any model name. Refreshing preserves
+the selected name, even when the server is offline or the name is not in its list.
+Selecting an asset alone sends no request.
+
+**Test connection** checks the edited configuration, with these messages for `qwen3.5:2b`:
+
+| State | Message |
+|---|---|
+| Server answered and the model is installed | `Connected · qwen3.5:2b is pulled` |
+| Server cannot be reached | `Ollama is not running` |
+| Server answered but the model is absent | `qwen3.5:2b is not pulled: run ollama pull qwen3.5:2b` |
+
+The check neither generates a decision nor pulls, loads or unloads a model. “Pulled” means
+installed, not resident in memory. Ollama's runtime version and model-list calls do the
+work; Editor code knows no HTTP endpoints. Each request is bounded by the lower of the
+configured timeout and five seconds, with no retries. A failed check explains invalid
+settings, authentication, timeout, busy or malformed responses without exposing API keys
+or raw server errors. **Cancel**, editing a field, or closing the Inspector cancels the
+request; a late result is ignored. During Play, the check uses the edited values while
+the live provider retains the existing caching rules below.
+
+The extension point is `ProviderConfig.CheckAsync(CancellationToken)`, returning
+`Awaitable<ProviderCheckResult>` with `Reachable`, `ModelReady` and a safe `Message`.
+Call it on the main thread. The base returns “This provider can't check its connection.”
+without building a provider. A future backend overrides it and receives the same Inspector
+button. Cancellation must propagate as `OperationCanceledException`; messages must never
+contain credentials, raw exception messages or raw server bodies.
+
+### Resolution and edits
+
 ```csharp
 // The agent's own config if it has one, otherwise the project default.
 var agent = new Agent(profile, ProviderConfig.Resolve(ownConfig).Provider);
@@ -435,6 +477,9 @@ A config for another backend is one class:
 3. Override `CreateProvider()` to return a **new** `ILLMProvider` built from those fields, and
    throw `ArgumentException` for a setting out of range; `Provider` reports it with the config's
    name.
+4. Override `CheckAsync(CancellationToken)` when the backend supports a connection/model check.
+   Return a `ProviderCheckResult` with a credential-free message; leave the cached provider
+   and its decision queue alone. Without an override, the Inspector reports that it can't check.
 
 The base does the rest: it builds the provider once, applies `MaxInFlight` to its queue,
 records the config's name for telemetry, and drops the provider after edits as above. A
