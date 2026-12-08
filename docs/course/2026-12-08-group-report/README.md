@@ -9,7 +9,7 @@ report, graded on a 50-point rubric (summary of group work 10, workload and time
 | [`report.html`](report.html) | The page the PDF is printed from |
 | [`numbers.json`](numbers.json) | Every count the report uses, as `numbers/build.py` read them |
 | [`numbers/build.py`](numbers/build.py) | Reads git and the GitHub API, writes `numbers.json` and draws `figures/` |
-| [`figures/`](figures) | The charts and the roadmap; Figure 2 is the 20 October roadmap screenshot in `../2026-10-20-github-roadmap/figures/` |
+| [`figures/`](figures) | The charts, the roadmap drawn from the milestones, and the Roadmap view screenshot |
 
 **Choices made for this report (the lead's, 8 December).**
 
@@ -22,9 +22,11 @@ report, graded on a 50-point rubric (summary of group work 10, workload and time
 - **No JIRA.** The JIRA charts the assignment names are given as their GitHub equivalents: issues by
   assignee, issue status, labels.
 
-**Roadmap.** The project's Start date and Target date fields are empty now, so the Roadmap view has
-nothing new to screenshot. Figure 1 is drawn from the milestones instead. Claude in Chrome was not
-connected when this was built, so no fresh screenshot of the private board was taken.
+**Roadmap.** Figure 1 is drawn from the milestones by `build.py`. Figure 2, `figures/roadmap-screenshot.png`, is
+the project's Roadmap view printed to PDF from the browser by the lead on 8 December and rendered at 150 dpi. To give the
+view bars, every issue's Start date and Target date were filled in that day: start = opened, target = closed, or the
+milestone's due date while open, or 26 April 2027 with no milestone (the 20 October rule). They are issue fields, set with
+the `updateIssueFieldValue` GraphQL mutation; `updateProjectV2ItemFieldValue` refuses them.
 
 **Rebuilding.** Run `python numbers/build.py`, then edit `report.html` wherever a number moved, then print:
 
