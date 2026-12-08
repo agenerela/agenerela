@@ -60,7 +60,7 @@ the placeholder text on each section slide.
 |---|---|---|
 | 1 | Title slide: "COMP 490 Senior Design Project", "Project Report for &lt;project name&gt;", the members' names, Department of Computer Science, California State University, Northridge | Slide 1: the logo and the name Agenerela as the title (the lead's choice, in place of "Project Report for Agenerela"), then the members, "COMP 490 Senior Design Project", the department and the university |
 | 2 | Outline: Introduction, Updates on Requirements, Updates on Design, Demo of Project Prototype, GitHub Repository, Group Management, Acknowledgement, References. Names need not match, and a section may take several slides | Slide 2, drawn like the October deck's outline, then the same order through slide 20 |
-| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 18:00 by the scripts (see the slide map below), with a Q & A slide (21) |
+| 3 | Total time 15–21 minutes plus 3 minutes of Q & A | About 18:10 by the scripts (see the slide map below), with a Q & A slide (21) |
 | 4 | About 1–2 minutes a slide; practise to control the time | The slide map gives each slide's time, from 15 seconds to 1:15; the video runs 4:34 |
 | 5 | Less text: use diagrams, images, tables and keywords | Figures 1–5, two charts, and tables on slides 6, 7, 14, 15, 17 and 18 |
 | 6 | Format text consistently | One type scale in `build-deck.js` (`S`), used on every slide |
@@ -84,7 +84,7 @@ the placeholder text on each section slide.
 | 24 | Design: captions and numbers on figures | Figures 1 to 5, each with a caption |
 | 25 | Design: why the changes were made, and how they support the requirements | Slide 8's script, and slide 9's decision records |
 | 26 | Design: animation is allowed | Not used |
-| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 11 shows the game on a loop; slide 12 is the narrated explainer, 4:34, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:45 |
+| 27 | Demo of about 5 minutes; an embedded video is better than a live demo | Slide 11 shows the game on a loop; slide 12 is the narrated explainer, 4:34, on YouTube in 4K, played full screen in the browser from slide 12; with slides 11 and 12's spoken lines the demo takes about 5:55 |
 | 28 | Demo: the features, how to use the software, and how it responds to user actions | Slide 11 shows what the game looks like and how it responds, turn by turn; the explainer then shows what the framework does for each part of it |
 | 29 | Demo without a finished system: each member's component, partial results and resources | Not needed, because the system works. Slide 10's phase plan shows what is left |
 | 30 | GitHub: how many branches, and the purpose of each | Slide 13: 333 pull-request branches, and what `test`, `main`, feature and demo branches are for |
@@ -130,7 +130,7 @@ and the pill on each slide, and this table.
 | A | 1–5 | Introduction (title and outline included) | Tigran Kolsuzyan | ≈ 3:00 |
 | B | 6–7 | Requirements: then and now | Hunter Hudson | ≈ 1:45 |
 | C | 8–10 | Design updates | Maxim Goloubitsky | ≈ 2:15 |
-| D | 11–12 | Demo: about 70 s of speaking and the 4:34 video | Yevhen Mishchenko | ≈ 5:45 |
+| D | 11–12 | Demo: about 80 s of speaking and the 4:34 video | Yevhen Mishchenko | ≈ 5:55 |
 | E | 13–15 | GitHub repository | Timothy Brustinov | ≈ 2:20 |
 | F | 16–19 | Group management, acknowledgement | Hero Jaiyen | ≈ 2:55 |
 | Everyone | 21 | Questions | | 3:00 |
@@ -150,7 +150,7 @@ mostly the video.
 | 8 | What the design gained | Maxim | 0:40 | Sources: build plan §2, DR-012 to DR-032. |
 | 9 | Twenty-four design decisions | Maxim | 0:50 | October's record is DR-016; December's is DR-032. |
 | 10 | Phases: planned and done | Maxim → Yevhen | 0:45 | Phase 4 closed on 3 December (gate #150); Phase 5 has 8 of 13 issues closed, due 22 February. |
-| 11 | Painted Realm, our strategy game | Yevhen | 0:50 | The loop plays by itself, in Google Slides and in PowerPoint; talk over it. "An event like this one" is the event card, which comes about 12 s into the loop |
+| 11 | Painted Realm, our strategy game | Yevhen | 1:00 | The loop plays by itself, in Google Slides and in PowerPoint; talk over it. "An event like this one" is the event card, which comes about 12 s into the loop |
 | 12 | Demo: the explainer (not on screen: the slide is the video alone) | Yevhen → Tim | 4:55 | The slide shows the explainer's poster, full size; the notes' first line is the link. Say the first paragraph, then switch to the browser with the video open (open it before the talk); press **F** for full screen and check the quality is 2160p or Auto. When it ends, press Esc, switch back to the slide show, say the second paragraph and press Next for slide 13. The video is narrated, with music and subtitles, so don't talk over it; check the room's speakers before the talk. If the room has no internet, play the backup .mp4 (see "The demo video"). |
 | 13 | Branches, and the rules for merging | Tim | 0:55 | 333 pull-request branches so far, 178 on GitHub on 3 December; the four releases are v0.2.0, v0.3.0 and two 0.4.0 previews. |
 | 14 | Pull requests and commits | Tim | 0:20 | 1,032 commits on test, merges excluded. |

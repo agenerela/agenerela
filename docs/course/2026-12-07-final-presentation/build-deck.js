@@ -595,11 +595,11 @@ async function build() {
     }
     source(s, "Painted Realm is Demos/GreyBoxStrategy, replaying a game played live on 1 December; pictures by Z-Image Turbo (Demos/README.md).");
     notes(s, [
-      "Thanks, Maxim. This is Painted Realm, our one big demo game so far. Six realms share a generated map. Five are ruled by a local language model through Agenerela. The sixth is ours, and an advisor speaks for it.",
+      "Thanks, Maxim. This is Painted Realm, our biggest demo game so far. Six realms share a generated map. Five are ruled by a local language model through Agenerela, and the sixth is yours. Every ruler is an agent, and you get one too: an advisor that tells you what the model would do in your place.",
       "",
-      "Every turn, armies march, wars start and end, and the borders move. A storyteller invents events like this one, and the framework paints their pictures while the game plays. The portraits of the court were painted the same way.",
+      "It's a mix of Europa Universalis, Hearts of Iron and Civilization. Every turn, armies march, wars start and end, and borders move, and every ruler's move comes from the model. A storyteller, another agent, invents events like this one, and the framework paints their pictures while the game plays. Even the rulers' portraits are painted when a new game starts.",
       "",
-      "Next is a short video that explains how Agenerela runs all of this, with shots from the same game. It replays a game we played live, so you won't wait for the model.",
+      "Next is a short video that explains how Agenerela runs all of this behind the scenes.",
     ]);
   }
 
