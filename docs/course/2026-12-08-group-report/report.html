@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agenerela — Group Report (COMP 490)</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in; }
+  :root { --ink:#191919; --muted:#5a5a5a; --line:#dddddd; --accent:#257de0; --soft:#f4f7fb; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  main { max-width: 7.2in; margin: 0 auto; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; letter-spacing: -0.5px; }
+  h2 { font-size: 16pt; margin: 22pt 0 6pt; padding-bottom: 4pt; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 16pt 0 4pt; break-after: avoid; }
+  h4 { font-size: 11pt; margin: 10pt 0 2pt; break-after: avoid; }
+  p { margin: 4pt 0 7pt; }
+  .muted { color: var(--muted); }
+  .cover { height: 9.3in; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .kicker { color: var(--accent); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 10pt; }
+  .cover .sub { font-size: 14pt; color: var(--muted); margin-bottom: 24pt; }
+  .cover table { width: auto; }
+  .cover td { padding: 2pt 16pt 2pt 0; border: none; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th.n { white-space: normal; }
+  table.compact { font-size: 8.6pt; break-inside: avoid; } table.compact th, table.compact td { padding: 3pt 4pt; }
+  tr { break-inside: avoid; }
+  tfoot td { font-weight: 600; border-top: 2px solid #bbb; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); }
+  figure.narrow img { width: 82%; margin: 0 auto; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 3pt; }
+  .member { break-inside: avoid; margin-bottom: 8pt; }
+  .member h4 span { font-weight: 400; color: var(--muted); }
+  pre, code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8pt; }
+  pre { background: var(--soft); border: 1px solid var(--line); padding: 7pt 9pt; margin: 6pt 0 10pt; white-space: pre; break-inside: avoid; line-height: 1.35; }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 6pt 9pt; margin: 8pt 0; }
+  .pagebreak { break-before: page; }
+  ul { margin: 3pt 0 8pt 16pt; padding: 0; } li { margin: 1.5pt 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+</style>
+</head>
+<body>
+<main>
+
+<section class="cover">
+  <div class="kicker">COMP 490 · Group Report</div>
+  <h1>Agenerela</h1>
+  <div class="sub">A Unity framework that lets a language model drive game agents by choosing from actions the developer has registered</div>
+  <table>
+    <tr><td class="muted">Repository</td><td><a href="https://github.com/agenerela/agenerela">github.com/agenerela/agenerela</a></td></tr>
+    <tr><td class="muted">Project board</td><td>GitHub Project “Agenerela” (organization project #1)</td></tr>
+    <tr><td class="muted">Team</td><td>Yevhen Mishchenko (lead), Hero Jaiyen, Maxim Goloubitsky,<br>Timothy Brustinov, Tigran Kolsuzyan, Hunter Hudson</td></tr>
+    <tr><td class="muted">Period covered</td><td>3 September – 7 December 2026</td></tr>
+    <tr><td class="muted">Data read</td><td>8 December 2026, from <code>origin/test</code> at <code>08c64a5e</code> and the GitHub API</td></tr>
+  </table>
+  <p class="muted" style="margin-top:24pt">We track work in GitHub Issues, Milestones and a GitHub Project rather than JIRA, so the
+  JIRA charts the assignment names are given here as their GitHub Project equivalents. Every number in this report is produced by
+  <code>numbers/build.py</code> beside it, and can be rebuilt.</p>
+</section>
+
+<!-- =============================== PART 1 =============================== -->
+<h2>1. Group Work Report</h2>
+
+<h3>1.1 What the group achieved</h3>
+<p>Agenerela is a Unity package that lets game developers put a language model in charge of an agent, such as an NPC, a companion,
+a faction or a whole country. The model never touches the game directly. Every turn it picks one action, and a target, from a
+list the developer registered. The framework builds that list from the agent's current state, so illegal moves are never offered.
+Independent guards then check the answer before game code runs. Over one semester the team took this from an empty repository
+to a released, tested package and four playable demo games:</p>
+<ul>
+  <li><b>Five of nine planned phases closed</b>, each proven by a “gate” issue of definition-of-done tests: Phase 0 (skeleton),
+      Phase 1 (core types, actions, schema; 22 issues), Phase 2 (Ollama provider, request queue, short-term memory; 9 issues),
+      Phase 3 (validation pipeline and guards; 6 issues) and Phase 4 (evaluation harness; 14 issues).</li>
+  <li><b>Five releases</b> tagged on <code>main</code>: v0.2.0, v0.3.0, v0.4.0-preview.1, v0.4.0-preview.2 and v0.5.0
+      (4 December), each published by an automated Release workflow.</li>
+  <li><b>An evaluation harness</b> with 209 labelled prompts, an A/B runner and a second, blind labelling pass. In the Phase 4 gate
+      run, every answer a guard stopped was a wrong answer.</li>
+  <li><b>Editor tooling under way (Phase 5, 8 of 13 issues closed):</b> a shared UI kit, a Prompt Set window, a Decision Log window,
+      Action and Targetable inspectors, and a New Agent wizard.</li>
+  <li><b>Four demo games</b>, each its own Unity project that loads the package from the repository: GreyBoxVillage (and its
+      classic version), Living Vale (an adventure) and GreyBoxStrategy / “Painted Realm” (a strategy game where countries
+      are agents with no scene object).</li>
+  <li><b>Engineering practice:</b> 17 automated repository-hygiene checks in CI, protected <code>main</code> and <code>test</code>
+      branches, 344 merged pull requests, a build plan with numbered decision records (DR-001 to DR-032), and a findings wiki that records every measurement.</li>
+</ul>
+
+<h3>1.2 Roles, responsibilities and achievements</h3>
+<p>At the requirements stage (10 September) each member took ownership of one framework feature. On 27 October each also took
+one research area. Those two assignments are the backbone of the list below.</p>
+
+<div class="member"><h4>Yevhen Mishchenko <span>— Team lead, architect and integrator (GitHub: Draganoider)</span></h4>
+<p>Yevhen wrote the build plan, the phase milestones and nearly all of the project's issues (98 of 99). He also set up the
+repository's working rules: branch protection, CI hygiene checks, pull request templates and the release process. He built the
+framework's spine: the <code>ILLMProvider</code> contract, the Ollama provider and request queue, the <code>Agent</code> pipeline and
+prompt builder, the validation pipeline, the evaluation runner and the later framework features (decision rounds, typed parameters,
+retry profiles, image providers). He built the demo games and the GPU servers the team uses for live model runs and generated assets.
+He reviewed and merged teammates' pull requests and cut every release. He also owned the provider feature (SRS 3.5).</p></div>
+
+<div class="member"><h4>Hero Jaiyen <span>— Targets, memory and editor windows (GitHub: phupanawat)</span></h4>
+<p>Hero owned target registration and grounding (SRS 3.4). He built <code>TargetRegistry</code>, the reserved <code>no_target</code>
+value, and scene-based target discovery with <code>Targetable</code> and <code>ITargetSource</code>, including line-of-sight fixes
+and the <code>TargetsDropped</code> record. In Phase 2 he built short-term memory (<code>IMemoryStrategy</code>, <code>RollingHistory</code>).
+Later he built the Prompt Set window used to write and
+blind-label evaluation prompts, the shared Editor UI kit and the Decision Log window. He closed 11 issues, the most of any
+teammate, and leads the Memory research area.</p></div>
+
+<div class="member"><h4>Maxim Goloubitsky <span>— Telemetry, evaluation set and grammar (GitHub: MaximGolubitsky)</span></h4>
+<p>Maxim owned decision telemetry and outcome classification (SRS 3.6). He built <code>DecisionTelemetry</code> and the
+<code>DecisionOutcome</code> categories, and added the EditMode tests for the null-decision rule. He started the evaluation prompt
+set that Phase 4 grew into 209 prompts, and labelled prompts as an annotator in the agreement study. In Phase 6b he wrote
+<code>GbnfSerializer</code>, which turns the decision schema into a llama.cpp grammar for the in-process provider. He has the second-most
+commits of the team (57 without merges) and leads the Targets research area.</p></div>
+
+<div class="member"><h4>Timothy Brustinov <span>— Action vocabulary and editor inspectors (GitHub: TimBrustinov)</span></h4>
+<p>Tim owned the developer-authored action vocabulary (SRS 3.2). He built the <code>ActionDefinition</code> ScriptableObject,
+<code>AgentProfile</code> and the <code>FewShotBuilder</code>, the example block that is the single largest accuracy lever carried
+over from the prototype, and later the <code>TakesNoTarget</code> flag for actions. In Phase 5 he built the New Agent wizard with its
+Getting Started page, the Action inspector and the Targetable inspector. The Agent Profile inspector is in review (PR #441). He closed
+8 issues, proposed a horror demo game (“The Hunted”) and leads the Evaluation research area.</p></div>
+
+<div class="member"><h4>Tigran Kolsuzyan <span>— Action availability, schema and labelling (GitHub: JaySlifer)</span></h4>
+<p>Tigran owned action availability and the decision schema (SRS 3.3). He built <code>ActionRegistry</code> and
+<code>IActionHandler</code>, which bind actions to game code, and state-derived availability, so illegal actions are left out of
+the schema instead of being forbidden in prose. For Phase 4 he blind-labelled the 76 frozen evaluation prompts and wrote the pairwise
+label-agreement report that settled the prompt splits. He also ran the LLMUnity probability spike for Phase 6b. He leads the Guards
+research area and has the provider configuration inspector in review (PR #451).</p></div>
+
+<div class="member"><h4>Hunter Hudson <span>— Core types and speech (GitHub: Hunaveli)</span></h4>
+<p>Hunter owned agents and decision requests (SRS 3.1). He built the core decision types the rest of the framework is written
+against: <code>AgentIdentity</code>, <code>AgentContext</code> and <code>AgentDecision</code>, later extended with
+<code>AgentContext.Actions</code>. At the end of the semester he added the speech provider (PR #436), which speaks an agent's
+statement through a pluggable text-to-speech backend. Part 2 of that work is open (#438). He leads the Observations research area.</p></div>
+
+<h3>1.3 Sprints</h3>
+<p>We planned the work as <b>phase milestones</b>, and this report counts each phase as one sprint. Each one ends at a gate: a
+definition-of-done issue whose tests must pass before the milestone closes. Five sprints are complete and Phase 5 is in progress.
+Phases 6 to 8 are planned for COMP 491. Between September and early November the project board also ran four two-week
+<i>Iterations</i> (37 items), but the phase milestones are what the work was scoped and closed against.</p>
+<table>
+  <thead><tr><th>Sprint (milestone)</th><th>Major goal</th><th>Dates</th><th class="n">Issues created</th><th class="n">Finished</th><th>Who</th></tr></thead>
+  <tbody>
+  <tr><td>Phase 0 — Repo &amp; package skeleton</td><td>Repository, package layout, CI, branch rules</td><td>3–6 Sep</td><td class="n">0</td><td class="n">0</td><td>Yevhen (set-up, no issues)</td></tr>
+  <tr><td>Phase 1 — Core, Actions, Schema</td><td>Agent types, action and target registries, schema builder and serializer; no model yet</td><td>6 Sep – 12 Oct<br><span class="muted">due 5 Oct</span></td><td class="n">22</td><td class="n">22</td><td>All six: Yevhen 5, Hero 5, Tim 5, Tigran 3, Maxim 2, Hunter 2</td></tr>
+  <tr><td>Phase 2 — Ollama provider + queue</td><td>A live decision from a local model in a sandbox scene, under 5 s; short-term memory</td><td>11 Oct – 2 Nov<br><span class="muted">due 29 Oct</span></td><td class="n">9</td><td class="n">9</td><td>Yevhen 6, Hero 2</td></tr>
+  <tr><td>Phase 3 — Validation pipeline</td><td>Guards between model and game code: grounding, fallback, developer guards, contained refusals</td><td>25 Oct – 3 Nov<br><span class="muted">due 9 Nov</span></td><td class="n">6</td><td class="n">6</td><td>Yevhen 6</td></tr>
+  <tr><td>Phase 4 — Evaluation harness</td><td>200+ labelled prompts, A/B runner, second-annotator agreement</td><td>7 Sep – 4 Dec<br><span class="muted">due 7 Dec</span></td><td class="n">14</td><td class="n">14</td><td>Yevhen 5, Maxim 3, Tigran 2, Hero 1</td></tr>
+  <tr><td>Phase 5 — Editor tooling <i>(in progress)</i></td><td>A newcomer builds a 3-action agent in under 15 minutes</td><td>5 Nov – <span class="muted">due 22 Feb 2027</span></td><td class="n">13</td><td class="n">8</td><td>Tim 4, Hero 3, Yevhen 2, Tigran 1, Maxim 1</td></tr>
+  </tbody>
+  <tfoot><tr><td colspan="3">Completed sprints (Phases 0–4)</td><td class="n">51</td><td class="n">51</td><td></td></tr></tfoot>
+</table>
+<p>“Who” counts issue assignments; some issues have no assignee. Phase 4's prompt-set groundwork started on 7 September. It
+was deliberately begun early, because the build plan treats measurement as a precondition for later features. Twenty issues have no
+milestone. These are research-area trackers, demo-game umbrellas, ideas and framework-gap lists that run across phases. Phase 1
+closed a week late, while the team learned the review workflow. Phase 3 closed six days early, and Phase 4 three days early.</p>
+
+<h3>1.4 Roadmap and milestones</h3>
+<figure>
+  <img src="figures/roadmap.png" alt="Roadmap of the phase milestones">
+  <figcaption>Figure 1. Roadmap as of 8 December, drawn from the GitHub milestones. Green bars are milestones reached, blue bars are
+  planned, and the black tick is each milestone's due date. A bar runs from the milestone's first issue to its close, or to its due date while open.</figcaption>
+</figure>
+<figure>
+  <img src="../2026-10-20-github-roadmap/figures/1-roadmap-top.png" alt="GitHub Project roadmap view screenshot">
+  <figcaption>Figure 2. Screenshot of the GitHub Project's Roadmap view at Quarter zoom, taken for the 20 October roadmap
+  assignment. It shows the Phase 1, 2 and 4 milestone markers along the top, with each issue's bar beneath.</figcaption>
+</figure>
+<p><b>Milestones reached:</b></p>
+<table>
+  <thead><tr><th>Date</th><th>Milestone</th><th>Evidence</th></tr></thead>
+  <tbody>
+  <tr><td>6 Sep</td><td>Phase 0 closed: repository and package skeleton</td><td>Milestone closed</td></tr>
+  <tr><td>12 Oct</td><td>Phase 1 closed: core, actions, schema</td><td>Gate #11 (five checks); merged to <code>main</code> in PR #95</td></tr>
+  <tr><td>18 Oct</td><td>Release v0.2.0</td><td>PR #100</td></tr>
+  <tr><td>25 Oct – 2 Nov</td><td>Phase 2 closed: the framework calls a live model</td><td>Gate #94, PR #111; release v0.3.0 (PR #114)</td></tr>
+  <tr><td>3 Nov</td><td>Phase 3 closed: validation pipeline</td><td>Gate #110, PR #137: 19/20 with guards on</td></tr>
+  <tr><td>6 Nov</td><td>First full demo games land on <code>test</code></td><td>Living Vale (PR #206), GreyBoxVillage v2 (PR #157)</td></tr>
+  <tr><td>17 Nov</td><td>Release v0.4.0-preview.2</td><td>PR #339</td></tr>
+  <tr><td>4 Dec</td><td>Phase 4 closed: evaluation harness; release v0.5.0</td><td>Gate #150, PR #442; PR #447</td></tr>
+  </tbody>
+</table>
+
+<h3>1.5 Workload distribution and time contribution</h3>
+<div>
+<figure class="narrow"><img src="figures/pie-issues-by-assignee.png" alt="Pie chart of issues by assignee">
+  <figcaption>Figure 3. Pie chart by assignee: the 99 issues on the board by assignee (no issue has more than one).</figcaption></figure>
+<figure class="narrow"><img src="figures/pie-active-days.png" alt="Pie chart of active days by member">
+  <figcaption>Figure 4. Workload pie chart by assignee: active days per member, our stand-in for “time spent”.</figcaption></figure>
+</div>
+<p><b>How time is measured.</b> GitHub does not log hours, so the time chart counts <i>active days</i>. An active day is a calendar
+day on which a member made a commit on any branch or opened a pull request. It measures how many days a person worked on the project, not
+how many hours.</p>
+<p><b>What the charts show.</b> Yevhen holds 31 of 99 issues (31%) and was active on 72 days. Among the other five, issues
+are fairly even (6 to 12 each, 46 in total), and Maxim (28 days) and Tim (15 days) were active most often. The grey slice is 22
+unassigned issues: research-area and demo umbrellas, ideas, and trackers that nobody owns individually. Only 6 of them are closed.</p>
+<p><b>Why the workload is uneven.</b> Most of the work in this project was done by the team lead. Yevhen designed the framework,
+wrote the plan and the issues, built the provider, pipeline, guards, evaluation runner and the demo games, and integrated everyone's
+pull requests. The other five members each owned a defined feature and a research area, and delivered those pieces. Their totals
+are smaller, but they built the foundation types that the rest of the framework uses.</p>
+
+<h4>Other charts that reflect our group work</h4>
+<figure><img src="figures/bar-issue-status.png" alt="Issue status by assignee">
+  <figcaption>Figure 5. Issue status by assignee. Most assigned issues are closed. The open ones are Phase 5 inspectors in review,
+  research-area trackers and demo-game ideas.</figcaption></figure>
+<figure class="narrow"><img src="figures/bar-labels.png" alt="Issues by label">
+  <figcaption>Figure 6. Issues by label. “ready” marks an issue that is specified well enough to pick up. The phase labels mirror the
+  milestones. “design-rule” issues record a measured rule the code must keep.</figcaption></figure>
+<figure><img src="figures/bar-monthly.png" alt="Issues and pull requests a month">
+  <figcaption>Figure 7. Activity by month. Issues were written ahead of the work in September, then closed in October and November.
+  Pull requests jumped in November (251 merged), when the demo games and Phase 4's measurement work ran at the same time.</figcaption></figure>
+
+<!-- =============================== PART 2 =============================== -->
+<h2 class="pagebreak">2. GitHub Repository Report</h2>
+
+<h3>2.1 Repository URL</h3>
+<p>One repository holds everything: <a href="https://github.com/agenerela/agenerela"><b>https://github.com/agenerela/agenerela</b></a>.
+The framework package, the demo games, the tools and the documentation all live in it.</p>
+
+<h3>2.2 Code structure</h3>
+<pre>agenerela/
+├── AGENTS.md, CONTRIBUTING.md, REVIEWING.md   rules for contributors, human and AI
+├── CHANGELOG.md                               repository changelog
+├── UnityProject/                              the development Unity project
+│   ├── Packages/com.agenerela.framework/      THE PACKAGE — everything shippable
+│   │   ├── Runtime/                           engine-independent core (no scene objects)
+│   │   │   ├── Core/          agent types: AgentIdentity, AgentContext, AgentDecision, Agent
+│   │   │   ├── Actions/       ActionDefinition, ActionRegistry, IActionHandler
+│   │   │   ├── Schema/        DecisionSchema, JsonSchemaSerializer, GbnfSerializer
+│   │   │   ├── Providers/     ILLMProvider, OllamaProvider, speech and image providers
+│   │   │   ├── Validation/    the guard pipeline between model and game
+│   │   │   ├── Memory/        IMemoryStrategy, RollingHistory
+│   │   │   ├── Observations/  what an agent is told about the world
+│   │   │   ├── Scheduling/    request queue, decision rounds
+│   │   │   ├── Evaluation/    EvalRunner, A/B reports
+│   │   │   ├── Diagnostics/   telemetry, decision feed
+│   │   │   └── Unity/         the only folder allowed to touch a scene (Targetable, AgentBehaviour)
+│   │   ├── Editor/            windows and inspectors: UI kit, Wizard, Prompt Set, Decision Log
+│   │   └── Tests/             EditMode and PlayMode tests (incl. live RequiresOllama tests)
+│   ├── Packages/com.agenerela.sdcpp/          second package: local image models in-process
+│   └── Assets/Evaluation/                     the labelled prompt set and its agent
+├── Demos/                                     one full Unity project per demo game
+│   ├── GreyBoxVillage/  GreyBoxVillageClassic/  LivingVale/  GreyBoxStrategy/
+├── tools/
+│   ├── ci/                hygiene.py (17 checks run by CI and pre-commit), release.py
+│   ├── benchmarks/        standalone Python probes, no Unity needed
+│   ├── live-runs/         kits to repeat a live model run on the GPU machine
+│   ├── comfyui/  ollama-server/   the asset server and the model server
+│   └── branding/  labelling/
+└── docs/                  build plan, llm-wiki (findings), designs, course deliverables</pre>
+<p>The framework is 365 C# files and the demo games are another 427. The key rule in the structure is that only
+<code>Runtime/Unity/</code> may touch a Unity scene. Everything else runs with no scene at all, which is why a country in the strategy
+game can be an agent. CI enforces the rule. Each demo game is a separate Unity project that loads the package by a relative path and uses
+only its public API, so the demos act as integration tests of that API.</p>
+
+<h3>2.3 Branches and their purpose</h3>
+<p>There are 183 branches on GitHub today, and 338 distinct branches have carried a pull request. They fall into a few kinds:</p>
+<table>
+  <thead><tr><th>Branch</th><th>Purpose</th><th>Contributors</th></tr></thead>
+  <tbody>
+  <tr><td><code>main</code></td><td>Release branch. Protected: pushes are restricted to the owner and one approving review is required. Each release is a tag on <code>main</code>.</td><td>Yevhen (release merges); everyone's work arrives through <code>test</code></td></tr>
+  <tr><td><code>test</code></td><td>Default and integration branch. Every feature branch opens its pull request into <code>test</code>, and CI's “Hygiene checks” must pass before a merge.</td><td>All six members</td></tr>
+  <tr><td><code>&lt;issue&gt;-&lt;slug&gt;</code><br><span class="muted">e.g. <code>90-short-term-memory</code>, <code>175-new-agent-wizard</code></span></td><td>Feature branches, one per issue or slice, deleted or left after merge. 158 are on GitHub now.</td><td>Yevhen 306, Hero 10, Tim 8, Maxim 6, Tigran 6, Hunter 2 (branches carrying a PR, by PR author)</td></tr>
+  <tr><td><code>69-living-vale</code>, <code>153-gbv-v2</code></td><td>Demo integration branches. A large game was built in many PRs on its own branch, then merged into <code>test</code> in one go: Living Vale through PR #206 and GreyBoxVillage v2 through PR #157, both on 6 November.</td><td>Yevhen (19 and 6 PRs)</td></tr>
+  <tr><td><code>gbv-lab</code>, <code>gbv-lab-l1</code>, <code>gbv-lab-l2</code></td><td>Framework lab. Framework experiments run inside GreyBoxVillage, kept off <code>test</code> on purpose. Results feed issues and decision records rather than being merged.</td><td>Yevhen (24 commits not on <code>test</code>)</td></tr>
+  <tr><td><code>runs/…</code></td><td>Run requests and results for live model runs on the GPU machine, queued on a branch so any machine can repeat them</td><td>Yevhen</td></tr>
+  <tr><td><code>final-presentation-*</code></td><td>Course deliverables (the final deck), reviewed as PRs</td><td>Yevhen</td></tr>
+  <tr><td><code>169-agent-profile-inspector</code>, <code>feat/173-provider-inspector</code></td><td>Open feature work in review (PRs #441, #451)</td><td>Tim (6 commits), Tigran (3 commits)</td></tr>
+  </tbody>
+</table>
+
+<h3>2.4 Summary of work and statistics</h3>
+<table>
+  <thead><tr><th>Total</th><th class="n">Count</th><th>Note</th></tr></thead>
+  <tbody>
+  <tr><td>Commits on <code>test</code></td><td class="n">1,573</td><td>1,049 without merge commits, 524 merges</td></tr>
+  <tr><td>Commits on any branch (no merges)</td><td class="n">1,095</td><td>Includes unmerged lab and in-review work</td></tr>
+  <tr><td>Issues</td><td class="n">99</td><td>68 closed as completed, 31 open</td></tr>
+  <tr><td>Pull requests</td><td class="n">351</td><td>344 merged, 5 closed unmerged, 2 open</td></tr>
+  <tr><td>Releases</td><td class="n">5</td><td>v0.2.0, v0.3.0, v0.4.0-preview.1, v0.4.0-preview.2, v0.5.0</td></tr>
+  <tr><td>Active period</td><td class="n">96 days</td><td>First commit 3 Sep, last 7 Dec 2026</td></tr>
+  </tbody>
+</table>
+<p>GitHub gives issues and pull requests one shared sequence of numbers, so the numbers reach #451 even though there are 99 issues.
+Most work went straight to a pull request without an issue of its own. An issue was written when a piece of work needed a
+specification or an owner.</p>
+
+<h4>Commits and issues solved per contributor</h4>
+<table class="compact">
+  <thead><tr><th>Member</th><th class="n">Commits on <code>test</code><br>(shortlog, with merges)</th><th class="n">Commits on <code>test</code><br>(no merges)</th><th class="n">Commits, all branches<br>(no merges)</th><th class="n">PRs merged</th><th class="n">Issues assigned</th><th class="n">Issues solved</th></tr></thead>
+  <tbody>
+  <tr><td>Yevhen Mishchenko</td><td class="n">1,422</td><td class="n">937</td><td class="n">971</td><td class="n">311</td><td class="n">31</td><td class="n">28</td></tr>
+  <tr><td>Maxim Goloubitsky</td><td class="n">79</td><td class="n">57</td><td class="n">57</td><td class="n">8</td><td class="n">9</td><td class="n">6</td></tr>
+  <tr><td>Hero Jaiyen</td><td class="n">30</td><td class="n">20</td><td class="n">20</td><td class="n">10</td><td class="n">12</td><td class="n">11</td></tr>
+  <tr><td>Timothy Brustinov</td><td class="n">27</td><td class="n">23</td><td class="n">29</td><td class="n">8</td><td class="n">11</td><td class="n">8</td></tr>
+  <tr><td>Tigran Kolsuzyan</td><td class="n">7</td><td class="n">6</td><td class="n">9</td><td class="n">5</td><td class="n">8</td><td class="n">6</td></tr>
+  <tr><td>Hunter Hudson</td><td class="n">7</td><td class="n">5</td><td class="n">5</td><td class="n">2</td><td class="n">6</td><td class="n">3</td></tr>
+  <tr><td class="muted">“Claude” (automated author)</td><td class="n">1</td><td class="n">1</td><td class="n">4</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+  <tr><td class="muted">Unassigned</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">22</td><td class="n">6</td></tr>
+  </tbody>
+  <tfoot><tr><td>Total</td><td class="n">1,573</td><td class="n">1,049</td><td class="n">1,095</td><td class="n">344</td><td class="n">99</td><td class="n">68</td></tr></tfoot>
+</table>
+<p>Git records some members under two names: “Yevhen Mishchenko” and “Yevhen”, “Maxim Goloubitsky” and “MaximGolubitsky”,
+“Timothy Brustinov” and “TimBrustinov”, “phupanawat” and “Hero Jaiyen”. The table adds each pair together. “Issues solved” means
+issues closed as completed with that member assigned. Merge commits mostly come from integrating <code>test</code> into feature
+branches and from pull request merges, which is why the lead's “with merges” column is much larger than the “no merges” one.
+Teammates usually worked in a few large commits per pull request, while the lead committed in many small steps, so pull requests
+merged and issues solved compare the members' deliverables more fairly than raw commit counts.</p>
+<figure class="narrow"><img src="figures/pie-commits.png" alt="Commits on test by author">
+  <figcaption>Figure 8. Commits on <code>test</code> by author, merge commits excluded.</figcaption></figure>
+
+<p>The raw output of the commands the assignment names:</p>
+<div class="two">
+<pre>$ git shortlog -s -n test
+  1037  Yevhen Mishchenko
+   385  Yevhen
+    73  Maxim Goloubitsky
+    23  Timothy Brustinov
+    22  phupanawat
+     8  Hero Jaiyen
+     7  Hunaveli
+     7  JaySlifer
+     6  MaximGolubitsky
+     4  TimBrustinov
+     1  Claude</pre>
+<pre>$ git shortlog -s -n test --not main
+     7  Yevhen Mishchenko
+     5  Yevhen
+
+$ git shortlog -s -n gbv-lab-l2 --not test
+    24  Yevhen Mishchenko
+
+$ git shortlog -s -n 169-agent-profile-inspector \
+      --not test
+     6  Timothy Brustinov</pre>
+</div>
+<p><code>test --not main</code> is small because <code>test</code> was released into <code>main</code> on 4 December (v0.5.0).
+Only the 12 commits since then are on <code>test</code> alone. Feature branches show nothing with <code>--not test</code> once
+they are merged, so each branch's contributors are listed in §2.3 by the author of the pull request that carried it.</p>
+
+<h3>2.5 Merge operations and pull requests</h3>
+<p>Every change reaches <code>test</code> through a pull request. Nothing is pushed directly except documentation, and CI's
+hygiene checks must be green before a merge. The 344 merged pull requests went to these targets:</p>
+<table>
+  <thead><tr><th>Into</th><th class="n">Merged</th><th>What these merges are</th></tr></thead>
+  <tbody>
+  <tr><td><code>test</code></td><td class="n">311</td><td>Feature, fix, test and documentation work, one issue or slice per PR</td></tr>
+  <tr><td><code>69-living-vale</code></td><td class="n">19</td><td>Living Vale built in slices on its own branch, then merged as a whole (PR #206)</td></tr>
+  <tr><td><code>main</code></td><td class="n">7</td><td>Releases: <code>test</code> merged into <code>main</code> at each phase close</td></tr>
+  <tr><td><code>153-gbv-v2</code></td><td class="n">5</td><td>GreyBoxVillage v2 slices, merged as a whole (PR #157)</td></tr>
+  <tr><td><code>gbv-lab</code></td><td class="n">2</td><td>Framework-lab slices L1 and L2, kept off <code>test</code></td></tr>
+  </tbody>
+</table>
+<p>Yevhen merged 329 of the PRs as integrator. Maxim (6), Hero (5) and Tim (4) merged some of their own after review.</p>
+
+<h4>Merges into <code>main</code> (releases)</h4>
+<table>
+  <thead><tr><th>PR</th><th>Date</th><th>Merge</th><th>Why</th></tr></thead>
+  <tbody>
+  <tr><td>#1</td><td>3 Sep</td><td>Add CODEOWNERS and pull request template</td><td>Set up review ownership and the PR checklist before any code</td></tr>
+  <tr><td>#95</td><td>13 Oct</td><td>Merge test into main: Phases 0 and 1</td><td>First phase gate passed; the core library becomes the stable line</td></tr>
+  <tr><td>#100</td><td>18 Oct</td><td>Release 0.2.0 to main</td><td>First tagged release: Phase 1's core, actions and schema</td></tr>
+  <tr><td>#114</td><td>26 Oct</td><td>Release 0.3.0 to main</td><td>Phase 2: the framework calls a live local model</td></tr>
+  <tr><td>#132</td><td>29 Oct</td><td>Release 0.4.0-preview.1</td><td>Preview with the guard pipeline and target grounding, cut before Phase 3 closed</td></tr>
+  <tr><td>#339</td><td>17 Nov</td><td>Release 0.4.0-preview.2</td><td>Preview after Phase 3 (validation pipeline) closed, cut while Phase 4 was under way</td></tr>
+  <tr><td>#447</td><td>4 Dec</td><td>Release 0.5.0: test into main</td><td>Phases 3 and 4 released together</td></tr>
+  </tbody>
+</table>
+
+<h4>Notable pull requests into <code>test</code></h4>
+<table>
+  <thead><tr><th>PR</th><th>Author</th><th>Merge</th><th>What it added and why</th></tr></thead>
+  <tbody>
+  <tr><td>#21</td><td>Yevhen</td><td>Define the ILLMProvider contract</td><td>Fixed the provider interface before any provider existed, so the team could build against it in parallel</td></tr>
+  <tr><td>#26, #55, #61</td><td>Hero</td><td>TargetRegistry, <code>no_target</code>, scene target discovery</td><td>What an agent may refer to, and the safety of those lookups</td></tr>
+  <tr><td>#35, #56, #74</td><td>Tim</td><td>ActionDefinition, AgentProfile, FewShotBuilder</td><td>The assets a developer authors, and the example block the model learns from</td></tr>
+  <tr><td>#36</td><td>Maxim</td><td>Decision telemetry</td><td>Every decision records its timing and outcome class</td></tr>
+  <tr><td>#39</td><td>Hunter</td><td>Core decision types</td><td>The types every other part of the framework is written against</td></tr>
+  <tr><td>#57, #63</td><td>Tigran</td><td>Action registry; state-derived availability</td><td>Illegal actions are removed from the schema instead of being forbidden in the prompt</td></tr>
+  <tr><td>#80</td><td>Yevhen</td><td>Add Agent, the pipeline that joins Phase 1's parts</td><td>Joined everyone's Phase 1 pieces into one working decision path</td></tr>
+  <tr><td>#104</td><td>Hero</td><td>Short-term memory</td><td>Agents remember recent turns (Phase 2)</td></tr>
+  <tr><td>#111, #137</td><td>Yevhen</td><td>Phase 2 and Phase 3 gates</td><td>Live tests proving a real model decision and the guards</td></tr>
+  <tr><td>#154, #397</td><td>Hero</td><td>Prompt Set window; Decision Log window</td><td>Editor tools for labelling prompts and for seeing why an agent acted</td></tr>
+  <tr><td>#157, #206</td><td>Yevhen</td><td>GreyBoxVillage v2; Living Vale</td><td>Two demo games merged from their integration branches</td></tr>
+  <tr><td>#267, #425</td><td>Tigran</td><td>Label agreement; cohort answers</td><td>The second-annotator evidence Phase 4's gate required</td></tr>
+  <tr><td>#408</td><td>Maxim</td><td>GBNF serializer</td><td>The schema as a llama.cpp grammar, for the in-process provider</td></tr>
+  <tr><td>#419, #427, #429</td><td>Tim</td><td>New Agent wizard; Targetable and Action inspectors</td><td>Phase 5's editor tooling for developers new to the framework</td></tr>
+  <tr><td>#436</td><td>Hunter</td><td>Speech provider</td><td>Agents' statements can be spoken through a TTS backend</td></tr>
+  <tr><td>#442</td><td>Yevhen</td><td>Phase 4 closes</td><td>Final splits, retired prompts and blind labels; closed the evaluation phase</td></tr>
+  </tbody>
+</table>
+<p class="muted">Five pull requests were closed without merging: #25 was replaced by #26, #64 was opened by mistake, and #207, #335 and #345 were drafts or paused demo work that was redone later.
+Two are open: #441 (Tim, Agent Profile inspector) and #451 (Tigran, provider config inspector).</p>
+
+</main>
+</body>
+</html>

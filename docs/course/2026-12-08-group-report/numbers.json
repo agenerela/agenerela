@@ -1,0 +1,583 @@
+{
+ "read_on": "2026-12-08",
+ "test_head": "08c64a5e",
+ "commits_test_all": 1573,
+ "commits_test_nomerge": 1049,
+ "commits_test_merges": 524,
+ "commits_main_all": 1567,
+ "commits_every_branch_nomerge": 1095,
+ "by_member_test": {
+  "Yevhen": 937,
+  "Hunter": 5,
+  "Tigran": 6,
+  "Maxim": 57,
+  "Hero": 20,
+  "Tim": 23,
+  "Claude": 1
+ },
+ "by_member_test_with_merges": {
+  "Yevhen": 1422,
+  "Hunter": 7,
+  "Tigran": 7,
+  "Maxim": 79,
+  "Hero": 30,
+  "Tim": 27,
+  "Claude": 1
+ },
+ "by_member_every_branch": {
+  "Yevhen": 971,
+  "Tigran": 9,
+  "Tim": 29,
+  "Hunter": 5,
+  "Maxim": 57,
+  "Hero": 20,
+  "Claude": 4
+ },
+ "test_not_main": {
+  "Yevhen": 12
+ },
+ "branches_on_github": 183,
+ "feature_branches_on_github": 158,
+ "branch_authors_not_on_test": {
+  "121-promptsetchecks-takesnotarget": {},
+  "126-GbnfSerializer": {},
+  "147-prompt-set-200": {},
+  "150-gate-none-008b": {},
+  "150-gate-rerun-008": {},
+  "150-phase4-closeout": {},
+  "150-phase4-gate-tests": {},
+  "150-phase4-rule5": {},
+  "151-chat-turn-examples-parked": {},
+  "151-default-list-actions": {},
+  "151-eval-switches": {},
+  "151-grounding-076": {},
+  "151-guard-examples-off": {},
+  "151-ollama-think": {},
+  "151-phase4-ab-runs": {},
+  "151-phase4-runs-2": {},
+  "151-phase4-runs-3": {},
+  "151-phase4-runs-4": {},
+  "151-switches-statement-logprobs": {},
+  "151-think-pilot": {},
+  "153-gbv-explore-woods": {
+   "Yevhen": 1
+  },
+  "160-PromptSet-Rebuild": {},
+  "168-action-inspector": {},
+  "169-agent-profile-inspector": {
+   "Tim": 6
+  },
+  "172-Decision-Log-Window": {},
+  "174-targetable-inspector": {},
+  "175-new-agent-wizard": {},
+  "180-field-order-check": {},
+  "190-claims-007-results": {},
+  "190-claims-docs": {},
+  "190-claims-vs-facts": {},
+  "190-live-agents-registry": {},
+  "20-court-budget-default": {},
+  "20-court-turn-facts-default": {},
+  "20-realm-adopt-choices": {},
+  "20-realm-allrules-findings": {},
+  "20-realm-allrules-rerun": {},
+  "20-realm-army-merge-split": {},
+  "20-realm-art-4k": {},
+  "20-realm-art-pack": {},
+  "20-realm-counters-line": {},
+  "20-realm-court-offered": {},
+  "20-realm-defaults": {},
+  "20-realm-demo-director": {},
+  "20-realm-demo-video": {},
+  "20-realm-economy-default": {},
+  "20-realm-economy-e1": {},
+  "20-realm-economy-e2": {},
+  "20-realm-economy-fixes": {},
+  "20-realm-economy-screen": {},
+  "20-realm-fog-army-forts": {},
+  "20-realm-fog-few": {},
+  "20-realm-forts-road": {},
+  "20-realm-free-advisor": {},
+  "20-realm-free-orders": {},
+  "20-realm-free-orders-pr3": {},
+  "20-realm-free-orders-runs-docs": {},
+  "20-realm-free-orders-session": {},
+  "20-realm-history-guard": {},
+  "20-realm-hunger-first": {},
+  "20-realm-hunger-first-live": {},
+  "20-realm-hunger-wake": {},
+  "20-realm-land-ab": {},
+  "20-realm-land-ab-generated": {},
+  "20-realm-land-traditions": {},
+  "20-realm-local-art": {},
+  "20-realm-pacing": {},
+  "20-realm-pacing-live-findings": {},
+  "20-realm-pacing-warscore": {},
+  "20-realm-r0-settings": {},
+  "20-realm-r1a-dilemma": {},
+  "20-realm-r1a-writs": {},
+  "20-realm-r1b-agents": {},
+  "20-realm-r1b-pace": {},
+  "20-realm-r1c-live": {},
+  "20-realm-r2-generator": {},
+  "20-realm-r2-shapes": {},
+  "20-realm-r3-fog": {},
+  "20-realm-r3-generals": {},
+  "20-realm-r3-orders": {},
+  "20-realm-r3-sieges": {},
+  "20-realm-r3-supply": {},
+  "20-realm-r3-units": {},
+  "20-realm-recall": {},
+  "20-realm-rules-v2": {},
+  "20-realm-senior-general": {},
+  "20-realm-silent-armies": {},
+  "20-realm-sound": {},
+  "20-realm-stalemate-live": {},
+  "20-realm-start-menu": {},
+  "20-realm-statements": {},
+  "20-realm-storyteller-s2": {},
+  "20-realm-think": {},
+  "20-realm-turn-flow": {},
+  "20-realm-turn1-wait": {},
+  "20-realm-ui-b": {},
+  "20-realm-ui-b2": {},
+  "20-realm-ui-b3": {},
+  "20-realm-ui-b4": {},
+  "20-realm-ui-box": {},
+  "20-realm-ui-controls": {},
+  "20-realm-ui-cutoffs": {},
+  "20-realm-ui-cutoffs-2": {},
+  "20-realm-ui-free-advisor": {},
+  "20-realm-ui-free-council": {},
+  "20-realm-ui-merge": {},
+  "20-realm-ui-portraits": {
+   "Yevhen": 1
+  },
+  "20-realm-ui-storyteller": {},
+  "20-realm-ui-turn-strip": {},
+  "20-realm-ui-turn-strip-2": {},
+  "20-realm-units-live-findings": {},
+  "20-realm-video-close": {},
+  "20-realm-world-lore": {},
+  "20-storyteller-parameters": {},
+  "20-storyteller-s2": {},
+  "20-strategy-16x10": {},
+  "20-strategy-advisor": {},
+  "20-strategy-chart-2": {},
+  "20-strategy-clarity": {},
+  "20-strategy-dev-menu": {},
+  "20-strategy-drawn-chart": {},
+  "20-strategy-endgame": {},
+  "20-strategy-march-arrows": {},
+  "20-strategy-playtest-pass": {},
+  "20-strategy-r3-screen": {},
+  "20-strategy-r3-sieges-supply": {},
+  "20-strategy-r4-chart": {},
+  "20-strategy-r4-detail": {},
+  "20-strategy-recall-row": {},
+  "20-strategy-replay-armies": {},
+  "20-strategy-screen-menu": {},
+  "20-strategy-screen-res": {},
+  "20-strategy-storyteller-screen": {},
+  "20-strategy-ui-draft": {
+   "Yevhen": 2
+  },
+  "20-strategy-writs-generated": {},
+  "20-strategy-writs-models": {},
+  "20-strategy-writs-polish": {},
+  "20-strategy-writs-rule": {},
+  "20-strategy-writs-watch": {},
+  "216-example-observations": {},
+  "216-fact-ledger": {},
+  "266-call-choices": {},
+  "266-call-sampling": {},
+  "266-grammar-probe": {},
+  "266-no-statement": {},
+  "266-recipes-docs": {},
+  "266-replace-statement": {},
+  "266-typed-parameters-dr": {},
+  "266-typed-parameters-owed": {},
+  "266-typed-parameters-step1": {},
+  "359-image-edits-openai": {},
+  "359-local-image-dr": {},
+  "359-sdcpp-package": {},
+  "372-realm-economy-rules": {},
+  "443-ab-prep": {},
+  "445-release-0.5.0": {},
+  "69-living-vale": {},
+  "69-lv-g4c-recheck": {},
+  "claude/greyboxstrategy-plan-901ca2": {
+   "Yevhen": 1
+  },
+  "codex/rpg-demo-plan": {
+   "Yevhen": 4,
+   "Claude": 3
+  },
+  "feat/173-provider-inspector": {
+   "Tigran": 3
+  },
+  "final-presentation": {},
+  "final-presentation-2": {},
+  "final-presentation-3": {},
+  "final-presentation-4": {},
+  "gbv-lab": {
+   "Yevhen": 24
+  },
+  "gbv-lab-l1": {
+   "Yevhen": 15
+  },
+  "gbv-lab-l2": {
+   "Yevhen": 24
+  },
+  "gbv-skip-stale-provider-tests": {},
+  "hunaveli/358-speech-provider": {},
+  "image-provider": {},
+  "image-provider-court": {},
+  "issue-148-blind-agreement": {},
+  "issue-148-review-notes": {},
+  "non-llm-deciders": {},
+  "prompt-budget": {},
+  "provider-retry-profiles": {},
+  "runner-1-run": {},
+  "runner-2-tray": {},
+  "runs/002-economy-smoke": {
+   "Yevhen": 1
+  },
+  "runs/901-runner-model-pair-check": {
+   "Yevhen": 1
+  }
+ },
+ "first_commit": "2026-09-03",
+ "last_commit": "2026-12-07",
+ "issues_total": 99,
+ "issues_closed": 68,
+ "issues_open": 31,
+ "issues_assigned": {
+  "Yevhen": 31,
+  "Unassigned": 22,
+  "Hunter": 6,
+  "Tim": 11,
+  "Tigran": 8,
+  "Hero": 12,
+  "Maxim": 9
+ },
+ "issues_solved": {
+  "Yevhen": 28,
+  "Tigran": 6,
+  "Unassigned": 6,
+  "Hunter": 3,
+  "Tim": 8,
+  "Hero": 11,
+  "Maxim": 6
+ },
+ "issues_labels": {
+  "ready": 54,
+  "phase-1": 22,
+  "enhancement": 15,
+  "phase-5": 13,
+  "phase-4": 10,
+  "phase-8-demos": 10,
+  "blocked": 9,
+  "phase-2": 9,
+  "design-rule": 8,
+  "research": 6,
+  "phase-3": 6,
+  "no-code": 5,
+  "phase-4-prep": 4,
+  "phase-6b": 4,
+  "documentation": 1
+ },
+ "prs_total": 351,
+ "prs_merged": 344,
+ "prs_state": {
+  "OPEN": 2,
+  "MERGED": 344,
+  "CLOSED": 5
+ },
+ "prs_merged_by_base": {
+  "test": 311,
+  "69-living-vale": 19,
+  "main": 7,
+  "153-gbv-v2": 5,
+  "gbv-lab": 2
+ },
+ "prs_by_author": {
+  "Tigran": 6,
+  "Yevhen": 314,
+  "Tim": 9,
+  "Hunter": 2,
+  "Maxim": 9,
+  "Hero": 11
+ },
+ "prs_merged_by_author": {
+  "Yevhen": 311,
+  "Hunter": 2,
+  "Tim": 8,
+  "Tigran": 5,
+  "Maxim": 8,
+  "Hero": 10
+ },
+ "prs_merged_by_merger": {
+  "Yevhen": 329,
+  "Maxim": 6,
+  "Hero": 5,
+  "Tim": 4
+ },
+ "prs_merged_month": {
+  "2026-09": 28,
+  "2026-10": 46,
+  "2026-11": 251,
+  "2026-12": 19
+ },
+ "prs_into_main": [
+  {
+   "n": 1,
+   "title": "Add CODEOWNERS and pull request template",
+   "date": "2026-09-03"
+  },
+  {
+   "n": 95,
+   "title": "Merge test into main: Phases 0 and 1",
+   "date": "2026-10-13"
+  },
+  {
+   "n": 100,
+   "title": "Release 0.2.0 to main",
+   "date": "2026-10-18"
+  },
+  {
+   "n": 114,
+   "title": "Release 0.3.0 to main",
+   "date": "2026-10-26"
+  },
+  {
+   "n": 132,
+   "title": "Release 0.4.0-preview.1",
+   "date": "2026-10-29"
+  },
+  {
+   "n": 339,
+   "title": "Release 0.4.0-preview.2: test into main",
+   "date": "2026-11-17"
+  },
+  {
+   "n": 447,
+   "title": "Release 0.5.0: test into main",
+   "date": "2026-12-04"
+  }
+ ],
+ "pr_head_branches": 338,
+ "demo_branches": {
+  "69-living-vale": {
+   "prs_into": 19,
+   "authors": {
+    "Yevhen": 19
+   },
+   "merged_into_test": [
+    [
+     206,
+     "2026-11-06"
+    ]
+   ]
+  },
+  "153-gbv-v2": {
+   "prs_into": 6,
+   "authors": {
+    "Yevhen": 6
+   },
+   "merged_into_test": [
+    [
+     157,
+     "2026-11-06"
+    ]
+   ]
+  },
+  "gbv-lab": {
+   "prs_into": 2,
+   "authors": {
+    "Yevhen": 2
+   },
+   "merged_into_test": []
+  }
+ },
+ "feature_branches_by_author": {
+  "Tigran": 6,
+  "Yevhen": 306,
+  "Tim": 8,
+  "Hunter": 2,
+  "Maxim": 6,
+  "Hero": 10
+ },
+ "active_days": {
+  "Yevhen": 72,
+  "Tigran": 11,
+  "Tim": 15,
+  "Hunter": 6,
+  "Maxim": 28,
+  "Hero": 12
+ },
+ "sprints": [
+  {
+   "title": "Phase 0 \u2014 Repo & package skeleton",
+   "state": "closed",
+   "due": "2026-09-06",
+   "closed_at": "2026-09-06",
+   "issues": 0,
+   "issues_closed": 0,
+   "first_issue": "",
+   "last_close": "",
+   "owners": {}
+  },
+  {
+   "title": "Phase 1 \u2014 Core, Actions, Schema",
+   "state": "closed",
+   "due": "2026-10-05",
+   "closed_at": "2026-10-12",
+   "issues": 22,
+   "issues_closed": 22,
+   "first_issue": "2026-09-06",
+   "last_close": "2026-10-12",
+   "owners": {
+    "Tim": 5,
+    "Yevhen": 5,
+    "Hunter": 2,
+    "Maxim": 2,
+    "Hero": 5,
+    "Tigran": 3
+   }
+  },
+  {
+   "title": "Phase 2 \u2014 Ollama provider + queue",
+   "state": "closed",
+   "due": "2026-10-29",
+   "closed_at": "2026-11-02",
+   "issues": 9,
+   "issues_closed": 9,
+   "first_issue": "2026-10-11",
+   "last_close": "2026-11-02",
+   "owners": {
+    "Yevhen": 6,
+    "Hero": 2
+   }
+  },
+  {
+   "title": "Phase 3 \u2014 Validation pipeline",
+   "state": "closed",
+   "due": "2026-11-09",
+   "closed_at": "2026-11-03",
+   "issues": 6,
+   "issues_closed": 6,
+   "first_issue": "2026-10-25",
+   "last_close": "2026-11-03",
+   "owners": {
+    "Yevhen": 6
+   }
+  },
+  {
+   "title": "Phase 4 \u2014 Evaluation harness",
+   "state": "closed",
+   "due": "2026-12-07",
+   "closed_at": "2026-12-04",
+   "issues": 14,
+   "issues_closed": 14,
+   "first_issue": "2026-09-07",
+   "last_close": "2026-12-03",
+   "owners": {
+    "Tigran": 2,
+    "Yevhen": 5,
+    "Hero": 1,
+    "Maxim": 3
+   }
+  },
+  {
+   "title": "Phase 5 \u2014 Editor tooling",
+   "state": "open",
+   "due": "2027-02-22",
+   "closed_at": "",
+   "issues": 13,
+   "issues_closed": 8,
+   "first_issue": "2026-11-05",
+   "last_close": "2026-12-01",
+   "owners": {
+    "Yevhen": 2,
+    "Tim": 4,
+    "Tigran": 1,
+    "Hero": 3,
+    "Maxim": 1
+   }
+  },
+  {
+   "title": "Phase 6 \u2014 Cloud API providers",
+   "state": "open",
+   "due": "2027-03-08",
+   "closed_at": "",
+   "issues": 0,
+   "issues_closed": 0,
+   "first_issue": "",
+   "last_close": "",
+   "owners": {}
+  },
+  {
+   "title": "Phase 6b \u2014 In-process provider",
+   "state": "open",
+   "due": "2027-03-29",
+   "closed_at": "",
+   "issues": 4,
+   "issues_closed": 2,
+   "first_issue": "2026-10-28",
+   "last_close": "2026-12-01",
+   "owners": {
+    "Maxim": 2,
+    "Tigran": 1
+   }
+  },
+  {
+   "title": "Phase 7 \u2014 Samples",
+   "state": "open",
+   "due": "2027-04-12",
+   "closed_at": "",
+   "issues": 0,
+   "issues_closed": 0,
+   "first_issue": "",
+   "last_close": "",
+   "owners": {}
+  },
+  {
+   "title": "Phase 8 \u2014 Demo games",
+   "state": "open",
+   "due": "2027-04-26",
+   "closed_at": "",
+   "issues": 11,
+   "issues_closed": 2,
+   "first_issue": "2026-09-07",
+   "last_close": "2026-11-05",
+   "owners": {
+    "Tim": 1,
+    "Yevhen": 4,
+    "Hunter": 1
+   }
+  }
+ ],
+ "issues_no_milestone": 20,
+ "issues_month": {
+  "opened": {
+   "2026-09": 30,
+   "2026-10": 29,
+   "2026-11": 34,
+   "2026-12": 6
+  },
+  "closed": {
+   "2026-09": 12,
+   "2026-10": 25,
+   "2026-11": 19,
+   "2026-12": 12
+  }
+ },
+ "tags": [
+  "pre-rebase-209",
+  "v0.2.0",
+  "v0.3.0",
+  "v0.4.0-preview.1",
+  "v0.4.0-preview.2",
+  "v0.5.0"
+ ]
+}
