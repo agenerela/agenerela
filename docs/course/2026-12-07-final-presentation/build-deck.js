@@ -821,14 +821,14 @@ async function build() {
     const s = pres.addSlide();
     header(s, "ACKNOWLEDGEMENT", "Acknowledgement", "F");
     bullets(s, [
-      "Our **COMP 490 instructor** and the **Department of Computer Science**, California State University, Northridge, for the course and their feedback",
+      "**Professor Xunfei Jiang**, our COMP 490 instructor, and the **Department of Computer Science**, California State University, Northridge, for the course and their feedback",
       "The people we interviewed for our requirements in September",
       "The engine, tools and open models we build on: **Unity**, **Ollama**, the **Qwen3.5** models, **Newtonsoft JSON**, **LLMUnity**, **ComfyUI**",
       "The AI tools we used: **Claude Code** and **Codex** for code and review; **Z-Image Turbo**, **stable-diffusion.cpp**, **ComfyUI** and **OpenAI's image model** for game art; **ElevenLabs** for the explainer's voice, music and sound",
     ], { x: 0.4, y: 1.2, w: 9.25, h: 3.5, size: S.body, gap: 14 });
     source(s, "Tool and model licences are listed in Demos/README.md and tools/comfyui/README.md.");
     notes(s, [
-      "We'd like to thank our instructor and the department, the people we interviewed, and the open-source projects and AI tools we built on.",
+      "We'd like to thank Professor Jiang and the department, the people we interviewed, and the open-source projects and AI tools we built on.",
       "",
       "Thank you for listening. Now we're happy to take your questions.",
     ]);
