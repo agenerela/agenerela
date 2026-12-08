@@ -6,6 +6,7 @@ report, graded on a 50-point rubric (summary of group work 10, workload and time
 | File | What it is |
 |---|---|
 | [`Agenerela-Group-Report.pdf`](Agenerela-Group-Report.pdf) | The submission |
+| [`Agenerela-Group-Report.docx`](Agenerela-Group-Report.docx) | The same report as a Word document, for teammates to edit or comment on |
 | [`report.html`](report.html) | The page the PDF is printed from |
 | [`numbers.json`](numbers.json) | Every count the report uses, as `numbers/build.py` read them |
 | [`numbers/build.py`](numbers/build.py) | Reads git and the GitHub API, writes `numbers.json` and draws `figures/` |
@@ -33,3 +34,8 @@ the `updateIssueFieldValue` GraphQL mutation; `updateProjectV2ItemFieldValue` re
 ```bash
 msedge --headless=new --no-pdf-header-footer --print-to-pdf=Agenerela-Group-Report.pdf report.html
 ```
+
+**The Word version** is made by Microsoft Word itself: a copy of `report.html` with captions as their own
+paragraphs is opened in Word through COM, its images are embedded and fitted to the page, code blocks set to
+single spacing, and it is saved as `.docx`. It is 13 pages to the PDF's 15 because Word sets tables tighter.
+If the PDF changes, make the `.docx` again rather than editing the two apart.
