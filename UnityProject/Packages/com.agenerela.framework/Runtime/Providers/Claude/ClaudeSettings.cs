@@ -59,8 +59,13 @@ namespace Agenerela.Providers.Claude
     /// </summary>
     public sealed class ClaudeSettings
     {
-        /// <summary>The variable the key is read from unless told another: the one the Anthropic SDKs read.</summary>
-        public const string DefaultKeyVariable = "ANTHROPIC_API_KEY";
+        /// <summary>
+        /// The variable the key is read from unless told another. Not <c>ANTHROPIC_API_KEY</c>, the one the
+        /// Anthropic SDKs read, because Claude Code reads that one too: set machine-wide, it would move a
+        /// developer's Claude Code sessions onto the key's API billing. A game that wants the SDKs' name
+        /// passes it to <see cref="FromEnvironment"/> or sets <see cref="ClaudeProviderConfig.ApiKeyVariable"/>.
+        /// </summary>
+        public const string DefaultKeyVariable = "AGENERELA_ANTHROPIC_API_KEY";
 
         /// <summary>The API's address, without <c>/v1/messages</c>. Change it only for a proxy that speaks the same API.</summary>
         public string Url = "https://api.anthropic.com";
@@ -72,7 +77,7 @@ namespace Agenerela.Providers.Claude
         public string ApiKey = "";
 
         /// <summary>
-        /// Where <see cref="ApiKey"/> came from, such as <c>ANTHROPIC_API_KEY</c>: named in the messages
+        /// Where <see cref="ApiKey"/> came from, such as <c>AGENERELA_ANTHROPIC_API_KEY</c>: named in the messages
         /// for a missing or refused key, so they say what to set. Never the key.
         /// </summary>
         public string KeySource = DefaultKeyVariable;

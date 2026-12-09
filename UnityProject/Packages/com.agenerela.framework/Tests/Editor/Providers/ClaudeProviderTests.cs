@@ -18,7 +18,7 @@ namespace Agenerela.Tests
 {
     // ClaudeProvider with no key and no network (DR-034): a scripted HttpMessageHandler captures what it
     // sends and answers in the Messages API's shapes. The live round trip is ClaudeLiveTests, which runs
-    // only with ANTHROPIC_API_KEY set. Every await that must not be cancelled goes through
+    // only with AGENERELA_ANTHROPIC_API_KEY set. Every await that must not be cancelled goes through
     // Fixtures.NotCancelled, since the Test Framework counts a cancelled Task as passed.
     public sealed class ClaudeProviderTests
     {
@@ -357,7 +357,7 @@ namespace Agenerela.Tests
             Assert.That(failure.Kind, Is.EqualTo(ProviderErrorKind.Rejected));
             Assert.That(failure.Message, Does.Not.Contain(Key));
             Assert.That(failure.Message, Does.Contain("[redacted]"));
-            Assert.That(failure.Message, Does.Contain("ANTHROPIC_API_KEY"), "It says which variable to fix.");
+            Assert.That(failure.Message, Does.Contain("AGENERELA_ANTHROPIC_API_KEY"), "It says which variable to fix.");
         }
 
         [Test]
@@ -389,11 +389,11 @@ namespace Agenerela.Tests
         [Test]
         public void NoKeyFailsAtConstructionNamingTheVariable()
         {
-            var settings = new ClaudeSettings { ApiKey = "", KeySource = "ANTHROPIC_API_KEY" };
+            var settings = new ClaudeSettings { ApiKey = "", KeySource = "AGENERELA_ANTHROPIC_API_KEY" };
 
             var failure = Assert.Throws<ArgumentException>(() => new ClaudeProvider(settings, new Scripted()));
 
-            Assert.That(failure.Message, Does.Contain("ANTHROPIC_API_KEY"));
+            Assert.That(failure.Message, Does.Contain("AGENERELA_ANTHROPIC_API_KEY"));
             Assert.That(failure.Message, Does.Contain("restart"), "The restart pitfall, said where it bites.");
         }
 
@@ -428,7 +428,7 @@ namespace Agenerela.Tests
                 Assert.That(config.Effort, Is.EqualTo(ClaudeEffort.Low));
                 Assert.That(config.Thinking, Is.EqualTo(ClaudeThinking.ModelDefault));
                 Assert.That(config.MaxTokens, Is.EqualTo(defaults.MaxTokens));
-                Assert.That(config.ApiKeyVariable, Is.EqualTo("ANTHROPIC_API_KEY"));
+                Assert.That(config.ApiKeyVariable, Is.EqualTo("AGENERELA_ANTHROPIC_API_KEY"));
             }
             finally
             {

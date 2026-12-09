@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Agenerela.Tests
 {
-    // ClaudeProvider against the real Messages API (DR-034). Runs only when ANTHROPIC_API_KEY is set, and
+    // ClaudeProvider against the real Messages API (DR-034). Runs only when AGENERELA_ANTHROPIC_API_KEY is set, and
     // spends a fraction of a cent: one decision on AGENERELA_CLAUDE_MODEL, claude-haiku-5-5 unless set.
     // The key is read from the environment and goes only in the request's header.
     [Category("RequiresClaude")]
@@ -25,7 +25,7 @@ namespace Agenerela.Tests
             var settings = ClaudeSettings.FromEnvironment();
             if (settings.ApiKey.Length == 0)
             {
-                Assert.Ignore("ANTHROPIC_API_KEY is not set, so there is no Claude API to ask.");
+                Assert.Ignore("AGENERELA_ANTHROPIC_API_KEY is not set, so there is no Claude API to ask.");
             }
 
             string model = Environment.GetEnvironmentVariable("AGENERELA_CLAUDE_MODEL");

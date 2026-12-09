@@ -15,7 +15,7 @@ namespace Agenerela.Providers.Claude
     /// <summary>
     /// A decision from a Claude model, asked through the Anthropic Messages API (<c>POST /v1/messages</c>,
     /// DR-034). <c>new Agent(profile, new ClaudeProvider(ClaudeSettings.FromEnvironment()))</c> decides
-    /// with <c>claude-haiku-5-5</c>, the key read from <c>ANTHROPIC_API_KEY</c>.
+    /// with <c>claude-haiku-5-5</c>, the key read from <c>AGENERELA_ANTHROPIC_API_KEY</c>.
     /// </summary>
     /// <remarks>
     /// <para>
