@@ -351,6 +351,26 @@ namespace GreyBoxStrategy.Tests
             Assert.That(byDefault.All(x => x.req.Request.Schema.AsksForStatement), Is.True, "off by default");
         }
 
+        // Request 010's repeats (findings, 9 December): the extra ones were army lines copying one said the same turn.
+        [Test]
+        public async Task OneArmyVoice_OnlyARulersFirstArmyOrderOfATurnSpeaks()
+        {
+            var (record, seen) = await PlayVoice("default+one-army-voice");
+            var army = seen.Where(x => x.asked.Moment == Moment.Army).ToList();
+            var firsts = army.GroupBy(x => (x.asked.CountryId, x.asked.Turn)).Select(g => g.First().req).ToList();
+            Assert.That(army.Count, Is.GreaterThan(firsts.Count), "some ruler orders two armies in a turn");
+            foreach (var (asked, req) in army)
+                Assert.That(req.Request.Schema.AsksForStatement, Is.EqualTo(firsts.Contains(req)), $"{asked.CountryId} {asked.ArmyId} turn {asked.Turn}");
+            Assert.That(seen.Where(x => x.asked.Moment != Moment.Army).All(x => x.req.Request.Schema.AsksForStatement), Is.True,
+                "the court and the treaty answers keep their line");
+            var orders = record.Decisions.Where(d => d.Moment == Moment.Army).GroupBy(d => (d.Country, d.Turn)).ToList();
+            Assert.That(orders.All(g => g.Skip(1).All(d => string.IsNullOrEmpty(d.Statement) && d.Unspoken == null)), Is.True, "the later ones say nothing");
+            Assert.That(orders.Any(g => !string.IsNullOrEmpty(g.First().Statement)), Is.True, "the first one still speaks");
+
+            Assert.That(ModelSeatOptions.Default.OneArmyVoice, Is.False, "off by default: an A/B arm");
+            Assert.That(ModelSeatOptions.Named("default+one-army-voice").OneArmyVoice, Is.True);
+        }
+
         // The lead, 24 November: the court's prompt trimmed to 1,600 tokens by default, with a way to turn it off.
         [Test]
         public void TheCourtsPrompt_IsTrimmedTo1600ByDefault_AndTheModifiersTurnItOff()

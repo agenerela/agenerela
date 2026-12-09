@@ -1967,6 +1967,15 @@ elsewhere. Statements reach no other ruler; a line is kept only in its own ruler
 decisions) and its own lines. The third arm confirmed the fixed own lines: repeats 36% to 21% against
 `no-own-lines`, treaties and time unchanged.
 
+**One army voice** (`+one-army-voice`, 9 December; off, an arm for request 011): a ruler's first army order of a turn
+carries a statement, and its later army orders that turn are asked with none (`AskForStatement` false, as silent
+armies asks them all); the court and the treaty answers keep their lines. Why: in request 010's games free orders
+raised repeats word for word from 0.206 to 0.260 a game, and the extra repeats were army orders. A free-orders ruler
+orders 3.7 armies a turn when it orders any, against 2.4, and an army line copies one the same ruler said the same
+turn more often the later the army comes (16% of first army lines are repeats, 56% from the sixth on). The court's own
+repeats fell. Findings, 9 December; [request 011](../../docs/run-requests/011-realm-army-voice/request.md) measures it
+against `default` and `+silent-armies`.
+
 **A country's own writ count.** `GameRules.WritsOverride` maps a country to its own number of writs a turn,
 in place of the formula; `GameRules.UnlimitedWrits` means no limit (shown as "Writs: no limit this turn."),
 so the screen can give the person alone unlimited writs as an easy setting. `World.Writs` reads it, it is

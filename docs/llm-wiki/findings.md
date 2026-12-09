@@ -5909,3 +5909,59 @@ the same control. The lead decides whether free orders' changes to the game are 
 above. The economy stays off. From that commit `default` means free orders: this entry's control arm d is now
 `FreeOrders=false`, its arm f is the new `default`, and a run pinned to an earlier commit (#443's, at `72acd640` and
 `5f46417f`) still plays the writs turn as its `default`. Later runs compare against free orders.
+
+### Where free orders' repeats come from: army lines copying the same turn, not the court's later calls (9 December 2026)
+
+**A diagnosis of request 010's games, not a measurement of a fix** (hard rule 2): the fix is request 011.
+
+**Question.** In request 010 free orders raised statements repeated word for word from 0.206 to 0.260 a game, beyond
+noise (the entry of 5 December). Free orders went on by default on 9 December anyway, the lead's call as game feel.
+Where do the extra repeats come from? The guess going in: a model court now makes up to three calls a turn, and each
+later call repeats the first.
+
+**Method.** 010's 40 games of arm d (writs turn) and f (free orders), seeds 1–20, from each block's `model.csv` in call
+order. A repeat is the Scorecard's: an answered statement whose lower-cased, space-collapsed form the same country said
+earlier that game (any moment). Each one is put to the request that said it: the court's first call of a ruler's turn,
+its later calls, an army order, a treaty answer, a dilemma; and to the line it copies, the same turn or an earlier one.
+`tools/live-runs/realm-ab/repeats.py <runs> --arms d,f` prints the table, the places, the turn bands and the arithmetic below
+(what each copy copies, its target and the `none` answers were one-off counts over the same files); `compare.py` prints the split
+by kind too. Rebuilt from `model.csv`, the share reads 0.204 and 0.257 against the Scorecard's 0.206 and 0.260; the
+counts agree with compare.py's split.
+
+| A game, mean of 20 | d | f | f − d, paired by seed |
+|---|---:|---:|---|
+| statements | 693 | 999 | |
+| repeats | 141 | 258 | |
+| repeats from the court's first call | 36.6 | 21.7 | −15.0 [−20.1, −9.8] |
+| repeats from the court's later calls | 23.9 | 17.1 | −6.8 [−10.8, −2.7] |
+| repeats from army orders | 79.5 | 217.6 | +138.2 [+116.2, +160.1] |
+| army lines copying a line of the same turn | 37.5 | 164.4 | +126.9 [+111.6, +142.1] |
+| repeats copying an earlier turn's line | 88.0 | 89.2 | +1.3 [−15.6, +18.1] |
+
+**What it shows.**
+- **The extra repeats are army lines.** The court repeats less under free orders, first call and later ones; army
+  orders give all of the rise, and nearly all of it is a line copying one the same ruler said the same turn, most often
+  another army's (2,394 of f's 3,288 same-turn army copies; 892 copy a court line, 501 of them the line of a court
+call that answered `none`).
+  Repeats of an earlier turn's lines did not change.
+- **Why armies.** A free-orders ruler orders every army with no standing order, 3.73 a turn when it orders any, against
+  2.37 under writs (760 ruler-turns of six or more). An army line is a repeat more often the later it comes: 16% of a
+  turn's first army lines, 26% second, 41% third, 46% fourth, 48% fifth, 56% from the sixth on (d: 13%, 19%, 30%, 28%).
+  The share grows over the game as realms field more armies: f is below d in turns 1–5 (0.063 against 0.151) and above
+  from turn 11 (0.262 against 0.203; 0.308 against 0.216 in turns 31–40). When one army copies another, both march
+  on the same province in 84% of the copies (80% in d).
+- **Not a missing earlier line.** 84% of f's repeated lines were among the last four lines the own-lines fact showed the
+  call that repeated them ("Lines we said lately: ... Say something new, not one of these"; 77% in d, rebuilt from
+  `model.csv`): the model copies a line it was shown and told not to repeat. Whether own lines primes the copy is not settled by this (own lines lowered repeats on the writs
+  turn, 14 November).
+- **Holding armies asked every three turns** are a small part: an army order answered `none` made 55 of the 3,288
+  copies.
+
+**Arithmetic, not a prediction** (asking for fewer lines changes the rest): with only the first army order of a ruler's
+turn speaking, f's lines as said give a share of 0.106 (546 lines a game); with no army lines, 0.093 (383); with only
+the court's first call silencing the later court calls, 0.264 (844), no better than as played.
+
+**What follows.** `+one-army-voice` (a ruler's later army orders in a turn are asked with no statement field) is the
+fix to measure, with `+silent-armies` as its bound: request 011, against the free-orders `default`, `qwen3.5:4b`,
+seeds 1–20. Nothing flips until it is played.
+

@@ -215,6 +215,14 @@ namespace GreyBoxStrategy
         /// </summary>
         public bool SilentArmies;
         /// <summary>
+        /// <c>+one-army-voice</c>: in the writs turn a ruler's first army order of a turn carries a statement and its
+        /// later ones are asked with none (<see cref="DecideOptions.AskForStatement"/> false, as <see cref="SilentArmies"/>
+        /// asks every one). The court and treaty answers keep their line. Off: an A/B arm (request 011). Request 010's
+        /// games said why (findings, 9 December): with free orders a ruler orders 3.7 armies a turn, not 2.4, and the extra
+        /// repeats were army lines copying one said earlier the same turn, more often the later the army came.
+        /// </summary>
+        public bool OneArmyVoice;
+        /// <summary>
         /// <c>+world-lore</c>: a writs ruler reads its world's name and backstory, and the loremaster's line about itself
         /// (#20, world lore), as two more knowledge lines, where the world has them. Off: no A/B has measured it (hard
         /// rule 2), so <c>default</c> sends what it always sent.
@@ -361,6 +369,7 @@ namespace GreyBoxStrategy
                     else if (modifier == "own-lines") options.OwnLines = true;
                     else if (modifier == "no-own-lines") options.OwnLines = false;
                     else if (modifier == "silent-armies") options.SilentArmies = true;
+                    else if (modifier == "one-army-voice") options.OneArmyVoice = true;
                     else if (modifier == "world-lore") options.WorldLore = true;
                     else if (modifier == "storyteller") { WithoutStoryteller(options); options.Storyteller = true; }
                     else if (modifier == "no-storyteller") WithoutStoryteller(options);
