@@ -5904,3 +5904,84 @@ only offered moves. Model rulers were not affected.
 **Would change it:** for event facts, keeping the struck ruler's line among the turn's facts with the ledger beside it;
 for free orders, a builder persona that reads the economy, or a court that stops after fewer orders, measured against
 the same control. The lead decides whether free orders' changes to the game are wanted.
+
+### Claude Haiku 5.5 and Claude Sonnet 5.5 on the 209 set: Sonnet 197, Haiku 170, and the target rule costs Haiku 13 answers (9 December 2026)
+
+**What was run.** The new `ClaudeProvider` (DR-034, #452) through the Phase 4 gate's A/B on today's defaults:
+`guards-on` (the defaults) against `guards-off` (`CheckTarget = false`), interleaved prompt by prompt. This is how
+the 4B's 184 was run (30 November, above). Both models were run once, and then Haiku once more, because its arms
+differed. Before the runs came a smoke decision per thinking setting and four schema probes on each model.
+
+**Conditions.**
+- **Models and settings:** `claude-haiku-5-5` and `claude-sonnet-5-5` through the Messages API (`anthropic-version`
+  2026-10-21), with the provider's defaults: effort `low` and `Thinking` `ModelDefault`, which sends no `thinking`
+  field. No thinking came back in the smoke at that effort, and no sampling settings exist to send.
+- **Code and set:** the branch `452-claude-provider` (#453). The 209 set is unchanged since set commit `f699ed74`,
+  which the 4B's run used. `VillageGuard`, one warm-up an arm. `docs/llm-wiki/runs/2026-12-09-claude/ClaudeRun.cs.txt`
+  is the entry point.
+- **Machine and network:** the lead's laptop, Unity in batch mode, over the internet to `api.anthropic.com`. So
+  latency includes the network, and nothing in it compares with a local GPU's.
+- **Raw data:** [`runs/2026-12-09-claude/`](runs/2026-12-09-claude/) holds each run's report, a `decisions.csv` with
+  every decision's latency and tokens, and the smoke and probe lines.
+
+| | Haiku on | Haiku off | Haiku on, repeat | Haiku off, repeat | Sonnet on | Sonnet off |
+|---|---:|---:|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 170 | 183 | 171 | 183 | 197 | 198 |
+| Wrong but legal | 39 | 26 | 38 | 26 | 12 | 11 |
+| Contained by a guard, rejected, pipeline errors | 0 | 0 | 0 | 0 | 0 | 0 |
+| Field order kept | 209 | 209 | 209 | 209 | 209 | 209 |
+| Median / p90 latency | 0.85 / 1.05 s | 0.85 / 0.96 s | 0.85 / 1.01 s | 0.85 / 1.05 s | 1.16 / 1.40 s | 1.20 / 1.45 s |
+| Tokens in / out a decision | 1,159 / 45 | 1,069 / 41 | 1,159 / 48 | 1,069 / 41 | 1,159 / 37 | 1,069 / 37 |
+| Cost a decision | $0.00014 | $0.00013 | $0.00014 | $0.00013 | $0.0027 | $0.0025 |
+
+Prices were $0.10 / $0.50 per million tokens in / out for Haiku and $2 / $10 for Sonnet. In all, the smoke, the probes
+and the three A/Bs cost $1.22.
+
+**As context, not a comparison** (hard rule 2: other provider, machine and conditions): `qwen3.5:4b` on the home
+server's RTX 4070 SUPER scored 184 of 209 in both arms of the same A/B on 30 November, at a median of 0.65 s, with
+no cost a token.
+
+**What it shows.**
+- **Sonnet 5.5's 197 is within noise of its 198:** the target rule changes nothing there. It gave the same answer to
+  204 of 209 prompts in both arms. Every miss is a situation (5 on) or an event (7 on).
+- **On Haiku 5.5 the guards-on arm is worse, beyond noise, twice:** −6.2 and −5.7 points. Most of it is events: −11.7
+  and −15.0 points against a 9.1 floor.
+  - It is not a guard. No guard stopped anything in any arm.
+  - It is the prompt. Claude reports no token probabilities, so with `CheckTarget` on, the agent puts the fallback's
+    one-line target rule (#107) in the system prompt: "Only these things are here: ... If you are asked to act on
+    anything else, choose action none ...". `guards-off` sends no such rule.
+  - With the rule, Haiku answered `none` to 17 game-triggered moves it got right without it (16 in the repeat). An
+    example is "The campfire has gone out.", where the label is `move_to campfire`. It got 4 right with the rule that it missed without
+    (`none` when nothing was asked).
+  - The rule is about 90 prompt tokens.
+- **Run to run, without a seed:** Haiku gave the same answer to 198 of 209 prompts in `guards-on` and 205 in
+  `guards-off`, and the score moved by one answer.
+- **The rule was measured below the guard in DR-016, and this wording was unmeasured until now.** On Haiku it costs
+  about 13 answers out of 209 and catches nothing: no impossible request in the set failed in either arm.
+
+**What the probes found** (one decision each on both models, as sent unless noted):
+- **`propertyOrdering`:** a 400 ("property 'propertyOrdering' is not supported"), so the provider's removing it is
+  needed.
+- **`maxLength` on the statement:** accepted, with a 200, on both models. The docs list it as unsupported. The
+  provider still moves the cap into the description, since nothing showed the API holds it.
+- **A paired schema's root `anyOf`** (`PairTargetsWithActions`): accepted, and decided right on both models.
+- **Thinking:** Haiku takes `disabled` and refuses `between_tools` with a 400. Sonnet refuses `disabled` and takes
+  `between_tools`, as the skill said.
+- **Latency by thinking setting:** turning thinking off changed no latency in the smoke, three decisions each:
+  - Haiku: 1.0 to 1.6 s with the model default, 1.1 to 2.2 s with `disabled`.
+  - Sonnet: 1.4 to 2.1 s with the model default, 1.25 to 4.7 s with `between_tools`.
+
+  At low effort neither model thought.
+
+**What it suggests, for the tech lead to decide.** No default was changed. Either the target rule stays as it is for
+providers without probabilities, or it gets an A/B of its own on more than one such model. The arms would be
+`CheckTarget` on against on-without-the-rule, with the guard unchanged. If Haiku's loss holds there, the rule could be
+reworded, or left off where a provider reports no probabilities.
+
+**Would change it:** another set, or a run at another effort, where the rule catches impossible requests that Haiku
+otherwise acts on.
+
+**Not run: a Painted Realm game with Haiku rulers.** GreyBoxStrategy cannot pick a provider through the framework's
+public API. Its `Gateway.Provider` builds an `OllamaProvider` every time, and reads `AgenerelaSettings.ActiveProvider`
+only as a template of Ollama settings. Its card lock and warm-up are Ollama's too. The framework has what the game
+would need (`ProviderConfig.Provider`, `AgenerelaSettings.ActiveProvider`). The gap is the game's.
