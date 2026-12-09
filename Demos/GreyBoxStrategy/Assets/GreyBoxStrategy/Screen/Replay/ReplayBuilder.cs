@@ -18,11 +18,15 @@ namespace GreyBoxStrategy.Replay
     /// </remarks>
     public static partial class ReplayBuilder
     {
-        /// <summary>The rules a recording that names none was played with: the standard ones, R3's army rules off.</summary>
+        /// <summary>
+        /// The rules a recording that names none was played with: the standard ones, R3's army rules off, and free orders
+        /// as the recording says (<see cref="Build"/> sets them from it), off here.
+        /// </summary>
         public static GameRules RecordedRules()
         {
             var r = GameRules.Standard;
             r.UnitTypes = r.Generals = r.Sieges = r.Supply = r.Fog = r.HungerFirst = false;
+            r.FreeOrders = false;
             return r;
         }
 
@@ -42,14 +46,14 @@ namespace GreyBoxStrategy.Replay
         {
             map = map ?? MapDefinition.Standard();
             rules = rules ?? RecordedRules();
-            // A free-orders game replays with free orders, the person's court unlimited as it played.
+            // A recording says whether it was played with free orders, and that decides, not the rules passed in: free
+            // orders are on by default since 9 December, and a writs game recorded before then (or with them off) must
+            // replay its writs. A free-orders game replays with free orders, the person's court unlimited as it played.
+            rules = rules.Clone();
+            rules.FreeOrders = recording.FreeOrders;
             if (recording.FreeOrders)
-            {
-                rules = rules.Clone();
-                rules.FreeOrders = true;
                 foreach (var kv in recording.Players.Where(p => p.Value?.Model == "you"))
                     rules.CourtOrdersOverride[kv.Key] = 1000;
-            }
             var game = new Game(recording.Seed, map, rules);
             // A storyteller game: no random table, the storyteller's rules, its recorded events.
             var story = StoryArms.Rules(recording.StoryArm);

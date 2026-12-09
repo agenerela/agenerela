@@ -1150,18 +1150,28 @@ stability, one tax order a turn, no `raise_taxes`, a whole game, and a model cou
 
 ### Free orders, the rules (17 November; the turn rework, slice 1)
 
-**Measured on today's default game, and both stay off** (run request 010, 5 December; findings): free orders
+**On by default since 9 December**, the lead's call as game feel, against request 010's flip rules below.
+`GameRules.FreeOrders` is on in `GameRules.Standard`, so in every writs game a new game gets its rules from: New game
+(Rules, "Free orders", On; rule mode only, since a game you watch keeps the writs turn), a rule game started from the
+CLI (`ReplayDirector.NextFreeOrders`), and the headless tables, whose `default` rules and `-strategyRules` both start
+from `Standard`. The one-move game carries it off (`GameSetup.BuildRules`). The economy stays off.
+`-strategyRules FreeOrders=false` plays the writs turn exactly as before, so an old arm is still played as it was.
+**`default` means free orders from this commit on:** a run pinned to an earlier commit, such as #443's runs in their own
+worktrees at `72acd640` and `5f46417f`, is unaffected, and its `default` is the writs turn. A finding measured on
+`default` before 9 December is a writs-turn finding.
+
+**Measured on the writs default, where both stayed off** (run request 010, 5 December; findings): free orders
 against the writs turn, and free orders with the economy, 20 games an arm on a generated medium world, Saga, 40 turns,
 `qwen3.5:4b`. Free orders make statements name their target less (0.740 against 0.783) and repeat word for word more
 (0.260 against 0.206), both beyond noise, and the five rulers' model time a turn grows from 14.6 to 20.2 s at the
 median and 17.0 to 28.4 s at the 90th percentile. Games have fewer wars and more peace. With the economy too, courts
 build 27 times a game, where the moves line says it pays most, and 24.1 s a turn at the median; the merchant builds most
 (15.9 a seat), the builder no more than the others (2.65). Nothing failed or timed out. Free orders change how the game
-plays, so the lead decides.
+plays, so the lead decides; the lead chose them on for how the game feels (9 December).
 
 The lead's direction ([`painted-realm-direction.md`](../../docs/demos/painted-realm-direction.md)): no writs, the same
 rules for human and model realms, everyone ordering on one snapshot. This first part is the rules, behind
-`GameRules.FreeOrders` (off; off is the writs turn exactly as before). The rulers deciding while you plan, and the
+`GameRules.FreeOrders` (on by default since 9 December; off is the writs turn exactly as before). The rulers deciding while you plan, and the
 screen's side, come next.
 
 - **The court** gives orders one at a time until it answers `none`. A person's court follows gold alone. A model
@@ -1183,7 +1193,8 @@ screen's side, come next.
 - **No writs.** A ruler reads no "Writs:" line, and `ArmyWrits` is every army.
 - **Resolution** is unchanged. The held-back gold is released as the orders land, in the rules' order.
 - `Submit` keeps its shape: each answer returns that realm's next request. So the headless runners, the tables
-  (`-strategyRules FreeOrders=true`) and the replay play a free game with no change.
+  (free orders by default; `-strategyRules FreeOrders=false` for the writs turn) and the replay play a free game with
+  no change.
 
 **Rule mode with free orders** (`RuleSession`, the second part). The model rulers decide from the moment your council
 opens, while you plan, each ruler's requests one after another and the rulers taken in turn. End turn waits only
@@ -1199,11 +1210,15 @@ ruler's next request, so no ruler waits for another or for you. Your court gives
 | `TreatyWaitSeconds` | of that, the treaty answers |
 
 A recording of such a game says `"freeOrders": true` (written only then), and the replay plays it with free orders
-whatever rules it is given. A writs recording replays as before.
+whatever rules it is given. A writs recording leaves the field out and replays as the writs turn, whatever rules it is
+given too: with free orders on by default, `ReplayBuilder.Build` takes them from the recording, never from the rules
+passed in, so every recording made before 9 December, and the demo timelines' recordings, replay as they were played.
+Rule games, live writs games (`LiveWritsSession`) and scripted ones (`ScriptedWorldGame`) all write the field.
 
 **Tests**, each seen failing once against a deliberate break: `FreeOrderTests` (the court until none and the cap, the
 override, gold held back, orders not offered twice, which armies are asked and the holding timer, a whole game) and `FreeOrderReplayTests`
-(a scripted free game replays with no drift).
+(a scripted free game replays with no drift; New game's default and its Off; a writs recording replays as the writs turn
+under the free-orders default).
 
 ### Merging and splitting armies: the rules (16 November)
 

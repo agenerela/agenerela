@@ -160,9 +160,13 @@ namespace GreyBoxStrategy
         /// The writs turn without writs: a realm gives court orders one at a time until it answers none (at most
         /// <see cref="MaxCourtOrders"/>), each on the council's snapshot with the gold its earlier orders spend held back,
         /// then an order for each army with no standing order (not marching, not besieging) or woken. Human and model
-        /// realms play the same rules. Off: the writs turn exactly as before.
+        /// realms play the same rules. Off: the writs turn exactly as before. The writs turn only: the one-move game's
+        /// rules carry it off (<see cref="GameSetup.BuildRules"/>).
+        /// On by default since 9 December, the lead's call as game feel, against request 010's flip rules: on qwen3.5:4b
+        /// its statements named their target less and repeated word for word more, beyond noise (findings, 5 December).
+        /// <c>-strategyRules "FreeOrders=false"</c> plays the writs turn as every arm pinned before that day did.
         /// </summary>
-        public bool FreeOrders;
+        public bool FreeOrders = true;
         /// <summary>
         /// With <see cref="FreeOrders"/>: court orders a realm may give a turn. A pacing setting for the model seats, which
         /// bounds their calls a turn: the person's court follows gold alone (<see cref="CourtOrdersOverride"/>).
