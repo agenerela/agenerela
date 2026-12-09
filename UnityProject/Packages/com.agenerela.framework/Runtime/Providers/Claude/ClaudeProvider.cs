@@ -325,7 +325,8 @@ namespace Agenerela.Providers.Claude
         /// The serializer's schema in the API's subset of JSON Schema (DR-034): every
         /// <c>propertyOrdering</c> removed, since it is Gemini's keyword, not JSON Schema's; every
         /// <c>maxLength</c> removed and written into its field's description, as the official SDKs do,
-        /// since the API answers HTTP 400 to it. Nothing else changes, order included.
+        /// since the API's docs list it as unsupported (both 5.5 models accepted it on 9 December 2026,
+        /// but nothing says they hold it). Nothing else changes, order included.
         /// </summary>
         /// <remarks>
         /// The cap still holds: <c>SchemaLegalityGuard</c> rejects a longer parameter (DR-030), and the prompt

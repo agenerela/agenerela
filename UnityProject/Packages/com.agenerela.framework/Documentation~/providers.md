@@ -339,13 +339,14 @@ quotes the server has it replaced by `[redacted]`. A provider built with no key 
 construction, naming the variable and saying to restart Unity: a Windows variable set after the
 editor started is not in its environment ([environment.md](https://github.com/agenerela/agenerela/blob/test/docs/llm-wiki/environment.md#claude-through-the-anthropic-api-optional)).
 
-**What the schema loses on the way.** The API's structured outputs refuse two keywords the
-serializer writes, so the provider removes them, at every depth, before sending:
+**What the schema loses on the way.** Two keywords the serializer writes are outside the API's
+JSON Schema subset, so the provider removes them, at every depth, before sending:
 
-- `maxLength` on a free-text parameter (DR-030). The cap moves into the field's description as
-  "At most N characters." `SchemaLegalityGuard` still refuses a longer answer, and the action list
-  in the prompt still states the cap.
-- `propertyOrdering`, which is Gemini's and means nothing here.
+- `propertyOrdering`, which is Gemini's. Both Claude Haiku 5.5 and Claude Sonnet 5.5 answer 400 to it.
+- `maxLength` on a free-text parameter (DR-030), which the API's docs list as unsupported. Both models
+  accepted it on 9 December 2026, but nothing says they hold it, so the cap moves into the field's
+  description as "At most N characters." `SchemaLegalityGuard` still refuses a longer answer, and the
+  action list in the prompt still states the cap.
 
 Enum values are matched exactly by the guards, and Anthropic does not promise their casing, so a
 reply that changes one fails the legality guard rather than being read as another value.
