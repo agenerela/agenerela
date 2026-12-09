@@ -328,6 +328,34 @@ Note `gemini-2.5-flash-lite` returns 404 for keys created recently — use
 `gemini-3.5-flash-lite`. Don't assume a model name from memory; list what a key actually
 has access to before picking one.
 
+## Claude through the Anthropic API (optional)
+
+`ClaudeProvider` (DR-034) reads its key from the environment variable `ANTHROPIC_API_KEY`, not from
+`.env`: Unity reads the process environment, not files. Get a key from the
+[Claude Console](https://platform.claude.com/settings/keys), then set it as a Windows user
+variable, in a PowerShell window of your own so it never reaches a chat or a log:
+
+```powershell
+[Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", (Read-Host "Key"), "User")
+```
+
+**Then restart Unity and Unity Hub.** A user variable set after an app started is not in that app's
+environment, and Unity Hub passes its own environment to every editor it opens, so closing only the
+editor is not enough. The provider's error says the variable is not set when this is the cause. A
+terminal opened before the change has the old environment too: open a new one. An editor started
+from a terminal (`unity open`, or batch mode) inherits that terminal's environment.
+
+To check it is set without printing it:
+
+```powershell
+[bool][Environment]::GetEnvironmentVariable("ANTHROPIC_API_KEY", "User")
+```
+
+The key is billed per token, so every run costs money: `ProviderResult` reports the tokens, and
+findings record the cost per decision. The live test `ClaudeLiveTests` (category `RequiresClaude`)
+makes one decision when the key is set and is skipped otherwise; `AGENERELA_CLAUDE_MODEL` picks its
+model, `claude-haiku-5-5` unless set.
+
 ## Hardware the numbers came from
 
 Two machines, and numbers from one do not transfer to the other.
