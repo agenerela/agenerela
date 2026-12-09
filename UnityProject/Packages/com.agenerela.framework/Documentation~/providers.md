@@ -315,7 +315,7 @@ with a copy a game already has. A game's own `.asmdef` adds `Agenerela.Claude` t
 ```csharp
 using Agenerela.Providers.Claude;
 
-var settings = ClaudeSettings.FromEnvironment();   // reads ANTHROPIC_API_KEY
+var settings = ClaudeSettings.FromEnvironment();   // reads AGENERELA_ANTHROPIC_API_KEY
 settings.Model = "claude-haiku-5-5";
 var agent = new Agent(profile, new ClaudeProvider(settings));
 ```
@@ -331,8 +331,10 @@ agent's config, like any other ([Provider config assets](#provider-config-assets
 | Reports token probabilities | **no** | The API reports none, so the prompt carries the one-line target rule (#107) |
 | Takes a paired schema | yes | A root `anyOf` of complete objects is accepted |
 
-**The key.** `ClaudeSettings.FromEnvironment` reads `ANTHROPIC_API_KEY`, or the variable a config
-names in `ApiKeyVariable`. It goes only in the `x-api-key` header, and every error message that
+**The key.** `ClaudeSettings.FromEnvironment` reads `AGENERELA_ANTHROPIC_API_KEY`, or the variable a
+config names in `ApiKeyVariable`. The default is not `ANTHROPIC_API_KEY`, the SDKs' name, because
+Claude Code reads that one too: set machine-wide, it would bill a developer's Claude Code sessions to
+the key. Pass that name if a game wants it. It goes only in the `x-api-key` header, and every error message that
 quotes the server has it replaced by `[redacted]`. A provider built with no key throws at
 construction, naming the variable and saying to restart Unity: a Windows variable set after the
 editor started is not in its environment ([environment.md](https://github.com/agenerela/agenerela/blob/test/docs/llm-wiki/environment.md#claude-through-the-anthropic-api-optional)).
