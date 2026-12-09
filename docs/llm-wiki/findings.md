@@ -5904,3 +5904,8 @@ only offered moves. Model rulers were not affected.
 **Would change it:** for event facts, keeping the struck ruler's line among the turn's facts with the ledger beside it;
 for free orders, a builder persona that reads the economy, or a court that stops after fewer orders, measured against
 the same control. The lead decides whether free orders' changes to the game are wanted.
+
+**9 December: free orders went on by default anyway**, the lead's call as game feel, knowing the statement measures
+above. The economy stays off. From that commit `default` means free orders: this entry's control arm d is now
+`FreeOrders=false`, its arm f is the new `default`, and a run pinned to an earlier commit (#443's, at `72acd640` and
+`5f46417f`) still plays the writs turn as its `default`. Later runs compare against free orders.

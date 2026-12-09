@@ -27,6 +27,10 @@ phase table and the open issues, not here.
 - **GreyBoxStrategy: switches for #443's last A/B runs**, each off in `default`: `+storyteller-temperature-<t>` (the storyteller's own calls only, seeded from the game's dice; run 2), `+history-<n>` (every ruler's `RollingHistory` window; run 4), and `+examples` with `+example-situations` (a few-shot example per one-move ruler move, `RulerExamples`, and its situation, `DecideOptions.ExampleObservations`; run 3). The evaluation set's `VillageGuard` actions gain a two-line situation each (`ExampleObservations`), shown only in run 3's arm, so the 209 set's default prompt is unchanged. The runs themselves go through the card owner on degenerator.
 - **Word documents go through Git LFS** (`*.docx` in `.gitattributes`, beside `*.pdf` and `*.pptx`), so the COMP 490 group report's Word copy (`docs/course/2026-12-08-group-report/`) passes the `lfs` hygiene check.
 
+### Changed
+
+- **Painted Realm: free orders are on by default** (`GameRules.FreeOrders`; #20), the lead's call on 9 December as game feel, against request 010's flip rules, which measured them worse on statements (naming the target 0.740 against 0.783, repeats 0.260 against 0.206) and 5.9 s a turn slower at the median. On in `GameRules.Standard`, New game (rule mode; a game watched keeps the writs turn) and `ReplayDirector.NextFreeOrders`, so the headless tables' `default` and `-strategyRules` start from it; the one-move game carries it off, and the economy stays off. **`default` means free orders from this commit:** runs pinned before it, #443's at `72acd640` and `5f46417f`, are unaffected, and `-strategyRules FreeOrders=false` plays the writs turn exactly as before. A replay now takes free orders from its recording alone, so recordings made before, and the demo timelines', replay as the writs turn they were; live and scripted writs games record the field too.
+
 ## [0.5.0] - 2026-12-03
 
 ### Framework

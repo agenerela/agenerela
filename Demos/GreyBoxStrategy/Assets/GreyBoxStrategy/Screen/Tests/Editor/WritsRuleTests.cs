@@ -19,6 +19,9 @@ namespace GreyBoxStrategy.Screen.Tests
     /// </summary>
     public class WritsRuleTests
     {
+        // The writs turn's writs, as these tests were written: free orders are on by default since 9 December.
+        private static GameRules WritsTurn(GameRules r) { r.FreeOrders = false; return r; }
+
         private const string You = "kesh";
         private string folder;
 
@@ -53,7 +56,7 @@ namespace GreyBoxStrategy.Screen.Tests
             var map = setup.BuildMap();
             World w = null;
             var provider = Rulers(() => w);
-            return new RuleSession(You, "qwen3.5:4b", "default", 5, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return provider; }, null, map, setup.BuildRules(map));
+            return new RuleSession(You, "qwen3.5:4b", "default", 5, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return provider; }, null, map, WritsTurn(setup.BuildRules(map)));
         }
 
         private static async Task Until(Func<bool> condition, string what)
@@ -224,7 +227,7 @@ namespace GreyBoxStrategy.Screen.Tests
             string you = map.Countries[2].Id;
             World w = null;
             var provider = Rulers(() => w);
-            var s = new RuleSession(you, "qwen3.5:4b", "default", 3, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return provider; }, null, map, setup.BuildRules(map));
+            var s = new RuleSession(you, "qwen3.5:4b", "default", 3, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return provider; }, null, map, WritsTurn(setup.BuildRules(map)));
             Assert.That(s.Players.Count, Is.EqualTo(6), "every realm has a ruler, the personas taken in turn past the fifth");
             var run = s.RunAsync();
             int marches = 0;

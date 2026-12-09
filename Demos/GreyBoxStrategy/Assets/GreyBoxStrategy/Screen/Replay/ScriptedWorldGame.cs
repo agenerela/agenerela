@@ -32,6 +32,8 @@ namespace GreyBoxStrategy.Replay
                         + (setup.Turn == TurnStyle.Writs ? $", the writs turn (seed {setup.Seed})" : ""),
                 Source = "scripted",
                 Dev = true,
+                // The replay takes free orders from the recording, not from the defaults (on since 9 December).
+                FreeOrders = rules != null && rules.FreeOrders && rules.Turn == TurnStyle.Writs,
             };
             foreach (var kv in seats) rec.Players[kv.Key] = new RecordedPlayer { Model = kv.Value.Kind };
             long sequence = 0;

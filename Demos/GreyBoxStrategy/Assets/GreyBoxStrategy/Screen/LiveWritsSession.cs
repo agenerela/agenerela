@@ -202,6 +202,8 @@ namespace GreyBoxStrategy.Realm
                 Title = $"Live writs game, seed {Seed}: {model} on {(map.Source == null ? "the Classic board" : "a generated world")}",
                 Source = "live",
                 Players = Players,
+                // Said either way it was played: the replay takes free orders from the recording, not from the defaults.
+                FreeOrders = rules != null && rules.FreeOrders && rules.Turn == TurnStyle.Writs,
             };
             var lines = Lines().ToList();
             if (story != null)
