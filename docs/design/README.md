@@ -35,6 +35,16 @@ modules with one decision passing through them, drawn for the system-design prac
 | [`png/06-strategy.png`](png/06-strategy.png) | **GreyBoxStrategy turn screen** — countries as agents | Grey box next (#20); real decisions in Phase 3 |
 | [`png/07-framework-design.png`](png/07-framework-design.png) | **Framework design** — the game, the package and the model, with one decision through them in nine steps | — |
 | [`png/08-prompt-set.png`](png/08-prompt-set.png) | **Prompt Set** — writing labelled prompts, labelling them blind, and agreement | Phase 4 (#134, DR-017) |
+| [`png/09-provider-config.png`](png/09-provider-config.png) | **Provider config** — grouped fields, a pulled-model picker, connection checks and assignments | Phase 5 (#173): approved before implementation (6 December 2026) |
+| [`png/10-project-settings.png`](png/10-project-settings.png) | **Project Settings → Agenerela** — create a missing default, retain profiles and evaluation arms | Phase 5 (#173): approved before implementation (6 December 2026) |
+
+**Screens 9 and 10 were approved by the requester on 6 December 2026, before implementation** (#173).
+They develop workflow figure 2 using the existing editor UI kit, and preserve the current
+Development/Production profiles (DR-026), which were added after the issue was written.
+The connection messages and model list are illustrative, not evidence of a live check.
+The Inspector uses the issue's `qwen3.5:2b` example; creation keeps the runtime's existing
+default, currently `qwen3.5:4b`. [The screen notes](screen-notes.md#screen-9--provider-config)
+describe the states and scope of the implementation.
 
 **Screen 1 has one planned change.** The idle example moves from its own section onto the
 locked `none` row of the action list, which expands like the other rows (build plan §2.7).

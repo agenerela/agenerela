@@ -32,6 +32,17 @@ namespace Agenerela.Tests
         }
 
         [Test]
+        public async Task ABaseConfigSaysItCannotCheckWithoutBuildingAProvider()
+        {
+            var config = Make<FakeProviderConfig>("Unchecked");
+            var result = await Fixtures.NotCancelled(config.CheckAsync());
+            Assert.That(result.Reachable, Is.False);
+            Assert.That(result.ModelReady, Is.False);
+            Assert.That(result.Message, Is.EqualTo("This provider can't check its connection."));
+            Assert.That(config.Builds, Is.Zero);
+        }
+
+        [Test]
         public void AnOllamaConfigStartsWithTheProvidersOwnDefaults()
         {
             var config = Make<OllamaProviderConfig>("OllamaLocal");

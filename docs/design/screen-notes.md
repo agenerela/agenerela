@@ -277,3 +277,74 @@ prompts where they split, and a person settles each one; the window never does i
 **What the numbers on the image point to:** ① set, profile and your name · ② a profile that
 disagrees with the set · ③ prompts by category · ④ dropdowns for the answer · ⑤ the rules,
 inline · ⑥ labelling blind · ⑦ one file per person · ⑧ agreement · ⑨ settling stays human.
+
+---
+
+## Screen 9 — Provider config
+
+**Image:** `png/09-provider-config.png`
+**Status:** approved by the requester on 6 December 2026, before implementation of #173.
+
+This develops workflow figure 2 into an Inspector for `ProviderConfig`, with Ollama's
+current fields grouped under Connection, Model, Generation and Requests. No existing
+field disappears: optional endpoint/key variable names, the queue limit, the advanced
+generation foldout (Token Probabilities, Token Alternatives, Think and Keep Thinking),
+and the expandable retry policy all remain. Backend is the asset's type,
+not an editable choice. API key values never appear in fields or check messages.
+
+The Model control offers the pulled models and a custom text entry. Refresh list explicitly
+loads the list; opening the Inspector alone sends no request. Refresh never overwrites
+the selected model. Offline, empty-list and unlisted-model states retain free text.
+The runtime's model lifecycle capability supplies the list; Editor code owns no HTTP paths.
+
+Test connection calls the config's virtual check. The three Ollama outcomes read
+“Connected · qwen3.5:2b is pulled”, “Ollama is not running”, and
+“qwen3.5:2b is not pulled: run ollama pull qwen3.5:2b”. A base config reports that it can't
+check. The check reports reachability and model readiness without generating a decision,
+pulling, loading or unloading models. It does not claim a model is resident.
+
+The button shows a pending state with Cancel. Edits invalidate the old result; changing
+selection or detaching the Inspector cancels in-flight work and discards late completions.
+Checks use the edited values, with a Play-mode note explaining the existing provider-cache
+semantics. Invalid configuration, authentication and unexpected transport failures need
+safe, actionable messages without raw exception bodies or secret-bearing values.
+
+Used by lists project default, evaluation arm A and evaluation arm B separately, with an
+Open Project Settings button. They are direct settings assignments, not an agent census
+or a claim about which Development/Production profile currently resolves.
+
+**Callouts:** ① existing connection fields · ② pulled models and custom text ·
+③ shared check action · ④ the three assignments · ⑤ pending, cancellation and stale results ·
+⑥ base-provider behavior and the Phase 6 extension point.
+
+## Screen 10 — Project Settings
+
+**Image:** `png/10-project-settings.png`
+**Status:** approved by the requester on 6 December 2026, before implementation of #173.
+
+The empty page offers **Create an Ollama provider and make it the default** only while the
+Default Provider slot is empty. One click saves a uniquely named config under
+`Assets/Agenerela`, creates settings at their existing Resources path if needed, assigns
+only the default, and selects the config for connection testing. Opening the page creates
+nothing, and the action neither replaces an existing asset nor downloads a model. Creation
+keeps `OllamaProviderConfig`'s existing runtime defaults (currently `qwen3.5:4b`).
+
+The populated page preserves every existing control: Default Provider, Development,
+Production, Editor Uses, the active profile/reason and provider, Arm A, Arm B, and the saved
+path. A project with no settings can still create settings solely for profiles. Undo,
+persistence, searchable labels, external changes and immutable-package safeguards survive
+the move to the #167 kit. The read-only warning disables creation as well as editing.
+
+The short resolution hint explains agent config then project default, qualified by the
+active settings profile added in DR-026: the implementation already resolves agent config,
+then active profile config, then Default Provider. If a profile supplies a config while the
+default slot is empty, the page must not incorrectly say that agents cannot decide.
+Creating a default never replaces either profile or evaluation arm.
+
+**Callouts:** ① create a missing default · ② preserve settings profiles · ③ independent
+evaluation arms · ④ after creation · ⑤ read-only and persistence safeguards.
+
+Both sheets use editable inline SVG, like the framework figure. They are grayscale with
+blue annotations, use illustrative values, and stay at 1600 × 1000 so the existing render
+script needs no change. Scene overrides, cloud provider
+implementations, a new session-budget field and changes to profile behavior are outside #173.

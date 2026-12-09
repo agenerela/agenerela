@@ -1,10 +1,32 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using UnityEngine;
 
 namespace Agenerela.Providers
 {
+    /// <summary>A connection check's result, safe to show in an Inspector or a game's own UI.</summary>
+    public readonly struct ProviderCheckResult
+    {
+        /// <summary>Creates a status. The message must never contain API keys or raw server errors.</summary>
+        public ProviderCheckResult(bool reachable, bool modelReady, string message)
+        {
+            Reachable = reachable;
+            ModelReady = modelReady;
+            Message = message ?? "";
+        }
+
+        /// <summary>Whether the server answered. False also means a check is not supported.</summary>
+        public bool Reachable { get; }
+
+        /// <summary>Whether the selected model is available; this does not promise it is loaded.</summary>
+        public bool ModelReady { get; }
+
+        /// <summary>A short explanation and, when known, the next step. Never includes credentials.</summary>
+        public string Message { get; }
+    }
+
     /// <summary>
     /// A provider chosen once, as an asset, rather than built in every agent's code (DR-013): which
     /// backend, which model, where, and how many requests it takes at once. Several can coexist in
@@ -83,6 +105,22 @@ namespace Agenerela.Providers
         /// 1 by default. Set in the Inspector.
         /// </summary>
         public int MaxInFlight => maxInFlight;
+
+        /// <summary>
+        /// Checks the current edited configuration without making a decision or changing the cached
+        /// <see cref="Provider"/>. The base cannot check; a backend overrides this for its Inspector
+        /// button and for callers outside the Editor. Call from the main thread.
+        /// </summary>
+        /// <remarks>Messages must never contain API keys. Cancellation is thrown, not a failed check.</remarks>
+        /// <exception cref="OperationCanceledException">The caller cancelled the check.</exception>
+        public virtual Awaitable<ProviderCheckResult> CheckAsync(CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            var completion = new AwaitableCompletionSource<ProviderCheckResult>();
+            var pending = completion.Awaitable;
+            completion.SetResult(new ProviderCheckResult(false, false, "This provider can't check its connection."));
+            return pending;
+        }
 
         /// <summary>
         /// The provider this config describes, built the first time it is read and the same instance
