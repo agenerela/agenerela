@@ -18,6 +18,10 @@ namespace GreyBoxStrategy.Screen.Tests
             var setup = GameSetup.Writs(seed);
             var map = setup.BuildMap();
             var rules = ReplayDirector.WithArmySettings(setup.BuildRules(map), false, false, sieges, supply);
+            // The writs turn, as written. With free orders (on by default since 9 December) seeds 2 and 3 end a turn
+            // besieged with no besieger there: the besieging army starved after the turn's siege check, so the siege is
+            // only broken at the next turn's (WritTurn.Settle). A rules question, the same under writs, only rarer.
+            rules.FreeOrders = false;
             return ReplayBuilder.Build(Recording.Parse(ScriptedWorldGame.Play(setup, map, rules).ToJson()), map, rules);
         }
 

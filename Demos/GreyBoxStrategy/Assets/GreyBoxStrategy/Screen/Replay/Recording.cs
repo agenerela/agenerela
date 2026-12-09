@@ -139,7 +139,8 @@ namespace GreyBoxStrategy.Replay
         public bool Dev;
         /// <summary>
         /// The game was played with free orders (<see cref="GameRules.FreeOrders"/>); the replay plays it so, with the
-        /// person's court unlimited. A recording from before has none and replays as the writs turn.
+        /// person's court unlimited. A recording from before has none and replays as the writs turn, and so does one
+        /// played with them off: the replay reads this, never the rules' default (on since 9 December).
         /// </summary>
         public bool FreeOrders;
         /// <summary>

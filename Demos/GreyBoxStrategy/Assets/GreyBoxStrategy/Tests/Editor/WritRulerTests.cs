@@ -96,7 +96,7 @@ namespace GreyBoxStrategy.Tests
                 var seen = new List<ScriptedRequest>();
                 var setup = GameSetup.Writs(5);
                 setup.TurnCap = 12;
-                setup.Numbers = GameRules.Standard;
+                setup.Numbers = TestGames.WritsTurn(); // the writs turn: the test counts the marshal's calls under writs
                 setup.Numbers.UnitTypes = true;
                 setup.Numbers.CountersLine = on;
                 await PlayFakes(setup, seen);
@@ -135,6 +135,7 @@ namespace GreyBoxStrategy.Tests
             var seen = new List<ScriptedRequest>();
             var setup = GameSetup.Writs(2);
             setup.TurnCap = 12;
+            setup.Numbers = TestGames.WritsTurn(); // the court reads its writs
             await PlayFakes(setup, seen);
 
             var court = seen.Where(r => r.Label == "Court").ToList();
