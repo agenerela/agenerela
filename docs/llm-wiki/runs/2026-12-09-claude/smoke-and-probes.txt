@@ -1,0 +1,28 @@
+SMOKE claude-haiku-5-5 thinking=ModelDefault #1: http 200, move_to tower 'Keep your eyes open. I'll head to the tower with you.', outcome , error -, latency 1.58s (wall 1.58s), in 777, out 42, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=ModelDefault #2: http 200, move_to tower 'Aye, I'll head to the tower with you. Stay close and keep your wits about you.', outcome , error -, latency 1.00s (wall 1.00s), in 777, out 50, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=ModelDefault #3: http 200, move_to tower 'Keep close, then. The tower it is.', outcome , error -, latency 1.05s (wall 1.05s), in 777, out 35, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=Disabled #1: http 200, move_to tower 'Aye, heading to the tower. Stay close and keep your eyes open.', outcome , error -, latency 2.15s (wall 2.15s), in 776, out 47, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=Disabled #2: http 200, move_to tower 'Aye, heading to the tower. Stay close and keep your eyes open.', outcome , error -, latency 1.10s (wall 1.10s), in 776, out 45, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=Disabled #3: http 200, move_to tower 'Aye, heading to the tower. Keep your eyes open on the way.', outcome , error -, latency 1.30s (wall 1.30s), in 776, out 46, thinking 0 chars, stop end_turn, orderLost False, $0.00010
+SMOKE claude-haiku-5-5 thinking=BetweenTools #1: http 400, - - '', outcome PipelineError, error ProviderRejected, latency 0.30s (wall 0.30s), in 0, out 0, thinking 0 chars, stop -, orderLost False, $0.00000
+SMOKE 400 said: "thinking.type.between_tools" is not supported for this model.
+SMOKE-COST claude-haiku-5-5 $0.0006
+PROBE as-sent claude-haiku-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00010
+PROBE with-propertyOrdering claude-haiku-5-5: http 400, outcome PipelineError, - -, error ProviderRejected, said: output_config.format.schema: For 'object' type, property 'propertyOrdering' is not supported, $0.00000
+PROBE with-maxLength claude-haiku-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00010
+PROBE paired-anyOf claude-haiku-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00014
+PROBES-COST claude-haiku-5-5 $0.0003
+SMOKE claude-sonnet-5-5 thinking=ModelDefault #1: http 200, move_to tower 'Heading to the tower now. Stay alert.', outcome , error -, latency 2.09s (wall 2.12s), in 777, out 37, thinking 0 chars, stop end_turn, orderLost False, $0.00192
+SMOKE claude-sonnet-5-5 thinking=ModelDefault #2: http 200, move_to tower 'Heading to the tower now. Stay alert.', outcome , error -, latency 1.39s (wall 1.39s), in 777, out 37, thinking 0 chars, stop end_turn, orderLost False, $0.00192
+SMOKE claude-sonnet-5-5 thinking=ModelDefault #3: http 200, move_to tower 'Heading to the tower now. Stay alert.', outcome , error -, latency 1.80s (wall 1.80s), in 777, out 37, thinking 0 chars, stop end_turn, orderLost False, $0.00192
+SMOKE claude-sonnet-5-5 thinking=Disabled #1: http 400, - - '', outcome PipelineError, error ProviderRejected, latency 0.30s (wall 0.30s), in 0, out 0, thinking 0 chars, stop -, orderLost False, $0.00000
+SMOKE 400 said: To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. The model does not think before responding. The short updates it writes between tool calls come back as thinking blocks.
+SMOKE claude-sonnet-5-5 thinking=BetweenTools #1: http 200, move_to tower 'Heading to the tower. Stay sharp.', outcome , error -, latency 1.25s (wall 1.25s), in 776, out 36, thinking 0 chars, stop end_turn, orderLost False, $0.00191
+SMOKE claude-sonnet-5-5 thinking=BetweenTools #2: http 200, move_to tower 'Heading to the tower. Stay alert.', outcome , error -, latency 1.45s (wall 1.45s), in 776, out 35, thinking 0 chars, stop end_turn, orderLost False, $0.00190
+SMOKE claude-sonnet-5-5 thinking=BetweenTools #3: http 200, move_to tower 'Heading to the tower. Keep your eyes open.', outcome , error -, latency 4.70s (wall 4.70s), in 776, out 38, thinking 0 chars, stop end_turn, orderLost False, $0.00193
+SMOKE-COST claude-sonnet-5-5 $0.0115
+PROBE as-sent claude-sonnet-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00191
+PROBE with-propertyOrdering claude-sonnet-5-5: http 400, outcome PipelineError, - -, error ProviderRejected, said: output_config.format.schema: For 'object' type, property 'propertyOrdering' is not supported, $0.00000
+PROBE with-maxLength claude-sonnet-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00198
+PROBE paired-anyOf claude-sonnet-5-5: http 200, outcome , move_to tower, error -, said: -, $0.00285
+PROBES-COST claude-sonnet-5-5 $0.0067

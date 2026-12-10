@@ -1,0 +1,5 @@
+bodies: 420
+what differs between the pair: {('system',): 204, (): 6}
+204 pairs add: 'Only these things are here: bridge, village_gate, campfire, ...' and remove: ''
+added characters: min 283 max 283
+EXAMPLE added: '\nOnly these things are here: bridge, village_gate, campfire, well, north_tower, market, docks, shelter, eastern_road, wolf, locked_cave. If you are asked to act on anything else, choose action none and target no_target, and say it is not here. Never act on a different thing instead.'

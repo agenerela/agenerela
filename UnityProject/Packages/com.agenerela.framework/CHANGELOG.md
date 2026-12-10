@@ -8,6 +8,10 @@ While the version stays `0.x`, the public API may change in any release.
 
 ## [Unreleased]
 
+### Added
+
+- **`ClaudeProvider`**, in assembly `Agenerela.Claude` (DR-034, #452): decisions from Claude models through Anthropic's Messages API, over `HttpClient` with Newtonsoft rather than Anthropic's C# SDK. `ClaudeSettings` (model, `Effort`, `Thinking`, `MaxTokens`, timeout, `RetryPolicy`) and **Create → Agenerela → Claude Provider** (`ClaudeProviderConfig`). The schema goes in as `output_config.format`, without `maxLength` (moved into the description; the legality guard still enforces it) and `propertyOrdering`. No `temperature` or `top_p` is sent, so `DecisionRequest.Temperature` and `Seed` are ignored. Thinking and effort are sent as set, `Effort` `Low` by default. A refusal or `max_tokens` stop is a result the pipeline judges, with a warning; 429, 503 and 529 are retried. The key comes from `AGENERELA_ANTHROPIC_API_KEY` (not the SDKs' `ANTHROPIC_API_KEY`, which Claude Code also reads), goes only in `x-api-key`, and is redacted from errors. No token probabilities, so the prompt carries the target rule (#107). See `Documentation~/providers.md`.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

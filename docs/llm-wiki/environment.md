@@ -328,6 +328,44 @@ Note `gemini-2.5-flash-lite` returns 404 for keys created recently — use
 `gemini-3.5-flash-lite`. Don't assume a model name from memory; list what a key actually
 has access to before picking one.
 
+## Claude through the Anthropic API (optional)
+
+`ClaudeProvider` (DR-034) reads its key from the environment variable `AGENERELA_ANTHROPIC_API_KEY`.
+Not `ANTHROPIC_API_KEY`, the name Anthropic's SDKs read: Claude Code reads that one too, so set
+machine-wide it would move your Claude Code sessions onto the key's API billing. A game that wants the
+SDKs' name sets it in the config's **Api Key Variable**.
+
+**In this repository the key goes in the root `.env`**, which is gitignored, as one line,
+`AGENERELA_ANTHROPIC_API_KEY=<key>` (the line, empty, is in `.env.example`). Get a key from the
+[Claude Console](https://platform.claude.com/settings/keys) and paste it into the file yourself; never
+into a chat, a command line or a log.
+
+Unity reads its process environment, never a file, so `tools/live-runs/with_env.py` starts Unity or a
+test run with the `.env` in that one process's environment. It prints only whether each `--require`d
+variable is set. From a worktree with no `.env` of its own, it reads the main checkout's.
+
+```powershell
+python tools/live-runs/with_env.py --require AGENERELA_ANTHROPIC_API_KEY
+```
+
+```powershell
+python tools/live-runs/with_env.py --require AGENERELA_ANTHROPIC_API_KEY -- unity open UnityProject
+```
+
+The second opens the editor with the key; batch-mode test runs go the same way, with `Unity.exe
+-batchmode ... -runTests` after the `--`.
+
+**An editor opened any other way does not have it.** Unity Hub hands its own environment to every editor
+it opens, read when the Hub started. If you set the variable in Windows instead, restart Unity and Unity
+Hub after setting it, and open a new terminal: one opened before has the old environment. An editor
+started from a terminal (`unity open`, or batch mode) inherits that terminal's environment. The
+provider's error names the variable and says this when the key is missing.
+
+The key is billed per token, so every run costs money: `ProviderResult` reports the tokens, and
+findings record the cost per decision. The live test `ClaudeLiveTests` (category `RequiresClaude`)
+makes one decision when the key is set and is skipped otherwise; `AGENERELA_CLAUDE_MODEL` picks its
+model, `claude-haiku-5-5` unless set.
+
 ## Hardware the numbers came from
 
 Two machines, and numbers from one do not transfer to the other.

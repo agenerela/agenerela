@@ -304,6 +304,78 @@ Gemini takes JSON Schema, and differs from Ollama in four ways that are all visi
 Budget caps and throttling are enforced in code, not convention — in a shared cloud-provider
 base class rather than per vendor, since the difference between vendors is the numbers.
 
+### Claude — the Anthropic API
+
+`ClaudeProvider`, in assembly `Agenerela.Claude` (namespace `Agenerela.Providers.Claude`), sends
+a decision to Anthropic's Messages API, `POST /v1/messages`, over `HttpClient` with Newtonsoft
+(DR-034, #452). It does not use Anthropic's C# SDK: the SDK runs in a 6000.3 editor, but brings
+13 more DLLs with it, System.Text.Json among them, which rule 6 keeps out and which would clash
+with a copy a game already has. A game's own `.asmdef` adds `Agenerela.Claude` to its references.
+
+```csharp
+using Agenerela.Providers.Claude;
+
+var settings = ClaudeSettings.FromEnvironment();   // reads AGENERELA_ANTHROPIC_API_KEY
+settings.Model = "claude-haiku-5-5";
+var agent = new Agent(profile, new ClaudeProvider(settings));
+```
+
+Or as an asset: **Create → Agenerela → Claude Provider**, then make it the project default or an
+agent's config, like any other ([Provider config assets](#provider-config-assets)).
+
+| Capability | Value | Why |
+|---|---|---|
+| Constrained decoding | yes | The schema goes in as `output_config.format`, type `json_schema` |
+| Explicit ordering | no | Required properties come back in the schema's order |
+| Dialect | `JsonSchema` | |
+| Reports token probabilities | **no** | The API reports none, so the prompt carries the one-line target rule (#107) |
+| Takes a paired schema | yes | A root `anyOf` of complete objects is accepted |
+
+**The key.** `ClaudeSettings.FromEnvironment` reads `AGENERELA_ANTHROPIC_API_KEY`, or the variable a
+config names in `ApiKeyVariable`. The default is not `ANTHROPIC_API_KEY`, the SDKs' name, because
+Claude Code reads that one too: set machine-wide, it would bill a developer's Claude Code sessions to
+the key. Pass that name if a game wants it. It goes only in the `x-api-key` header, and every error message that
+quotes the server has it replaced by `[redacted]`. A provider built with no key throws at
+construction, naming the variable and saying to restart Unity: a Windows variable set after the
+editor started is not in its environment ([environment.md](https://github.com/agenerela/agenerela/blob/test/docs/llm-wiki/environment.md#claude-through-the-anthropic-api-optional)).
+
+**What the schema loses on the way.** Two keywords the serializer writes are outside the API's
+JSON Schema subset, so the provider removes them, at every depth, before sending:
+
+- `propertyOrdering`, which is Gemini's. Both Claude Haiku 5.5 and Claude Sonnet 5.5 answer 400 to it.
+- `maxLength` on a free-text parameter (DR-030), which the API's docs list as unsupported. Both models
+  accepted it on 9 December 2026, but nothing says they hold it, so the cap moves into the field's
+  description as "At most N characters." `SchemaLegalityGuard` still refuses a longer answer, and the
+  action list in the prompt still states the cap.
+
+Enum values are matched exactly by the guards, and Anthropic does not promise their casing, so a
+reply that changes one fails the legality guard rather than being read as another value.
+
+**No sampling settings.** Today's Claude models refuse `temperature` and `top_p`, so the provider
+sends neither, and `DecisionRequest.Temperature` and `Seed` are ignored. A Claude run is not
+repeatable from a seed; measure it with more runs, not a fixed one.
+
+**Thinking and effort are settings,** sent as given; the provider never picks one per model.
+
+| Setting | Default | Sent as |
+|---|---|---|
+| `Effort` | `Low` | `output_config.effort`: `low`, `medium`, `high`, `xhigh` or `max` |
+| `Thinking` | `ModelDefault` | Nothing, so the model's own default (adaptive on today's models); else `thinking.type` `adaptive`, `disabled` or `between_tools` |
+
+Low effort is the fastest level every current model takes. Models differ on turning thinking off:
+Claude Haiku 5.5 takes `Disabled`, while Claude Sonnet 5.5 answers 400 to it and turns thinking off
+only with `BetweenTools`; the 400's message says so. `ProviderResult.ThinkingCharacters` counts the
+thinking the reply carried.
+
+**Failures.** A reply with `stop_reason` `refusal` or `max_tokens` is a result, not an exception:
+its text goes to the pipeline, which marks it unreadable, and a warning names the stop reason. 429,
+503 and 529 (overloaded) are retried by `RetryPolicy`, honouring `retry-after` (DR-026). 401 and
+403 are `Rejected` with a hint about the key, an unknown model is `ModelNotFound`, and 500 and
+above are `ServerError`. Only the caller's cancellation throws `OperationCanceledException`.
+
+`max_tokens` is required by the API: the request's `MaxReplyTokens`, else `ClaudeSettings.MaxTokens`
+(2048). Thinking counts against it, so a low cap with thinking on can end at `max_tokens`.
+
 ### In-process (LLMUnity) — shipping
 
 The model runs inside the game process; the player installs nothing. This is the provider
@@ -585,10 +657,10 @@ nothing enforces yet would be a guess about how the Phase 6 scheduler wants to r
 **Two smaller ones, both implementation-level.** OpenAI's strict structured-output mode
 requires every object to carry `additionalProperties: false` and to list every property in
 `required` — a constraint on what the JSON Schema serializer emits, satisfiable inside the
-provider or as a serializer option. Anthropic commonly reaches structured output through
-tool use rather than a response-format field, so the schema is placed differently in the
-request body; it also requires `max_tokens` on every call. Both live entirely inside a
-provider class.
+provider or as a serializer option. Anthropic now takes the schema as a
+response format (`output_config.format`), but refuses some keywords the serializer writes, and
+requires `max_tokens` on every call. Both live entirely inside a provider class, which is how
+`ClaudeProvider` does it (DR-034).
 
 **Where the interface is coarser than reality.** `SupportsConstrainedDecoding` is a boolean,
 but real backends span native grammars, tool-call coercion, and prompt-only "please reply
