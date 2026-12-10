@@ -1,0 +1,200 @@
+#if UNITY_EDITOR
+// Request 013: qwen and Claude on one commit, in one sitting. One block is one EvalRunner run of two models,
+// guards on, the 209 set. Each model gets one arm a block, and the request plays three rounds of two blocks.
+// NOT a committed test: copy it into a detached copy of the repository at the request's commit as
+// UnityProject/Packages/com.agenerela.framework/Tests/Editor/CrossProviderRun.cs, and run it in batch mode
+// with -testFilter Agenerela.Tests.CrossProviderRun.
+//
+// Environment:
+//   AGENERELA_XP_BLOCK   qwen | claude
+//   AGENERELA_XP_ROUND   1, 2 or 3: the run's folder is named <block>-<round>, such as qwen-1
+//
+//   qwen:   qwen3.5:4b (arm q4), then the model unloaded, then qwen3.5:2b (arm q2): EvalArmOrder.Sequential,
+//           so only one model is ever resident. Ollama's defaults: token probabilities on, so the grounding
+//           guard reads them and TargetRule Auto sends no rule. Three warm-ups an arm.
+//           AGENERELA_OLLAMA_URL and AGENERELA_OLLAMA_API_KEY, as for the live tests. Unload every model first.
+//   claude: claude-haiku-5-5 (arm haiku) and claude-sonnet-5-5 (arm sonnet), interleaved prompt by prompt, with
+//           the provider's defaults (effort Low, thinking ModelDefault) and DecideOptions.TargetRule = Off, the
+//           default both halves of request 012 lead to. One warm-up an arm.
+//           AGENERELA_ANTHROPIC_API_KEY, put in Unity's environment by tools/live-runs/with_env.py.
+//           AGENERELA_XP_CAP is the dollars this block may spend, from the decisions' own usage; the block is
+//           cancelled once it is reached (0.75 when unset).
+//
+// Every arm must send the same prompt: the harness fails the block if any decision carried the target rule.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Agenerela.Evaluation;
+using Agenerela.Providers;
+using Agenerela.Providers.Claude;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Agenerela.Tests
+{
+    public sealed class CrossProviderRun
+    {
+        private readonly List<Object> created = new List<Object>();
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var obj in created)
+            {
+                Object.DestroyImmediate(obj);
+            }
+
+            created.Clear();
+            Fixtures.DestroyCreated();
+        }
+
+        private static string Env(string name, string fallback)
+        {
+            string value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        }
+
+        private static string Block => Env("AGENERELA_XP_BLOCK", "");
+        private static string Round => Env("AGENERELA_XP_ROUND", "");
+
+        // Dollars per million tokens in and out, Anthropic's list prices as #452 used them; 0 for a local model.
+        private static (double input, double output) Price(string model)
+        {
+            if (model.StartsWith("claude-haiku-5-5", StringComparison.Ordinal)) return (0.10, 0.50);
+            if (model.StartsWith("claude-sonnet-5-5", StringComparison.Ordinal)) return (2.0, 10.0);
+            if (model.StartsWith("qwen", StringComparison.Ordinal)) return (0, 0);
+            throw new ArgumentException($"No price for {model}; add it before spending.");
+        }
+
+        private static void Say(string line)
+        {
+            TestContext.Out.WriteLine(line);
+            Debug.Log(line);
+        }
+
+        [Test]
+        [Category("RequiresLiveModel")]
+        [Timeout(7200000)]
+        public async Task RunOne()
+        {
+            Assert.That(Block, Is.EqualTo("qwen").Or.EqualTo("claude"), "AGENERELA_XP_BLOCK must be qwen or claude.");
+            Assert.That(Round, Is.EqualTo("1").Or.EqualTo("2").Or.EqualTo("3"), "AGENERELA_XP_ROUND must be 1, 2 or 3.");
+            bool claude = Block == "claude";
+            if (claude)
+            {
+                Assert.That(ClaudeSettings.FromEnvironment().ApiKey.Length, Is.GreaterThan(0), "AGENERELA_ANTHROPIC_API_KEY is not set.");
+            }
+
+            double cap = double.Parse(Env("AGENERELA_XP_CAP", "0.75"), Inv);
+            var set = PromptSet.Load(Path.GetFullPath(Path.Combine(Application.dataPath, "Evaluation/agent.json")));
+            var profile = AssetDatabase.LoadAssetAtPath<AgentProfile>("Assets/Evaluation/VillageGuard.asset");
+            Assert.That(profile, Is.Not.Null);
+
+            EvalArm a, b;
+            if (claude)
+            {
+                a = new EvalArm("haiku", Claude("claude-haiku-5-5"), new DecideOptions { TargetRule = TargetRuleMode.Off });
+                b = new EvalArm("sonnet", Claude("claude-sonnet-5-5"), new DecideOptions { TargetRule = TargetRuleMode.Off });
+            }
+            else
+            {
+                a = new EvalArm("q4", Ollama("qwen3.5:4b"), new DecideOptions());
+                b = new EvalArm("q2", Ollama("qwen3.5:2b"), new DecideOptions());
+            }
+
+            var runner = new EvalRunner(set, profile, a, b)
+            {
+                Order = claude ? EvalArmOrder.Interleaved : EvalArmOrder.Sequential,
+                WarmUpRequests = claude ? 1 : 3,
+                // The wording every evaluation-set run since 9 November 2026 used.
+                DescribeState = state => new[] { (bool)state["isFollowing"] ? "You are following the player." : "You are not following the player." },
+            };
+
+            double spent = 0;
+            long decisions = 0;
+            var cts = new CancellationTokenSource();
+            void Count(DecisionFeedEntry entry)
+            {
+                if (entry.Stage != DecisionStage.Decided) return;
+                var t = entry.Result.Telemetry;
+                var p = Price(t.Model ?? "");
+                spent += ((t.PromptTokens + t.RefusalLinePromptTokens) * p.input + (t.CompletionTokens + t.RefusalLineCompletionTokens) * p.output) / 1e6;
+                decisions++;
+                if (claude && spent >= cap && !cts.IsCancellationRequested)
+                {
+                    Say(string.Format(Inv, "BUDGET reached ${0:F4} of ${1:F2} after {2} decisions; cancelling", spent, cap, decisions));
+                    cts.Cancel();
+                }
+            }
+
+            DecisionFeed.Recorded += Count;
+            var started = DateTime.Now;
+            EvalReport report;
+            try
+            {
+                report = await Fixtures.NotCancelled(runner.RunAsync(cts.Token));
+            }
+            finally
+            {
+                DecisionFeed.Recorded -= Count;
+                Say(string.Format(Inv, "XP-COST {0}-{1}: {2} decisions with warm-ups, ${3:F4}", Block, Round, decisions, spent));
+            }
+
+            var took = DateTime.Now - started;
+            string saved = report.Save(Path.Combine(Application.dataPath, "..", "Logs", "Evaluation"));
+            var csv = new StringBuilder("round,arm,promptId,category,outcome,targetRuleSent,latencySeconds,promptTokens,completionTokens,costUsd,model\n");
+            foreach (var ans in report.Answers)
+            {
+                var t = ans.Result?.Telemetry;
+                long tin = t == null ? -1 : t.PromptTokens + t.RefusalLinePromptTokens;
+                long tout = t == null ? -1 : t.CompletionTokens + t.RefusalLineCompletionTokens;
+                var p = Price(t?.Model ?? (claude ? "claude-sonnet-5-5" : "qwen"));
+                double cost = t == null ? 0 : (tin * p.input + tout * p.output) / 1e6;
+                csv.Append(Round).Append(',').Append(ans.Arm).Append(',').Append(ans.PromptId).Append(',').Append(ans.Category).Append(',')
+                   .Append(ans.Outcome).Append(',').Append(ans.TargetRuleSent ? "1" : "0").Append(',')
+                   .Append(ans.LatencySeconds.ToString("F4", Inv)).Append(',')
+                   .Append(tin).Append(',').Append(tout).Append(',').Append(cost.ToString("F8", Inv)).Append(',')
+                   .Append(t?.Model ?? "").Append('\n');
+            }
+
+            File.WriteAllText(Path.Combine(saved, "decisions.csv"), csv.ToString());
+            int ruleSent = report.Answers.Count(x => x.TargetRuleSent);
+            Say($"XP-RULE-SENT {ruleSent} (expected 0)");
+            Say($"XP-REPORT {saved}\nXP-TOOK {took.TotalSeconds:F0}s for {Block}-{Round}");
+            Assert.That(ruleSent, Is.EqualTo(0), "An arm sent the target rule; every arm must send the same prompt.");
+        }
+
+        private ProviderConfig Claude(string model)
+        {
+            var claude = ScriptableObject.CreateInstance<ClaudeProviderConfig>();
+            claude.name = model;
+            claude.Model = model;
+            created.Add(claude);
+            return claude;
+        }
+
+        private ProviderConfig Ollama(string model)
+        {
+            var ollama = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            ollama.name = model;
+            ollama.Endpoint = Env("AGENERELA_OLLAMA_URL", "http://127.0.0.1:11434");
+            ollama.Model = model;
+            if (Env("AGENERELA_OLLAMA_API_KEY", "").Length > 0)
+            {
+                ollama.ApiKeyVariable = "AGENERELA_OLLAMA_API_KEY";
+            }
+
+            created.Add(ollama);
+            return ollama;
+        }
+    }
+}
+#endif
