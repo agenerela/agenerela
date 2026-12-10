@@ -1,7 +1,7 @@
 # 013: qwen and Claude on one commit, in one sitting
 
-Status: open, 10 December 2026. Queued with phase4-runs, the home server's card owner. It waits for the laptop to
-be back on the home LAN or VPN, since the gate is unreachable from outside it.
+Status: done, 10 December 2026 ([results](results.md)). Played by phase4-runs, the home server's card owner, in
+one chain from 18:34 to 19:15 UTC.
 
 **Why.** The stats page comparing Claude with qwen (the lead's dashboard of 9 December) says it is not an A/B:
 - Claude ran on 9 December, from the laptop, at the Claude provider's branch (#453);

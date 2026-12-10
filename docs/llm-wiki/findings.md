@@ -6168,3 +6168,49 @@ That is not Ollama's default.
 **Would change it:**
 - a set where Claude, or a local model without probabilities, carries out impossible requests without the rule;
 - a rewording of the rule that keeps it from making events passive, which is unmeasured.
+
+### qwen and Claude on one commit, in one sitting: Sonnet 5.5 beats qwen3.5:4b beyond chance, Haiku 5.5 ties it, and the 2B trails (10 December 2026)
+
+**What was run.** Request [013](../run-requests/013-cross-provider-ab/request.md), made because the lead's stats page
+compared Claude's 9 December runs with qwen's of 30 November, on different code and set commits: not an A/B.
+- **Models and setup:** all four at test `ce4a023a`, on the 209 set and `VillageGuard`, guards on.
+- **Rounds:** three, each a `qwen` block (the 4B, then the 2B, one clean lease) and a `claude` block (Haiku and
+  Sonnet interleaved). Played by phase4-runs from 18:34 to 19:15 UTC.
+- **Settings:** qwen ran with Ollama's defaults, token probabilities on, so no target rule. Claude ran with
+  `TargetRule = Off`, the default #475 proposes after request 012. So no decision carried the rule, and every arm
+  got the same system prompt.
+- **Raw data:** [`runs/2026-12-10-cross-provider/`](runs/2026-12-10-cross-provider/README.md), with `analyse.py`.
+
+**Conditions.**
+- **qwen:** the home server's RTX 4070 SUPER, Ollama 0.40.14, over the LAN through the gate. Each model was alone
+  and fully on the GPU.
+- **Claude:** the Messages API from the laptop, effort `Low`.
+- **Clean:** no pipeline errors, no cap reached.
+- **Cost:** $1.66.
+
+| | qwen3.5:4b | qwen3.5:2b | claude-haiku-5-5 | claude-sonnet-5-5 |
+|---|---:|---:|---:|---:|
+| Correct of 209, rounds 1 / 2 / 3 | 182 / 182 / 182 | 147 / 147 / 147 | 187 / 187 / 187 | 198 / 197 / 197 |
+| Against the 4B, paired by prompt (95% interval) | | −16.7 [−23.6, −9.9] | +2.4 [−2.9, +7.6] | +7.3 [+2.2, +12.4] |
+| Impossible requests carried out, of 17 | 1 | 1 | 1 | 0 |
+| Median / p90 latency | 0.70 / 0.80 s | 0.55 / 0.70 s | 1.20 / 1.40 s | 1.15 / 1.35 s |
+| $ per 1,000 decisions | 0 | 0 | 0.13 | 2.50 |
+
+**What it shows.**
+- **Sonnet 5.5 is better than the 4B beyond chance**, by 7.3 points: 23 prompts better, 8 worse.
+  - Most of its lead is in situations: 93.1% against 79.3%.
+- **Haiku 5.5 ties the 4B:** +2.4, with an interval spanning 0.
+  - The stats page showed Haiku 14 answers below the 4B. Most of that gap was the target rule (request 012).
+- **The 2B is 16.7 points below the 4B**, beyond chance, and weakest on events and situations: 58% and 60%.
+- **The qwen models answered identically in all three rounds** at temperature 0. Sonnet changed one outcome.
+  Haiku changed 8 outcomes between rounds, and they netted to 187 each time.
+- **The qwen models lean on the grounding guard.** It contained two of the 4B's impossible requests ("attack the
+  dragon", "attack the bandit") and three of the 2B's. Claude has no probabilities to read and refused on its own,
+  except Haiku's "Attack the bandit." → `move_to market`.
+- **Latency:** qwen through the LAN and gate took 0.65 s at the median, and Claude's API 1.20 s. Haiku took 0.80 s
+  that morning (request 012), so the API's time moves with the hour. Only the order carries over to a game.
+
+**Would change it:**
+- another set, especially one with more impossible requests, where the guard and the rule matter more;
+- Claude with thinking or a higher effort;
+- the qwen models on a player's own GPU rather than through the gate.

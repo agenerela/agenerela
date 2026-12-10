@@ -14,5 +14,6 @@ Raw data for request [013](../../../run-requests/013-cross-provider-ab/request.m
   spending.
 - `analyse.py`: what `results.md` reports, from the block folders:
   `python analyse.py qwen-1 claude-1 qwen-2 claude-2 qwen-3 claude-3`.
-- `qwen-1/` to `claude-3/`, once played: each block's `EvalRunner` report (`report.md`, `report.json`), and
+- `qwen-1/` to `claude-3/`, played on 10 December by phase4-runs (leases #18471, #18900 and #19329, Ollama
+  0.40.14): each block's `EvalRunner` report (`report.md`, `report.json`), and
   `decisions.csv`, which has each decision's round, latency, tokens, cost and whether it carried the target rule.
