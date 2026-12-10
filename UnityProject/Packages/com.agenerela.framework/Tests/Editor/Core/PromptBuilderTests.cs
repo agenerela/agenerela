@@ -838,7 +838,7 @@ namespace Agenerela.Tests
                 new DecideOptions { TargetRule = TargetRuleMode.Off, ListActionsAndTargets = false }));
 
             Assert.That(fake.LastRequest.SystemPrompt, Is.EqualTo(GoldenSystemPrompt));
-            Assert.That(result.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.Checked));
+            Assert.That(result.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.Scored));
         }
 
         [Test]
