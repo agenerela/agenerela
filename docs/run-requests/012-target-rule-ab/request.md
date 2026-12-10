@@ -1,7 +1,7 @@
 # 012: the target rule on its own, rule against no rule
 
-Status: Claude half done, 10 December 2026 ([results](results.md)); qwen half queued with phase4-runs, the home
-server's card owner. The Claude half was played on the lead's laptop by the session that wrote this request.
+Status: done, 10 December 2026 ([results](results.md)). The Claude half was played on the lead's laptop by the
+session that wrote this request, and the qwen half on the home server by phase4-runs, its card owner.
 
 **Why.** On 9 December the Phase 4 gate's A/B on Claude (#452, findings "Claude Haiku 5.5 and Claude Sonnet 5.5
 on the 209 set") differed only by the one-line target rule, because Claude reports no token probabilities:

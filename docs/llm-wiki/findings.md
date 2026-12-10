@@ -6080,7 +6080,7 @@ fix to measure, with `+silent-armies` as its bound: request 011, against the fre
 seeds 1–20. Nothing flips until it is played.
 
 
-### The target rule on its own: it costs Claude Haiku 5.5 about 8 points and changes nothing on Sonnet 5.5; both refuse every impossible request without it (10 December 2026)
+### The target rule on its own: it costs Claude Haiku 5.5 about 8 points, and changes nothing beyond noise on Sonnet 5.5 or on qwen3.5 without token probabilities (10 December 2026)
 
 **What was run.** Request [012](../run-requests/012-target-rule-ab/request.md). The 209 set and `VillageGuard`
 (set commit `bc8862ba`), with two arms interleaved prompt by prompt:
@@ -6131,13 +6131,40 @@ impossible requests carried out.
 - **Against the flip rule:** Haiku is **the rule hurts** (mean Δ +7.7, each run above 0, ΔI 0), and Sonnet is
   **neutral**.
 
-**What it suggests, for the tech lead to decide.** No default was changed. The request's "Claude half alone" row
-applies: Claude's provider should stop getting the rule by default, with `TargetRule = On` for a game that wants it.
-That needs a provider-level default, a change of its own. Until then a game on Claude can pass
-`TargetRule = Off` per call. Whether `Auto` stops sending the rule for every provider without probabilities waits
-for the qwen half of the request (`qwen3.5:4b` and `qwen3.5:2b` with `TokenProbabilities = false`), queued on the
-home server.
+**The qwen half.** `qwen3.5:4b` and `qwen3.5:2b` were run with `TokenProbabilities = false` in both arms, so the
+grounding guard read nothing and only the rule's line differed, as a local model without probabilities would run.
+That is not Ollama's default.
+- **Where:** the home server's RTX 4070 SUPER, Ollama 0.40.14, played by phase4-runs on 10 December. Each model had
+  a clean lease (#17615 and #18043) and was fully on the GPU.
+- **What was sent:** 203 prompts with the rule against none, 70 tokens apart.
+
+| | 4B | 2B |
+|---|---:|---:|
+| Correct with the rule / without | 179 / 182 | 146 / 147 |
+| Δ, without − with | +1.4 | +0.5 |
+| Impossible requests carried out, with / without (of 17) | 0 / 2 | 2 / 3 |
+| `none` answers, with / without | 65 / 44 | 66 / 62 |
+| Outcomes that changed (to correct without / with) | 25 (14 / 11) | 14 (6 / 5) |
+
+- **On the 4B the rule cuts both ways, and the totals net out.**
+  - With it, 13 game moments turned to `none`. Four of them are on Haiku's list.
+  - Without it, the 4B carried out "It's right behind you, attack the dragon!" as an attack on the wolf, and "Meet me
+    at the south tower." as a move to the north tower. "Attack the bandit." became an attack on the market, which the
+    category guard contained.
+- **On the 2B nothing moved beyond noise.** It carried out the dragon request without the rule, and two impossible
+  requests in both arms.
+- **Against the flip rule, both are neutral.** The 4B's 2 impossible requests are one short of the 3 that would
+  have made it "helps".
+
+**What it leads to.**
+- The request's table maps "Haiku hurts, and none of Sonnet, the 4B and the 2B helps" to `Auto` no longer sending
+  the rule for any provider. `On` stays for a game that wants it.
+- The tech lead agreed on that form for this outcome on 10 December, and it is its own pull request.
+- Ollama's default is unaffected, since with token probabilities the guard reads the target and the rule was never
+  sent.
+- What a game gives up is the 4B-without-probabilities case above: 2 impossible requests on this set, against 13
+  game moments answered `none`.
 
 **Would change it:**
-- a set where Claude carries out impossible requests without the rule;
+- a set where Claude, or a local model without probabilities, carries out impossible requests without the rule;
 - a rewording of the rule that keeps it from making events passive, which is unmeasured.

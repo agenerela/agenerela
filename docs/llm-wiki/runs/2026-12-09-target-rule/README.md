@@ -15,4 +15,5 @@ The raw data behind the findings entry "The target rule on its own" (10 December
 - `claude-run-log.txt`: each Claude run's cost, rule count and duration, as the harness logged them.
 - `analyse.py`: scores one or more A/B folders against the request's flip rule:
   `python analyse.py haiku-1 haiku-2 haiku-3`.
-- `q4/`, `q2/`: the qwen half, from the home server, once phase4-runs has played it.
+- `q4/`, `q2/`: the qwen half, from the home server (Ollama 0.40.14, leases #17615 and #18043), played by
+  phase4-runs at test `228dec8c` with `TokenProbabilities = false` in both arms.

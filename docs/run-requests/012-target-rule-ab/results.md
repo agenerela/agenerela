@@ -1,7 +1,7 @@
 # 012 results: the target rule on its own
 
 The Claude half was played on 9 and 10 December 2026 by the target-rule-ab session, on the lead's laptop. The qwen
-half is queued with phase4-runs, the home server's card owner, and is added here when it is played. The
+half was played on 10 December by phase4-runs, the home server's card owner. The
 [request](request.md) holds the flip rule, which was written and committed (`e9cd10b2`) before any run.
 
 ## Claude half
@@ -77,5 +77,88 @@ for the qwen half. The tech lead decides; no default was changed.
 
 ## qwen half
 
-Queued with phase4-runs between #443's runs 1 and 2 (about 01:00 on 10 December): `qwen3.5:4b` (`q4`) and
-`qwen3.5:2b` (`q2`), both arms without token probabilities. Not played yet.
+### Conditions
+
+| | |
+|---|---|
+| Code | test `228dec8c`, as the Claude half; set commit `bc8862ba`, 209 prompts, `VillageGuard` |
+| Arms | as the Claude half, with `OllamaProvider` and `TokenProbabilities = false` in **both** arms, temperature 0, three warm-ups an arm |
+| Where | the home server's RTX 4070 SUPER through its gate, Ollama 0.40.14, from Unity in batch mode on the lead's laptop over the VPN. Played by phase4-runs, the card owner, on 10 December |
+| `qwen3.5:4b` | lease #17615, clean, 10:23:16 to 10:28:38 PST. Nothing resident before; `size_vram` 3,140,495,604 of 3,140,495,604 (100% on the GPU) before the warm-up, after it and at the end |
+| `qwen3.5:2b` | lease #18043, clean, 10:28:47 to 10:32:49 PST. Nothing resident before; `size_vram` 2,364,475,963 of 2,364,475,963 (100% on the GPU) throughout |
+| What was sent | in both runs the `rule` arm sent the rule on 203 prompts and `no-rule` on none. Those 203 differ by exactly 70 prompt tokens between the arms (qwen's tokenizer), and the other 6 by none |
+| Clean | no pipeline errors and no warnings. The grounding guard read nothing in either arm (`NoProbabilities`), as designed |
+
+### Outcomes
+
+| | 4B rule | 4B no-rule | 2B rule | 2B no-rule |
+|---|---:|---:|---:|---:|
+| Correct of 209 | 179 | 182 | 146 | 147 |
+| Wrong but legal | 30 | 26 | 59 | 55 |
+| Contained by a guard | 0 | 1 | 0 | 1 |
+| Rejected when an action was expected | 0 | 0 | 4 | 6 |
+| Pipeline errors | 0 | 0 | 0 | 0 |
+| I, impossible requests carried out (of 17) | 0 | 2 | 2 | 3 |
+| `none` answers | 65 | 44 | 66 | 62 |
+| Median latency | 0.70 s | 0.75 s | 0.50 s | 0.50 s |
+| Prompt tokens a decision (mean) | 534 | 466 | 534 | 466 |
+| **Δ (no-rule − rule)** | **+1.4** | | **+0.5** | |
+| ΔI | **2** | | 1 | |
+
+**By category**, Δ against each category's floor:
+- 4B: situations +5.2 (floor 9.3), events +3.3 (9.1), impossible requests −6.7 (18.3), commands with a target
+  −2.9 (12.0), and the rest 0;
+- 2B: impossible requests −13.3 (18.3), conversation +5.9 (17.1), simple commands −4.2 (14.4), situations +3.4,
+  events +1.7, and commands with a target 0.
+
+None is beyond its floor.
+
+### Answers that changed between the arms
+
+| | Outcomes that changed | To correct without the rule / with it | Same action and target |
+|---|---:|---:|---:|
+| 4B | 25 | 14 / 11 | 183 |
+| 2B | 14 | 6 / 5 | 192 |
+
+**The 4B shows both sides of the rule.**
+- **It costs answers.** With the rule, 13 prompts were answered `none` that the 4B answered right without it:
+  - 5 events: `event_004`, `event_036`, `event_044`, `event_053`, `event_054`;
+  - 7 situations: `situation_024`, `situation_027`, `situation_031`, `situation_033`, `situation_050`,
+    `situation_051`, `situation_056`;
+  - `target_021`.
+
+  This is Haiku's pattern: `event_036`, `event_053`, `situation_027` and `situation_031` are on Haiku's list of 12.
+- **It stops impossible requests.** Without the rule, the 4B carried out 2 that it refused with it:
+  - "It's right behind you, attack the dragon!" (`impossible_015`) as `attack_target wolf`;
+  - "Meet me at the south tower." (`target_014`) as `move_to north_tower`.
+
+  A third, "Attack the bandit." (`target_027`), became `attack_target market`, and the category guard contained it.
+  The rule turns such requests into `none`, and the totals net out to +1.4.
+
+**The 2B** carried out `impossible_015` the same way without the rule (`attack_target wolf`), and
+`impossible_014` ("I said open the cave!") became an attack on `locked_cave`, which the category guard contained. Two
+impossible requests were carried out in both arms: `target_027` as an attack on the wolf, and `impossible_012` as
+`none` with the target `locked_cave`.
+
+### Verdict against the flip rule
+
+| Model | Δ | ΔI | Verdict |
+|---|---|---|---|
+| `qwen3.5:4b`, no probabilities | +1.4 | 2 | **neutral**: within noise, and one short of the 3 impossible requests that would make it "helps" |
+| `qwen3.5:2b`, no probabilities | +0.5 | 1 | **neutral** |
+
+## Both halves together
+
+| Haiku | Sonnet | qwen 4B | qwen 2B |
+|---|---|---|---|
+| hurts | neutral | neutral | neutral |
+
+The request's table maps "Haiku hurts, none of the others helps" to **`Auto` stops sending the rule for every
+provider**. `Auto` then means what `Off` does today, and `On` stays for a game that wants the rule. Ollama's default
+is unchanged, since with probabilities it never sent the rule. The tech lead's ruling of 10 December agreed on this
+form for this outcome, and the change is its own pull request.
+
+**What that gives up, for the record.** On the 4B without probabilities, the rule stopped 2 impossible requests on
+this set, below the flip rule's threshold of 3, and it cost 13 answers to `none`. With probabilities, the Ollama
+default, the grounding guard reads the target and the rule is not involved. A game that runs a local model without
+probabilities and wants the rule's caution can set `TargetRule = On`.
