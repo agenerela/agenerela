@@ -332,6 +332,15 @@ namespace GreyBoxStrategy
         /// On by default since 15 November (the lead's call); <c>-strategyRules "Sieges=false"</c> turns it off for an arm.
         /// </summary>
         public bool Sieges = true;
+        /// <summary>
+        /// With <see cref="Sieges"/>: a siege whose besiegers are gone by the turn's end (starved, eliminated, lost to
+        /// upkeep after the siege check) is broken that turn, not left standing until the next turn's check. A fix of
+        /// 10 December: before it a turn could end with a province besieged and no besieger there. A recording says
+        /// whether its game was played with it (<c>Recording.SiegesEndWithTheirArmies</c>), and its replay follows the
+        /// recording, so a game recorded before the fix replays exactly. <c>-strategyRules "SiegesEndWithTheirArmies=false"</c>
+        /// plays the turn as before.
+        /// </summary>
+        public bool SiegesEndWithTheirArmies = true;
         /// <summary>Turns a siege takes per fort (walls level).</summary>
         public int SiegeTurnsPerFort = 2;
         /// <summary>The garrison a fort holds, for the three-to-one rule: besiegers that many times the garrison take a turn off.</summary>

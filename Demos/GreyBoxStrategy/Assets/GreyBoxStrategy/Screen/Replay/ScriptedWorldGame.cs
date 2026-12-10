@@ -34,6 +34,7 @@ namespace GreyBoxStrategy.Replay
                 Dev = true,
                 // The replay takes free orders from the recording, not from the defaults (on since 9 December).
                 FreeOrders = rules != null && rules.FreeOrders && rules.Turn == TurnStyle.Writs,
+                SiegesEndWithTheirArmies = rules != null && rules.Sieges && rules.SiegesEndWithTheirArmies,
             };
             foreach (var kv in seats) rec.Players[kv.Key] = new RecordedPlayer { Model = kv.Value.Kind };
             long sequence = 0;

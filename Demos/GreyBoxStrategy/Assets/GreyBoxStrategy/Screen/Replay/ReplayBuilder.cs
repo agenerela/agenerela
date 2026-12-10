@@ -20,13 +20,14 @@ namespace GreyBoxStrategy.Replay
     {
         /// <summary>
         /// The rules a recording that names none was played with: the standard ones, R3's army rules off, and free orders
-        /// as the recording says (<see cref="Build"/> sets them from it), off here.
+        /// and the siege fix of 10 December as the recording says (<see cref="Build"/> sets them from it), off here.
         /// </summary>
         public static GameRules RecordedRules()
         {
             var r = GameRules.Standard;
             r.UnitTypes = r.Generals = r.Sieges = r.Supply = r.Fog = r.HungerFirst = false;
             r.FreeOrders = false;
+            r.SiegesEndWithTheirArmies = false;
             return r;
         }
 
@@ -51,6 +52,8 @@ namespace GreyBoxStrategy.Replay
             // replay its writs. A free-orders game replays with free orders, the person's court unlimited as it played.
             rules = rules.Clone();
             rules.FreeOrders = recording.FreeOrders;
+            // The same for the siege fix of 10 December: a game recorded before it replays with its sieges ending as they did.
+            rules.SiegesEndWithTheirArmies = recording.SiegesEndWithTheirArmies;
             if (recording.FreeOrders)
                 foreach (var kv in recording.Players.Where(p => p.Value?.Model == "you"))
                     rules.CourtOrdersOverride[kv.Key] = 1000;
