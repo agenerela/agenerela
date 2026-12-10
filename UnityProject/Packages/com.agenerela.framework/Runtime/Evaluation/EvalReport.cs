@@ -356,9 +356,12 @@ namespace Agenerela.Evaluation
         // default arm's cell reads as it did before.
         private static string Guard(EvalArmConditions arm)
         {
+            // The target rule only when the arm forced it (DecideOptions.TargetRule), so an Auto arm,
+            // and every report from before the switch, reads as it did.
+            string rule = TargetRuleWords(arm.TargetRule);
             if (!arm.CheckTarget)
             {
-                return "off";
+                return rule == null ? "off" : "off, " + rule;
             }
 
             var changed = new List<string>();
@@ -378,7 +381,24 @@ namespace Agenerela.Evaluation
                 changed.Add(arm.TokenAlternatives.Value.ToString(CultureInfo.InvariantCulture) + " alternatives");
             }
 
+            if (rule != null)
+            {
+                changed.Add(rule);
+            }
+
             return changed.Count == 0 ? "on" : "on, " + string.Join(", ", changed);
+        }
+
+        // What an arm's DecideOptions.TargetRule said, in words; null for Auto and for a report
+        // written before the switch existed.
+        internal static string TargetRuleWords(string mode)
+        {
+            switch (mode)
+            {
+                case nameof(TargetRuleMode.On): return "target rule always sent";
+                case nameof(TargetRuleMode.Off): return "target rule never sent";
+                default: return null;
+            }
         }
 
         private static string Megabytes(long bytes) => (bytes / (1024 * 1024)).ToString(CultureInfo.InvariantCulture);

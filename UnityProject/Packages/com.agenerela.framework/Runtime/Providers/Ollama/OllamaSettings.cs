@@ -98,7 +98,8 @@ namespace Agenerela.Providers
         /// is not sent. In their place the prompt carries the one-line target rule
         /// (<see cref="PromptOptions.TargetRule"/>), which a call with
         /// <see cref="DecideOptions.CheckTarget"/> on sends whenever its provider reports no
-        /// probabilities. Every other guard runs as before.
+        /// probabilities, unless its <see cref="DecideOptions.TargetRule"/> is
+        /// <see cref="TargetRuleMode.Off"/>. Every other guard runs as before.
         /// </para>
         /// <para>
         /// It removes the one guard that catches a target swapped for a legal one ("Attack the

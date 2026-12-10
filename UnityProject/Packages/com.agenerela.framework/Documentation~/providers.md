@@ -253,8 +253,8 @@ the target, has nothing to read and passes every decision, recorded as
 `GroundingStatus.NoProbabilities`, never as checked; `ProviderResult.TokenProbabilities` is null, so
 no token alternatives reach telemetry or a guard of your own. What the pipeline does instead: a call
 with `CheckTarget` on sends the one-line target rule in the system prompt ("Only these things are
-here: ..."), as it does for any provider without probabilities ([prompt.md](prompt.md)); every
-other guard runs as before. It removes the one guard that catches a target swapped for a legal
+here: ..."), as it does for any provider without probabilities ([prompt.md](prompt.md)), unless
+the call's `DecideOptions.TargetRule` is `Off`; every other guard runs as before. It removes the one guard that catches a target swapped for a legal
 one, so it exists for the A/B run of the rule's wording against the probe's form (#151), never as
 a game's default.
 
@@ -328,7 +328,7 @@ agent's config, like any other ([Provider config assets](#provider-config-assets
 | Constrained decoding | yes | The schema goes in as `output_config.format`, type `json_schema` |
 | Explicit ordering | no | Required properties come back in the schema's order |
 | Dialect | `JsonSchema` | |
-| Reports token probabilities | **no** | The API reports none, so the prompt carries the one-line target rule (#107) |
+| Reports token probabilities | **no** | The API reports none, so the prompt carries the one-line target rule (#107), unless the call sets `DecideOptions.TargetRule` to `Off` |
 | Takes a paired schema | yes | A root `anyOf` of complete objects is accepted |
 
 **The key.** `ClaudeSettings.FromEnvironment` reads `AGENERELA_ANTHROPIC_API_KEY`, or the variable a
