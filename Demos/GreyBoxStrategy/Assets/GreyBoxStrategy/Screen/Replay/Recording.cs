@@ -144,6 +144,12 @@ namespace GreyBoxStrategy.Replay
         /// </summary>
         public bool FreeOrders;
         /// <summary>
+        /// The game was played with <see cref="GameRules.SiegesEndWithTheirArmies"/> (10 December): a siege whose besiegers
+        /// fell after the siege check ends that turn. The replay plays it so; a recording from before has none and
+        /// replays as it was played, its sieges ending a turn later.
+        /// </summary>
+        public bool SiegesEndWithTheirArmies;
+        /// <summary>
         /// The human player's merges and splits (#20), in the order given; each is given again in its turn's council
         /// before the recalls. A recording from before them has none, and replays as it always did.
         /// </summary>
@@ -209,6 +215,7 @@ namespace GreyBoxStrategy.Replay
                 rec.Decisions.Add(ParseDecision((JObject)d));
             rec.Dev = (bool?)root["dev"] ?? false;
             rec.FreeOrders = (bool?)root["freeOrders"] ?? false;
+            rec.SiegesEndWithTheirArmies = (bool?)root["siegesEndWithTheirArmies"] ?? false;
             rec.StoryArm = (string)root["storyArm"];
             rec.YourRuler = (string)root["yourRuler"];
             rec.YourBanner = (string)root["yourBanner"];
@@ -243,6 +250,7 @@ namespace GreyBoxStrategy.Replay
             if (StoryArm != null) root["storyArm"] = StoryArm;
             // Written only when true, so a writs game saves exactly as before.
             if (FreeOrders) root["freeOrders"] = true;
+            if (SiegesEndWithTheirArmies) root["siegesEndWithTheirArmies"] = true;
             var players = new JObject();
             foreach (var kv in Players) players[kv.Key] = new JObject { ["model"] = kv.Value.Model, ["persona"] = kv.Value.Persona };
             root["players"] = players;

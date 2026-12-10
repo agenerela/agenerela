@@ -204,6 +204,7 @@ namespace GreyBoxStrategy.Realm
                 Players = Players,
                 // Said either way it was played: the replay takes free orders from the recording, not from the defaults.
                 FreeOrders = rules != null && rules.FreeOrders && rules.Turn == TurnStyle.Writs,
+                SiegesEndWithTheirArmies = rules != null && rules.Sieges && rules.SiegesEndWithTheirArmies,
             };
             var lines = Lines().ToList();
             if (story != null)

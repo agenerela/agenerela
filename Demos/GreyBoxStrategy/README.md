@@ -824,6 +824,15 @@ lands like an occupation, its hatching spreading from the nearest held land, wit
 Before this, a replay with sieges on stopped at the first siege that ended: it did not read the rules' line, so its
 occupiers no longer matched the game's.
 
+**A siege ends with its army** (`GameRules.SiegesEndWithTheirArmies`, on since 10 December). The turn checks its sieges
+in `WritTurn.Settle`, after the battles; an army that then starved (supply), was lost to the soldier count or went with
+its eliminated realm left its siege standing until the next turn's check, so a turn could end with a province besieged
+and no besieger there, its tag still on the map. Free orders made it common: seeds 2 and 3 of the scripted games did it.
+Now the turn checks again at its end, after supply and the eliminations, and such a siege is broken that turn, with the
+same chronicle line. A recording says whether its game was played with the fix (`siegesEndWithTheirArmies`, written
+only when true), and the replay follows the recording, so a game recorded before it replays exactly, its sieges ending a
+turn later. `-strategyRules "SiegesEndWithTheirArmies=false"` plays the turn as before.
+
 **Supply.** Your army's row shows its stores as four pips, half-filled for half a turn, and its tooltip "Stores: 3
 of 4 turns; refilled in your own land." An army with none shows "No stores" in red on its row, a red edge on its
 piece, and a tooltip that says it loses soldiers every turn outside your land and fights weaker. The chronicle
@@ -840,7 +849,10 @@ a hungry one none from its hunger line.
   siege or hunger line (broken by keeping stores with supply off);
 - with both on, over four scripted games: sieges begin and end, an ended siege is occupied by its besieger and has no
   tag, every turn's end tags each siege with the game's own turns, every army has its stores at every moment, and a
-  hungry army shows the warning to you and not to a rival (broken by not reading the line of a siege that ended).
+  hungry army shows the warning to you and not to a rival (broken by not reading the line of a siege that ended);
+  every turn's end has each siege's besiegers standing there, on the default turn with free orders (10 December);
+- a game recorded before the siege fix replays as it was played, its abandoned sieges standing to the next turn, and
+  one recorded with it replays with it, whatever the rules passed in (10 December).
 
 ### A world named by a model, with its backstory (24 November; DR-030)
 
