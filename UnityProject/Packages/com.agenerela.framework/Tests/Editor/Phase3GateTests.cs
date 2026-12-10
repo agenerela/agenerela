@@ -238,12 +238,25 @@ namespace Agenerela.Tests
             Assert.That(result.Telemetry.TargetGrounding, Is.Null, "With nothing to read, there is no reading.");
             // The target rule was this check's fallback until request 012 measured it on its own: it cost
             // claude-haiku-5-5 7.7 points and helped no model beyond its flip rule (findings, 10 December
-            // 2026), so by default it is no longer sent. TargetRule = On still sends it.
+            // 2026), so by default it is no longer sent.
             Assert.That(result.Telemetry.TargetRuleSent, Is.False,
                 "Target-rule default regressed: with TargetRule Auto the prompt must not carry the one-line target "
               + "rule, even without probabilities (request 012).");
             Assert.That(fake.LastRequest.SystemPrompt, Does.Not.Contain("Only these things are here: "),
                 "TargetRuleSent says no rule was sent, but the system prompt carries it (#107).");
+
+            // The fallback itself, now on request: TargetRule = On must still send it, and say so.
+            var asked = await Fixtures.NotCancelled(agent.DecideAsync("Attack the scarecrow.",
+                new DecideOptions { TargetRule = TargetRuleMode.On }));
+
+            Assert.That(asked.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.NoProbabilities),
+                "No-probabilities regressed with the target rule on: the rule changes the prompt, never the guard's record.");
+            Assert.That(asked.Telemetry.TargetRuleSent, Is.True,
+                "Target-rule regressed: with TargetRule On and a provider that reports no probabilities, the prompt "
+              + "must carry the one-line target rule, and telemetry must say it was sent (#107, DR-016: 2B 73 → 88 "
+              + "in the probe's form).");
+            Assert.That(fake.LastRequest.SystemPrompt, Does.Contain("Only these things are here: "),
+                "TargetRuleSent says the rule was sent, but the system prompt does not carry it (#107).");
         }
 
         // Starts a decision and awaits it, collecting the warnings logged meanwhile. Not
