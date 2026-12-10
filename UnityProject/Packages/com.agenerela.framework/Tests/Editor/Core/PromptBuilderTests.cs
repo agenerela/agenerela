@@ -803,6 +803,81 @@ namespace Agenerela.Tests
             Assert.That(result.Telemetry.TargetGrounding, Is.Null);
         }
 
+        // ---- DecideOptions.TargetRule: the rule apart from CheckTarget ---------------------------
+
+        [Test]
+        public void TheTargetRuleIsAutoByDefault()
+        {
+            Assert.That(new DecideOptions().TargetRule, Is.EqualTo(TargetRuleMode.Auto));
+            Assert.That((int)TargetRuleMode.Auto, Is.EqualTo(0), "A DecideOptions made any other way starts at Auto too.");
+        }
+
+        [Test]
+        public async Task TargetRuleOffSendsNoRuleWithCheckTargetOnAndNoProbabilities()
+        {
+            var fake = new FakeProvider(MoveToTheTower) { Capabilities = WithoutProbabilities() };
+            var agent = Fixtures.VillageGuard(fake);
+
+            var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.",
+                new DecideOptions { TargetRule = TargetRuleMode.Off, ListActionsAndTargets = false }));
+
+            Assert.That(fake.LastRequest.SystemPrompt, Is.EqualTo(GoldenSystemPrompt));
+            Assert.That(result.Telemetry.TargetRuleSent, Is.False);
+            Assert.That(result.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.NoProbabilities),
+                "The guard still runs: Off changes the prompt only.");
+        }
+
+        [Test]
+        public async Task TargetRuleOffLeavesTheGuardReadingProbabilities()
+        {
+            var fake = new FakeProvider();
+            fake.ReplyWith(Tokens.Reply("move_to", Tokens.T("tower")));
+            var agent = Fixtures.VillageGuard(fake);
+
+            var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.",
+                new DecideOptions { TargetRule = TargetRuleMode.Off, ListActionsAndTargets = false }));
+
+            Assert.That(fake.LastRequest.SystemPrompt, Is.EqualTo(GoldenSystemPrompt));
+            Assert.That(result.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.Checked));
+        }
+
+        [Test]
+        public async Task TargetRuleOnSendsTheRuleBesideAProviderWithProbabilities()
+        {
+            var fake = new FakeProvider(MoveToTheTower);
+            Assert.That(fake.Capabilities.ReportsTokenProbabilities, Is.True);
+            var agent = Fixtures.VillageGuard(fake);
+
+            var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.",
+                new DecideOptions { TargetRule = TargetRuleMode.On, ListActionsAndTargets = false }));
+
+            Assert.That(fake.LastRequest.SystemPrompt, Is.EqualTo(GoldenSystemPromptWithTargetRule));
+            Assert.That(result.Telemetry.TargetRuleSent, Is.True);
+        }
+
+        [Test]
+        public async Task TargetRuleOnSendsTheRuleWithCheckTargetOff()
+        {
+            var fake = new FakeProvider(MoveToTheTower) { Capabilities = WithoutProbabilities() };
+            var agent = Fixtures.VillageGuard(fake);
+
+            var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.",
+                new DecideOptions { TargetRule = TargetRuleMode.On, CheckTarget = false, ListActionsAndTargets = false }));
+
+            Assert.That(fake.LastRequest.SystemPrompt, Is.EqualTo(GoldenSystemPromptWithTargetRule));
+            Assert.That(result.Telemetry.TargetRuleSent, Is.True);
+            Assert.That(result.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.Off), "The guard follows CheckTarget alone.");
+        }
+
+        [Test]
+        public void AnUndefinedTargetRuleThrowsAtTheCall()
+        {
+            var agent = Fixtures.VillageGuard(new FakeProvider(MoveToTheTower));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                agent.Preview("Go to the tower.", new DecideOptions { TargetRule = (TargetRuleMode)7 }));
+        }
+
         // ---- The action and target list (#190) --------------------------------------------------
 
         [Test]

@@ -90,6 +90,34 @@ namespace Agenerela.Tests.Evaluation
         }
 
         [Test]
+        public async Task AnArmCanTurnTheTargetRuleOffAndTheReportSaysSo()
+        {
+            // The rule apart from CheckTarget: both arms without probabilities, the guard on, B with the rule off.
+            var runner = new EvalRunner(fixtures.Set(new[] { Bridge }), Fixtures.VillageGuardProfile(),
+                new EvalArm("rule", fixtures.Ollama(server, Model2B, "OllamaA", tokenProbabilities: false)),
+                new EvalArm("no-rule", fixtures.Ollama(server, Model2B, "OllamaB", tokenProbabilities: false),
+                    new DecideOptions { TargetRule = TargetRuleMode.Off }));
+            runner.WarmUpRequests = 0;
+
+            var report = await Fixtures.NotCancelled(runner.RunAsync());
+
+            Assert.That(server.ChatBodies, Has.Count.EqualTo(2));
+            string System(Newtonsoft.Json.Linq.JObject body) => (string)body["messages"][0]["content"];
+            Assert.That(server.ChatBodies.Count(body => System(body).Contains("Only these things are here:")), Is.EqualTo(1));
+
+            var arms = report.Conditions.Arms;
+            Assert.That(arms.Select(a => a.TargetRule), Is.EqualTo(new[] { "Auto", "Off" }));
+            Assert.That(arms.Select(a => a.CheckTarget), Is.EqualTo(new[] { true, true }));
+            Assert.That(report.Answers.Single(a => a.Arm == "rule").TargetRuleSent, Is.True);
+            Assert.That(report.Answers.Single(a => a.Arm == "no-rule").TargetRuleSent, Is.False);
+            Assert.That(report.ToMarkdown(), Does.Contain("| on, no probabilities, target rule never sent |"));
+            Assert.That(report.ToMarkdown(), Does.Contain("| on, no probabilities |"), "An Auto arm reads as before.");
+            var read = EvalReport.FromJson(report.ToJson());
+            Assert.That(read.Conditions.Arms[1].TargetRule, Is.EqualTo("Off"));
+            Assert.That(read.Answers.Single(a => a.Arm == "no-rule").TargetRuleSent, Is.False);
+        }
+
+        [Test]
         public async Task AModelNotFullyOnTheGpuIsFlagged()
         {
             server.SizeVram = server.Size / 2;

@@ -83,7 +83,12 @@ Targets:
   it. 0 lists no targets. A negative value throws at the call.
 - **With the target rule.** On a provider without token probabilities, with `CheckTarget` on
   for the call, the target rule (`PromptOptions.TargetRule`, #107) comes after the list, as the
-  last line.
+  last line. `DecideOptions.TargetRule` can override that for one call: `Auto`, the default, is
+  the rule just described; `Off` never sends it, even with `CheckTarget` on; `On` always sends it,
+  beside the grounding guard too. It changes only the prompt: the guard follows `CheckTarget`
+  alone. `DecisionTelemetry.TargetRuleSent` records what was sent. On `claude-haiku-5-5` the rule
+  cost about 6 points beyond noise, and on `claude-sonnet-5-5` nothing (findings, 9 December
+  2026); `Off` exists so the rule can be measured apart from `CheckTarget`.
 
 The list's form follows the "Around you" list that DR-016's probe measured, which listed
 targets the same way, but no actions. **Measured on its own** on the 209-prompt evaluation set

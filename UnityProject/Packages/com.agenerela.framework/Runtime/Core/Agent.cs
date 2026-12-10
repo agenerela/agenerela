@@ -581,7 +581,8 @@ namespace Agenerela
         /// <exception cref="ArgumentException">
         /// <see cref="DecideOptions.StimulusLabel"/> is null, empty or whitespace, or
         /// <see cref="DecideOptions.MaxListedTargets"/> is negative, or
-        /// <see cref="DecideOptions.TargetGroundingThreshold"/> is outside 0 to 1. Thrown by the call itself, before
+        /// <see cref="DecideOptions.TargetGroundingThreshold"/> is outside 0 to 1, or
+        /// <see cref="DecideOptions.TargetRule"/> is not a defined value. Thrown by the call itself, before
         /// anything is sent: it is a mistake in the calling code, not an event.
         /// </exception>
         /// <exception cref="OperationCanceledException">
@@ -778,6 +779,12 @@ namespace Agenerela
             {
                 throw new ArgumentOutOfRangeException(nameof(options), options.StatementRulesWording,
                     "DecideOptions.StatementRulesWording is not one of YourStatement, HowItShouldRead or InYourOwnWords.");
+            }
+
+            if (!Enum.IsDefined(typeof(TargetRuleMode), options.TargetRule))
+            {
+                throw new ArgumentOutOfRangeException(nameof(options), options.TargetRule,
+                    "DecideOptions.TargetRule is not one of Auto, On or Off.");
             }
 
             // Null is the default name (DR-008); any other must be a field the reply can hold.
@@ -1523,7 +1530,7 @@ namespace Agenerela
             {
                 StimulusLabel = call.StimulusLabel,
                 IdleExampleStimulus = idleExample,
-                TargetRule = call.CheckTarget && provider.Capabilities?.ReportsTokenProbabilities != true,
+                TargetRule = WantsTargetRule(call, provider),
                 // A choice's words reach a local model only through the list (DR-022).
                 ListActionsAndTargets = call.ListActionsAndTargets || call.Choices != null,
                 MaxListedTargets = call.MaxListedTargets,
@@ -1632,6 +1639,22 @@ namespace Agenerela
             request.MaxReplyTokens = call.MaxReplyTokens;
             telemetry.TargetRuleSent = PromptBuilder.SendsTargetRule(schema, options);
             return request;
+        }
+
+        // Whether the prompt asks for the target rule (#107). Auto is the rule as it was before the
+        // switch: the guard's fallback, sent only where the guard has no probabilities to read.
+        // PromptBuilder still adds no line when the schema has no target field.
+        private static bool WantsTargetRule(DecideOptions call, ILLMProvider provider)
+        {
+            switch (call.TargetRule)
+            {
+                case TargetRuleMode.On:
+                    return true;
+                case TargetRuleMode.Off:
+                    return false;
+                default:
+                    return call.CheckTarget && provider.Capabilities?.ReportsTokenProbabilities != true;
+            }
         }
 
         // The budget a call is measured against: its own, else the agent's; null for none, None included.

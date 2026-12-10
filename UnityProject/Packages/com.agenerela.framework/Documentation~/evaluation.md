@@ -408,7 +408,10 @@ ran one after the other; repeat a close result.
   **Token Probabilities** off asks Ollama without `logprobs`, so its calls send the target rule
   and its guard reads nothing; the conditions record `tokenProbabilities: false`, no
   `tokenAlternatives`, and the arms table's checkTarget cell reads "on, no probabilities"
-  ([providers.md](providers.md)).
+  ([providers.md](providers.md)). The rule on its own, apart from the guard: an arm's
+  `DecideOptions.TargetRule` set to `Off` (or `On`) sends it never (or always); the conditions
+  record `targetRule`, the checkTarget cell adds "target rule never sent" (or "always sent"),
+  and each answer's `targetRuleSent` says whether its prompt carried the rule.
 - Two more change what an arm shows. History on against off: an arm with `IgnoreHistory` asks
   every prompt alone, its `history` left out of memory, and scores it against the same label, so
   the run measures what the earlier turns add; the conditions record `ignoreHistory`, and a line

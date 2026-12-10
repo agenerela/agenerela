@@ -45,6 +45,13 @@ namespace Agenerela.Evaluation
         /// </summary>
         [JsonProperty("tokenProbabilities", NullValueHandling = NullValueHandling.Ignore)] public bool? TokenProbabilities;
         /// <summary>
+        /// The arm's <see cref="DecideOptions.TargetRule"/>, the name of a
+        /// <see cref="Agenerela.TargetRuleMode"/> value; null in a report written before it existed,
+        /// which ran <c>Auto</c>. Each answer's <see cref="EvalAnswer.TargetRuleSent"/> says whether
+        /// its prompt carried the rule.
+        /// </summary>
+        [JsonProperty("targetRule", NullValueHandling = NullValueHandling.Ignore)] public string TargetRule;
+        /// <summary>
         /// Whether an Ollama arm let its model think before answering
         /// (<see cref="Agenerela.Providers.OllamaSettings.Think"/>, DR-029); null for another provider,
         /// and in a report written before it existed, which never thought. With it on, each answer's

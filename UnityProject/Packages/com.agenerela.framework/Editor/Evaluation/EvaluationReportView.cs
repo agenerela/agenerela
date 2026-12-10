@@ -226,6 +226,10 @@ namespace Agenerela.Editor.Evaluation
             {
                 yield return "targets summarised, one line per category";
             }
+
+            // Only when the arm forced it (DecideOptions.TargetRule), so an Auto arm reads as before.
+            string rule = EvalReport.TargetRuleWords(arm.TargetRule);
+            if (rule != null) yield return rule;
         }
 
         // Where the arm put each prompt's own observations (#151), or null for the default, which
