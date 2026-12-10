@@ -1,0 +1,194 @@
+#if UNITY_EDITOR
+// The target rule's own A/B (request 012): the 209 set, the target rule as today's defaults send it
+// (DecideOptions.TargetRule = Auto) against never (Off), CheckTarget on in both, interleaved.
+// NOT a committed test: copy it into a detached copy of the repository at a test commit that has
+// DecideOptions.TargetRule, as UnityProject/Packages/com.agenerela.framework/Tests/Editor/TargetRuleRun.cs,
+// and run it in batch mode with -testFilter Agenerela.Tests.TargetRuleRun.
+//
+// Environment:
+//   AGENERELA_TR_PROVIDER   claude | ollama
+//   AGENERELA_TR_MODEL      the model: claude-haiku-5-5, claude-sonnet-5-5, qwen3.5:4b, qwen3.5:2b
+//   AGENERELA_TR_TAG        a name for the run's folder, such as haiku-1
+//
+//   claude: AGENERELA_ANTHROPIC_API_KEY, put in Unity's environment by tools/live-runs/with_env.py.
+//           AGENERELA_TR_CAP is the dollars this run may spend, from the decisions' own usage; the run
+//           is cancelled once it is reached (0.50 when unset). Provider defaults: effort Low, thinking
+//           ModelDefault. One warm-up an arm.
+//   ollama: AGENERELA_OLLAMA_URL and AGENERELA_OLLAMA_API_KEY, as for the live tests. Both arms ask
+//           WITHOUT token probabilities (OllamaSettings.TokenProbabilities = false), so the grounding
+//           guard reads nothing in either arm and arm A sends the rule. This is not the qwen default,
+//           where the guard reads probabilities and the rule is never sent. Temperature 0, three
+//           warm-ups an arm. Unload every other model first (hard rule 3).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Agenerela.Evaluation;
+using Agenerela.Providers;
+using Agenerela.Providers.Claude;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Agenerela.Tests
+{
+    public sealed class TargetRuleRun
+    {
+        private readonly List<Object> created = new List<Object>();
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var obj in created)
+            {
+                Object.DestroyImmediate(obj);
+            }
+
+            created.Clear();
+            Fixtures.DestroyCreated();
+        }
+
+        private static string Env(string name, string fallback)
+        {
+            string value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        }
+
+        private static string Provider => Env("AGENERELA_TR_PROVIDER", "");
+        private static string Model => Env("AGENERELA_TR_MODEL", "");
+        private static string Tag => Env("AGENERELA_TR_TAG", "run");
+
+        // Dollars per million tokens in and out, as the tech lead gave them for #452; 0 for a local model.
+        private static (double input, double output) Price(string model)
+        {
+            if (model.StartsWith("claude-haiku-5-5", StringComparison.Ordinal)) return (0.10, 0.50);
+            if (model.StartsWith("claude-sonnet-5-5", StringComparison.Ordinal)) return (2.0, 10.0);
+            if (Provider == "ollama") return (0, 0);
+            throw new ArgumentException($"No price for {model}; add it before spending.");
+        }
+
+        private static double Cost(long input, long output)
+        {
+            var p = Price(Model);
+            return (input * p.input + output * p.output) / 1e6;
+        }
+
+        private static void Say(string line)
+        {
+            TestContext.Out.WriteLine(line);
+            Debug.Log(line);
+        }
+
+        [Test]
+        [Category("RequiresLiveModel")]
+        [Timeout(14400000)]
+        public async Task RunOne()
+        {
+            Assert.That(Provider, Is.EqualTo("claude").Or.EqualTo("ollama"), "AGENERELA_TR_PROVIDER must be claude or ollama.");
+            Assert.That(Model, Is.Not.Empty, "AGENERELA_TR_MODEL is not set.");
+            Price(Model);
+            if (Provider == "claude")
+            {
+                Assert.That(ClaudeSettings.FromEnvironment().ApiKey.Length, Is.GreaterThan(0), "AGENERELA_ANTHROPIC_API_KEY is not set.");
+            }
+
+            double cap = double.Parse(Env("AGENERELA_TR_CAP", "0.50"), Inv);
+            var set = PromptSet.Load(Path.GetFullPath(Path.Combine(Application.dataPath, "Evaluation/agent.json")));
+            var profile = AssetDatabase.LoadAssetAtPath<AgentProfile>("Assets/Evaluation/VillageGuard.asset");
+            Assert.That(profile, Is.Not.Null);
+
+            var a = new EvalArm("rule", Config("tr-A"), new DecideOptions { TargetRule = TargetRuleMode.Auto });
+            var b = new EvalArm("no-rule", Config("tr-B"), new DecideOptions { TargetRule = TargetRuleMode.Off });
+            Assert.That(a.Options.CheckTarget && b.Options.CheckTarget, "CheckTarget must be on in both arms.");
+            var runner = new EvalRunner(set, profile, a, b)
+            {
+                Order = EvalArmOrder.Interleaved,
+                WarmUpRequests = Provider == "claude" ? 1 : 3,
+                // The wording every evaluation-set run since 9 November 2026 used.
+                DescribeState = state => new[] { (bool)state["isFollowing"] ? "You are following the player." : "You are not following the player." },
+            };
+
+            long input = 0, output = 0, decisions = 0;
+            var cts = new CancellationTokenSource();
+            void Count(DecisionFeedEntry entry)
+            {
+                if (entry.Stage != DecisionStage.Decided) return;
+                var t = entry.Result.Telemetry;
+                input += t.PromptTokens + t.RefusalLinePromptTokens;
+                output += t.CompletionTokens + t.RefusalLineCompletionTokens;
+                decisions++;
+                if (Provider == "claude" && Cost(input, output) >= cap && !cts.IsCancellationRequested)
+                {
+                    Say(string.Format(Inv, "BUDGET reached ${0:F4} of ${1:F2} after {2} decisions; cancelling", Cost(input, output), cap, decisions));
+                    cts.Cancel();
+                }
+            }
+
+            DecisionFeed.Recorded += Count;
+            var started = DateTime.Now;
+            EvalReport report;
+            try
+            {
+                report = await Fixtures.NotCancelled(runner.RunAsync(cts.Token));
+            }
+            finally
+            {
+                DecisionFeed.Recorded -= Count;
+                Say(string.Format(Inv, "TR-COST {0} {1} {2}: {3} decisions, in {4}, out {5}, ${6:F4}",
+                    Provider, Model, Tag, decisions, input, output, Cost(input, output)));
+            }
+
+            var took = DateTime.Now - started;
+            string saved = report.Save(Path.Combine(Application.dataPath, "..", "Logs", "Evaluation"));
+            var csv = new StringBuilder("arm,promptId,category,outcome,targetRuleSent,latencySeconds,promptTokens,completionTokens,model\n");
+            foreach (var ans in report.Answers)
+            {
+                var t = ans.Result?.Telemetry;
+                csv.Append(ans.Arm).Append(',').Append(ans.PromptId).Append(',').Append(ans.Category).Append(',').Append(ans.Outcome).Append(',')
+                   .Append(ans.TargetRuleSent ? "1" : "0").Append(',')
+                   .Append(ans.LatencySeconds.ToString("F4", Inv)).Append(',')
+                   .Append(t?.PromptTokens ?? -1).Append(',').Append(t?.CompletionTokens ?? -1).Append(',').Append(t?.Model ?? "").Append('\n');
+            }
+
+            File.WriteAllText(Path.Combine(saved, "decisions.csv"), csv.ToString());
+            int ruleA = report.Answers.Count(x => x.Arm == "rule" && x.TargetRuleSent);
+            int ruleB = report.Answers.Count(x => x.Arm == "no-rule" && x.TargetRuleSent);
+            Say($"TR-RULE-SENT rule {ruleA}, no-rule {ruleB} (expected: every prompt whose own checkTarget is on, and 0)");
+            Say($"TR-REPORT {saved}\nTR-TOOK {took.TotalSeconds:F0}s for {set.Prompts.Count()} prompts per arm");
+            Assert.That(ruleB, Is.EqualTo(0), "The no-rule arm sent the rule.");
+            Assert.That(ruleA, Is.GreaterThan(0), "The rule arm never sent the rule.");
+        }
+
+        private ProviderConfig Config(string name)
+        {
+            if (Provider == "claude")
+            {
+                var claude = ScriptableObject.CreateInstance<ClaudeProviderConfig>();
+                claude.name = name;
+                claude.Model = Model;
+                created.Add(claude);
+                return claude;
+            }
+
+            var ollama = ScriptableObject.CreateInstance<OllamaProviderConfig>();
+            ollama.name = name;
+            ollama.Endpoint = Env("AGENERELA_OLLAMA_URL", "http://127.0.0.1:11434");
+            ollama.Model = Model;
+            ollama.TokenProbabilities = false;
+            if (Env("AGENERELA_OLLAMA_API_KEY", "").Length > 0)
+            {
+                ollama.ApiKeyVariable = "AGENERELA_OLLAMA_API_KEY";
+            }
+
+            created.Add(ollama);
+            return ollama;
+        }
+    }
+}
+#endif
