@@ -372,7 +372,7 @@ namespace Agenerela.Evaluation
 
             if (arm.TokenProbabilities == false)
             {
-                // The guard has nothing to read; the target rule was sent instead (#107).
+                // The guard has nothing to read (#107). Whether the rule was sent is the rule's own words.
                 changed.Add("no probabilities");
             }
 

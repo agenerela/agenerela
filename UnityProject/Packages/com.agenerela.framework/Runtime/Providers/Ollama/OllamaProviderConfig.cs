@@ -67,8 +67,8 @@ namespace Agenerela.Providers
         public int TokenAlternatives = Defaults.TokenAlternatives;
 
         [Tooltip("Whether each request asks for token probabilities (logprobs). On unless unticked. Off, the " +
-                 "grounding guard has nothing to read and passes every decision, and the prompt carries the " +
-                 "one-line target rule instead: for the A/B run of that rule (#107), never a game's default.")]
+                 "grounding guard has nothing to read and passes every decision. For A/B runs of the target " +
+                 "rule (#107, request 012), never a game's default.")]
         public bool TokenProbabilities = Defaults.TokenProbabilities;
 
         [Tooltip("Whether the model may think before it answers (think: true), in its own channel beside " +

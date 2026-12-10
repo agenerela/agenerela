@@ -77,14 +77,15 @@ The row above it is `ReportsTokenProbabilities`, which the grounding guard depen
 **before** the schema's mask. After the mask they always sit on the target list, so the guard
 would pass everything.
 
-A provider that leaves it false gets the fallback instead (#107). While
-`DecideOptions.CheckTarget` is on, `Agent` adds one line to the system prompt, after the
-instruction line, naming the schema's target ids: "Only these things are here: tower,
+A provider that leaves it false has no grounding guard: the guard records
+`GroundingStatus.NoProbabilities` and passes. Until 10 December 2026 such a provider also got a
+fallback line in the system prompt, the target rule (#107): "Only these things are here: tower,
 training_dummy. If you are asked to act on anything else, choose action none and target
-no_target, and say it is not here. Never act on a different thing instead."
-`DecisionTelemetry.TargetRuleSent` records it. The rule measured below the guard in DR-016,
-and this wording of it is unmeasured. The flag is read before the request, so a provider that
-sets it and then returns no probabilities gets neither the rule nor the guard.
+no_target, and say it is not here. Never act on a different thing instead." Request 012 measured
+it costing `claude-haiku-5-5` 7.7 points and helping no model beyond its flip rule (findings,
+10 December 2026), so it is now sent only when a call sets `DecideOptions.TargetRule` to `On`
+([prompt.md](prompt.md)). `DecisionTelemetry.TargetRuleSent` records it. The flag is read before the
+request, so a provider that sets it and then returns no probabilities gets no guard either.
 
 ### Ollama — development
 
@@ -251,12 +252,11 @@ it works whatever the build target.
 provider that reports none. What turns off with it: the grounding guard, the confidence check on
 the target, has nothing to read and passes every decision, recorded as
 `GroundingStatus.NoProbabilities`, never as checked; `ProviderResult.TokenProbabilities` is null, so
-no token alternatives reach telemetry or a guard of your own. What the pipeline does instead: a call
-with `CheckTarget` on sends the one-line target rule in the system prompt ("Only these things are
-here: ..."), as it does for any provider without probabilities ([prompt.md](prompt.md)), unless
-the call's `DecideOptions.TargetRule` is `Off`; every other guard runs as before. It removes the one guard that catches a target swapped for a legal
-one, so it exists for the A/B run of the rule's wording against the probe's form (#151), never as
-a game's default.
+no token alternatives reach telemetry or a guard of your own. Nothing takes their place unless a
+call sets `DecideOptions.TargetRule` to `On`, which sends the one-line target rule in the system
+prompt ([prompt.md](prompt.md)); every other guard runs as before. It removes the one guard that
+catches a target swapped for a legal one, so it exists for A/B runs of the rule (#151, request 012),
+never as a game's default.
 
 **Token probabilities.** Send `"logprobs": true` and `"top_logprobs"` on every request, 20
 unless `OllamaSettings.TokenAlternatives` says otherwise (from 1 to 20; Ollama refuses more than
@@ -328,7 +328,7 @@ agent's config, like any other ([Provider config assets](#provider-config-assets
 | Constrained decoding | yes | The schema goes in as `output_config.format`, type `json_schema` |
 | Explicit ordering | no | Required properties come back in the schema's order |
 | Dialect | `JsonSchema` | |
-| Reports token probabilities | **no** | The API reports none, so the prompt carries the one-line target rule (#107), unless the call sets `DecideOptions.TargetRule` to `Off` |
+| Reports token probabilities | **no** | The API reports none, so the grounding guard reads nothing. The one-line target rule (#107) is sent only with `DecideOptions.TargetRule = On`: on `claude-haiku-5-5` it cost 7.7 points (request 012) |
 | Takes a paired schema | yes | A root `anyOf` of complete objects is accepted |
 
 **The key.** `ClaudeSettings.FromEnvironment` reads `AGENERELA_ANTHROPIC_API_KEY`, or the variable a
@@ -395,8 +395,8 @@ rather than a second schema *system*. Do not let grammar syntax leak back into t
 **Token probabilities are not known yet.** LLMUnity's `LLMClient` has an `nProbs` setting,
 0 to 10 in its Inspector, not yet tried. Whether llama.cpp reports the probabilities before
 or after its grammar is unclear, and the grounding guard needs before. So
-`ReportsTokenProbabilities` stays false, and the prompt carries the one-line fallback rule,
-until Phase 6b checks it. This is the provider the framework ships behind, so it is the check
+`ReportsTokenProbabilities` stays false, and the grounding guard reads nothing, until Phase 6b
+checks it. This is the provider the framework ships behind, so it is the check
 that matters most (build plan §2.5, DR-016).
 
 LLMUnity is not a hard dependency: it is distributed through OpenUPM, which would force
@@ -580,9 +580,9 @@ is true), then `RefusalLine`, usually a `ScriptedReply.Statement(…)`. With nei
 the decision stands without a line.
 
 **Capabilities.** By default it claims only what a script can honestly do: no constrained
-decoding and no token probabilities, so with `CheckTarget` on the prompt carries the target rule,
-as for any provider without them (#107). Pass Ollama's capabilities to
-`new ScriptedProvider(capabilities)` to receive exactly Ollama's prompt.
+decoding and no token probabilities, so the grounding guard reads nothing, as for any provider
+without them. Pass Ollama's capabilities to `new ScriptedProvider(capabilities)` to be treated as
+Ollama is.
 
 ### As an asset
 

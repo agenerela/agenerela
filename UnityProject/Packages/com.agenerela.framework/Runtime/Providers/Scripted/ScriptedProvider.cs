@@ -91,8 +91,8 @@ namespace Agenerela.Providers
 
         /// <param name="capabilities">
         /// What it claims to be able to do, so the requests it receives are the ones a real backend
-        /// would get: pass Ollama's (<c>ReportsTokenProbabilities = true</c>) to receive Ollama's
-        /// prompt. Null for the defaults above. Fixed for the provider's lifetime, as the contract asks.
+        /// would get: pass Ollama's (<c>ReportsTokenProbabilities = true</c>) to be treated as Ollama
+        /// is, the grounding guard reading the probabilities a reply carries. Null for the defaults above. Fixed for the provider's lifetime, as the contract asks.
         /// </param>
         public ScriptedProvider(ProviderCapabilities capabilities)
         {

@@ -1530,7 +1530,7 @@ namespace Agenerela
             {
                 StimulusLabel = call.StimulusLabel,
                 IdleExampleStimulus = idleExample,
-                TargetRule = WantsTargetRule(call, provider),
+                TargetRule = WantsTargetRule(call),
                 // A choice's words reach a local model only through the list (DR-022).
                 ListActionsAndTargets = call.ListActionsAndTargets || call.Choices != null,
                 MaxListedTargets = call.MaxListedTargets,
@@ -1641,21 +1641,12 @@ namespace Agenerela
             return request;
         }
 
-        // Whether the prompt asks for the target rule (#107). Auto is the rule as it was before the
-        // switch: the guard's fallback, sent only where the guard has no probabilities to read.
+        // Whether the prompt asks for the target rule (#107): only when the call says On. Auto, the
+        // default, sent it where the guard had no probabilities to read until request 012 measured
+        // it costing claude-haiku-5-5 7.7 points and helping no model beyond its flip rule
+        // (findings, 10 December 2026); it now sends it nowhere, as Off does.
         // PromptBuilder still adds no line when the schema has no target field.
-        private static bool WantsTargetRule(DecideOptions call, ILLMProvider provider)
-        {
-            switch (call.TargetRule)
-            {
-                case TargetRuleMode.On:
-                    return true;
-                case TargetRuleMode.Off:
-                    return false;
-                default:
-                    return call.CheckTarget && provider.Capabilities?.ReportsTokenProbabilities != true;
-            }
-        }
+        private static bool WantsTargetRule(DecideOptions call) => call.TargetRule == TargetRuleMode.On;
 
         // The budget a call is measured against: its own, else the agent's; null for none, None included.
         private PromptBudget BudgetFor(DecideOptions call)

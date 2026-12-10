@@ -35,9 +35,10 @@ namespace Agenerela
     /// byte-identical output, which the golden-file test depends on.
     /// </para>
     /// <para>
-    /// Two additions are made only on request. The target rule is one line, the fallback for a
+    /// Two additions are made only on request. The target rule is one line, once the fallback for a
     /// provider that cannot report token probabilities, without which <see cref="TargetGroundingGuard"/>
-    /// cannot run (build plan §2.5, DR-016). The action and target list is for a provider that never
+    /// cannot run (build plan §2.5, DR-016); since request 012 <c>Agent</c> asks for it only when a call
+    /// sets <see cref="DecideOptions.TargetRule"/> to <see cref="TargetRuleMode.On"/>. The action and target list is for a provider that never
     /// reads the schema (#190); <c>Agent</c> asks for it on every call unless the call turns
     /// <see cref="DecideOptions.ListActionsAndTargets"/> off (DR-027). With <see cref="PromptOptions.TargetRule"/>
     /// and <see cref="PromptOptions.ListActionsAndTargets"/> off, the builder's own defaults, the prompt

@@ -62,7 +62,7 @@ namespace Agenerela.Tests.Evaluation
         }
 
         [Test]
-        public async Task AnArmAskingWithoutProbabilitiesSendsTheTargetRuleAndTheReportSaysSo()
+        public async Task AnArmAskingWithoutProbabilitiesSendsNoTargetRuleByDefaultAndTheReportSaysSo()
         {
             // The #107 run's two arms: A asks for probabilities, B asks without them.
             var runner = new EvalRunner(fixtures.Set(new[] { Bridge }), Fixtures.VillageGuardProfile(),
@@ -80,7 +80,8 @@ namespace Agenerela.Tests.Evaluation
             Assert.That(without["top_logprobs"], Is.Null);
             string System(Newtonsoft.Json.Linq.JObject body) => (string)body["messages"][0]["content"];
             Assert.That(System(withProbabilities), Does.Not.Contain("Only these things are here:"));
-            Assert.That(System(without), Does.Contain("Only these things are here:"));
+            Assert.That(System(without), Does.Not.Contain("Only these things are here:"), "No rule by default (request 012).");
+            Assert.That(report.Answers.Select(a => a.TargetRuleSent), Is.EqualTo(new[] { false, false }));
 
             var arms = report.Conditions.Arms;
             Assert.That(arms.Select(a => a.TokenProbabilities), Is.EqualTo(new bool?[] { true, false }));
@@ -90,11 +91,12 @@ namespace Agenerela.Tests.Evaluation
         }
 
         [Test]
-        public async Task AnArmCanTurnTheTargetRuleOffAndTheReportSaysSo()
+        public async Task AnArmCanTurnTheTargetRuleOnOrOffAndTheReportSaysSo()
         {
-            // The rule apart from CheckTarget: both arms without probabilities, the guard on, B with the rule off.
+            // The rule apart from CheckTarget: both arms without probabilities, the guard on, A with the rule on, B off.
             var runner = new EvalRunner(fixtures.Set(new[] { Bridge }), Fixtures.VillageGuardProfile(),
-                new EvalArm("rule", fixtures.Ollama(server, Model2B, "OllamaA", tokenProbabilities: false)),
+                new EvalArm("rule", fixtures.Ollama(server, Model2B, "OllamaA", tokenProbabilities: false),
+                    new DecideOptions { TargetRule = TargetRuleMode.On }),
                 new EvalArm("no-rule", fixtures.Ollama(server, Model2B, "OllamaB", tokenProbabilities: false),
                     new DecideOptions { TargetRule = TargetRuleMode.Off }));
             runner.WarmUpRequests = 0;
@@ -106,12 +108,12 @@ namespace Agenerela.Tests.Evaluation
             Assert.That(server.ChatBodies.Count(body => System(body).Contains("Only these things are here:")), Is.EqualTo(1));
 
             var arms = report.Conditions.Arms;
-            Assert.That(arms.Select(a => a.TargetRule), Is.EqualTo(new[] { "Auto", "Off" }));
+            Assert.That(arms.Select(a => a.TargetRule), Is.EqualTo(new[] { "On", "Off" }));
             Assert.That(arms.Select(a => a.CheckTarget), Is.EqualTo(new[] { true, true }));
             Assert.That(report.Answers.Single(a => a.Arm == "rule").TargetRuleSent, Is.True);
             Assert.That(report.Answers.Single(a => a.Arm == "no-rule").TargetRuleSent, Is.False);
+            Assert.That(report.ToMarkdown(), Does.Contain("| on, no probabilities, target rule always sent |"));
             Assert.That(report.ToMarkdown(), Does.Contain("| on, no probabilities, target rule never sent |"));
-            Assert.That(report.ToMarkdown(), Does.Contain("| on, no probabilities |"), "An Auto arm reads as before.");
             var read = EvalReport.FromJson(report.ToJson());
             Assert.That(read.Conditions.Arms[1].TargetRule, Is.EqualTo("Off"));
             Assert.That(read.Answers.Single(a => a.Arm == "no-rule").TargetRuleSent, Is.False);

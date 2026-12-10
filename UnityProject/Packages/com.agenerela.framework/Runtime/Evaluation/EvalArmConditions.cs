@@ -40,14 +40,14 @@ namespace Agenerela.Evaluation
         /// <summary>
         /// Whether an Ollama arm asked for token probabilities
         /// (<see cref="Agenerela.Providers.OllamaSettings.TokenProbabilities"/>, #107); null for another
-        /// provider, and in a report written before it existed, which always asked. False, the arm sent
-        /// the target rule and the grounding guard read nothing.
+        /// provider, and in a report written before it existed, which always asked. False, the grounding
+        /// guard read nothing; whether the arm sent the target rule is <see cref="TargetRule"/>'s.
         /// </summary>
         [JsonProperty("tokenProbabilities", NullValueHandling = NullValueHandling.Ignore)] public bool? TokenProbabilities;
         /// <summary>
         /// The arm's <see cref="DecideOptions.TargetRule"/>, the name of a
         /// <see cref="Agenerela.TargetRuleMode"/> value; null in a report written before it existed,
-        /// which ran <c>Auto</c>. Each answer's <see cref="EvalAnswer.TargetRuleSent"/> says whether
+        /// which ran <c>Auto</c> when <c>Auto</c> still sent the rule without probabilities. Each answer's <see cref="EvalAnswer.TargetRuleSent"/> says whether
         /// its prompt carried the rule.
         /// </summary>
         [JsonProperty("targetRule", NullValueHandling = NullValueHandling.Ignore)] public string TargetRule;

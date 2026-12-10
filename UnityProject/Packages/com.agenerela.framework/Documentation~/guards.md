@@ -34,8 +34,9 @@ Inside `Agent.DecideAsync`, after the reply has been parsed:
    attack on the training dummy. An action whose target is optional is scored but never
    rewritten. A provider that reports no probabilities
    cannot be checked, and the guard records that and passes; an Ollama asked without them
-   (`OllamaSettings.TokenProbabilities` off, #107) is one, and its calls send the target rule
-   instead ([providers.md](providers.md)), unless `DecideOptions.TargetRule` turns it off. `DecideOptions.CheckTarget =
+   (`OllamaSettings.TokenProbabilities` off, #107) is one. Nothing takes the guard's place unless a
+   call sets `DecideOptions.TargetRule` to `On`, which sends the one-line target rule
+   ([prompt.md](prompt.md)). `DecideOptions.CheckTarget =
    false` turns it off for one call. DR-016 has the measurements.
 
    **When several targets are right at once** (#244). The share counts every listed target, so a

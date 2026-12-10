@@ -95,11 +95,10 @@ namespace Agenerela.Providers
         /// and passes every decision, recorded as <see cref="GroundingStatus.NoProbabilities"/>, never
         /// as checked; <see cref="ProviderResult.TokenProbabilities"/> is null, so no token
         /// alternatives reach telemetry or a guard of your own; and <see cref="TokenAlternatives"/>
-        /// is not sent. In their place the prompt carries the one-line target rule
-        /// (<see cref="PromptOptions.TargetRule"/>), which a call with
-        /// <see cref="DecideOptions.CheckTarget"/> on sends whenever its provider reports no
-        /// probabilities, unless its <see cref="DecideOptions.TargetRule"/> is
-        /// <see cref="TargetRuleMode.Off"/>. Every other guard runs as before.
+        /// is not sent. Nothing takes their place by default: the one-line target rule
+        /// (<see cref="PromptOptions.TargetRule"/>) is sent only when a call sets
+        /// <see cref="DecideOptions.TargetRule"/> to <see cref="TargetRuleMode.On"/>. Every other
+        /// guard runs as before.
         /// </para>
         /// <para>
         /// It removes the one guard that catches a target swapped for a legal one ("Attack the

@@ -211,7 +211,7 @@ namespace Agenerela.Providers
                 Dialect = SchemaDialect.JsonSchema,
                 RateLimit = null,
                 RejectsEmptyEnumValues = false,
-                // Asked without them, the provider says so, and a call sends the target rule (#107).
+                // Asked without them, the provider says so, and the grounding guard reads nothing (#107).
                 ReportsTokenProbabilities = tokenProbabilities,
             };
         }
