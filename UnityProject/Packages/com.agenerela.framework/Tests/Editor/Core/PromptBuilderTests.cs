@@ -831,7 +831,7 @@ namespace Agenerela.Tests
         public async Task TargetRuleOffLeavesTheGuardReadingProbabilities()
         {
             var fake = new FakeProvider();
-            fake.ReplyWith(Tokens.Reply("move_to", Tokens.T("tower")));
+            fake.ReplyWith(Tokens.Reply("move_to", Tokens.T("tower", -0.01, ("tower", -0.01), ("bridge", -6.0))));
             var agent = Fixtures.VillageGuard(fake);
 
             var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.",
