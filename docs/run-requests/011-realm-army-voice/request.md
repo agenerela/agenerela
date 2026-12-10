@@ -66,7 +66,7 @@ on. If the card is needed sooner, arm s can be dropped (blocks s1 to s5, about 5
 WT=<run worktree> sh go.sh` plays the smoke game and every block above in order, skipping blocks already done.
 
 **Code.** `test` with both #20 pull requests merged: free orders on by default (#454, merged 9 December) and `+one-army-voice`
-(PR_ARMY_VOICE). Before either, `default` is the writs turn and `+one-army-voice` does not exist (an unknown modifier
+(#471). Before either, `default` is the writs turn and `+one-army-voice` does not exist (an unknown modifier
 throws), so check the commit: `grep -n "public bool FreeOrders = true" Demos/GreyBoxStrategy/Assets/GreyBoxStrategy/Sim/Rules/GameRules.cs`
 and `grep -n one-army-voice Demos/GreyBoxStrategy/Assets/GreyBoxStrategy/Agents/ModelSeatOptions.cs` must both find a
 line. Check out a fresh short-path worktree (`C:\Unity_Projects\wt-r011`) at that commit; `run.sh` opens the project
