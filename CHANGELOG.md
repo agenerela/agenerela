@@ -32,6 +32,10 @@ phase table and the open issues, not here.
 
 - **Painted Realm: free orders are on by default** (`GameRules.FreeOrders`; #20), the lead's call on 9 December as game feel, against request 010's flip rules, which measured them worse on statements (naming the target 0.740 against 0.783, repeats 0.260 against 0.206) and 5.9 s a turn slower at the median. On in `GameRules.Standard`, New game (rule mode; a game watched keeps the writs turn) and `ReplayDirector.NextFreeOrders`, so the headless tables' `default` and `-strategyRules` start from it; the one-move game carries it off, and the economy stays off. **`default` means free orders from this commit:** runs pinned before it, #443's at `72acd640` and `5f46417f`, are unaffected, and `-strategyRules FreeOrders=false` plays the writs turn exactly as before. A replay now takes free orders from its recording alone, so recordings made before, and the demo timelines', replay as the writs turn they were; live and scripted writs games record the field too.
 
+### Fixed
+
+- **Painted Realm: a siege ends with its army** (`GameRules.SiegesEndWithTheirArmies`, on; #20). A besieging army that starved, was lost to the soldier count or went with its eliminated realm after the turn's siege check left its siege standing to the next turn, so a turn could end besieged with no besieger there; free orders made it common. The turn now checks its sieges again at its end. Recordings say whether they were played with the fix (`siegesEndWithTheirArmies`), and a replay follows the recording, so games recorded before replay exactly. `SiegesSupplyScreenTests` plays the default turn again, free orders included.
+
 ## [0.5.0] - 2026-12-03
 
 ### Framework

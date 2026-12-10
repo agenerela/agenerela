@@ -13,17 +13,21 @@ namespace GreyBoxStrategy.Screen.Tests
     /// </summary>
     public class SiegesSupplyScreenTests
     {
+        // The default turn: free orders since 9 December, sieges ending with their armies since 10 December.
         private static ReplayGame Play(bool sieges, bool supply, int seed)
         {
             var setup = GameSetup.Writs(seed);
             var map = setup.BuildMap();
             var rules = ReplayDirector.WithArmySettings(setup.BuildRules(map), false, false, sieges, supply);
-            // The writs turn, as written. With free orders (on by default since 9 December) seeds 2 and 3 end a turn
-            // besieged with no besieger there: the besieging army starved after the turn's siege check, so the siege is
-            // only broken at the next turn's (WritTurn.Settle). A rules question, the same under writs, only rarer.
-            rules.FreeOrders = false;
             return ReplayBuilder.Build(Recording.Parse(ScriptedWorldGame.Play(setup, map, rules).ToJson()), map, rules);
         }
+
+        private static ReplayState End(ReplayTurn t) => t.Events.Count > 0 ? t.Events.Last().After : t.Council;
+
+        // Turn ends with a province besieged and none of its besiegers there.
+        private static int Abandoned(ReplayGame g) => g.Turns.Select(End).Sum(end => end.SiegedBy == null ? 0
+            : Enumerable.Range(0, end.Owners.Length).Count(i => end.SiegedBy[i] != null
+                && !end.Armies.Any(a => a.Location == g.ProvinceIds[i] && a.Owner == end.SiegedBy[i])));
 
         private static List<ReplayState> States(ReplayGame g) =>
             g.Turns.SelectMany(t => new[] { t.Start, t.Council }.Concat(t.Events.Select(e => e.After))).Where(s => s != null).Distinct().ToList();
@@ -94,7 +98,7 @@ namespace GreyBoxStrategy.Screen.Tests
             foreach (var g in games)
                 foreach (var t in g.Turns)
                 {
-                    var end = t.Events.Count > 0 ? t.Events.Last().After : t.Council;
+                    var end = End(t);
                     for (int i = 0; i < end.Owners.Length; i++)
                     {
                         if (end.SiegedBy[i] == null) { Assert.That(ArmyLook.SiegeTag(end, i), Is.Null); continue; }
@@ -122,6 +126,39 @@ namespace GreyBoxStrategy.Screen.Tests
                 Assert.That(ArmyLook.TooltipLines(a, rival: false), Has.Some.StartsWith("No stores"));
                 Assert.That(ArmyLook.TooltipLines(a, rival: true), Has.None.StartsWith("No stores"), "a rival's stores are not yours to know");
             }
+        }
+
+        [Test]
+        public void A_game_recorded_before_the_siege_fix_replays_its_sieges_as_they_ended()
+        {
+            // Seeds 2 and 3, free orders: a besieging army starves after the turn's siege check (WritTurn.Settle). Before
+            // 10 December its siege stood until the next turn's check, and a turn ended besieged with no besieger there.
+            int before = 0;
+            foreach (int seed in new[] { 2, 3 })
+            {
+                var setup = GameSetup.Writs(seed);
+                var map = setup.BuildMap();
+                var today = ReplayDirector.WithArmySettings(setup.BuildRules(map), false, false, true, true);
+                Assert.That(today.SiegesEndWithTheirArmies && today.FreeOrders, Is.True, "both on by default");
+                var old = today.Clone();
+                old.SiegesEndWithTheirArmies = false;
+
+                string json = ScriptedWorldGame.Play(setup, map, old).ToJson();
+                Assert.That(json, Does.Not.Contain("siegesEndWithTheirArmies"), "a game played without the fix saves as before");
+                var g = ReplayBuilder.Build(Recording.Parse(json), map, today);
+                Assert.That(g.Rules.SiegesEndWithTheirArmies, Is.False, "the recording decides, not the default");
+                Assert.That(g.StoppedBecause, Is.Null);
+                Assert.That(g.Turns.Sum(t => t.ArmyDrift), Is.EqualTo(0), "the replay's armies stand where the game's do");
+                before += Abandoned(g);
+
+                var now = Recording.Parse(ScriptedWorldGame.Play(setup, map, today).ToJson());
+                Assert.That(now.SiegesEndWithTheirArmies, Is.True, "a game played with the fix says so");
+                var fixedGame = ReplayBuilder.Build(now, map, old);
+                Assert.That(fixedGame.Rules.SiegesEndWithTheirArmies, Is.True);
+                Assert.That(fixedGame.StoppedBecause, Is.Null);
+                Assert.That(Abandoned(fixedGame), Is.EqualTo(0), $"seed {seed}: no turn ends besieged with no besieger");
+            }
+            Assert.That(before, Is.GreaterThan(0), "the old games' abandoned sieges replay as they were played");
         }
     }
 }

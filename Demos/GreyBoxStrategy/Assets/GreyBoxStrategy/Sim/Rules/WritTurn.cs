@@ -526,6 +526,10 @@ namespace GreyBoxStrategy
                 Eliminate(c, $"{c.Id} has lost its last province and is out of the game.");
             }
             SyncArmies();
+            // Besiegers that fell after the siege check (starved in Supply, eliminated, lost to the soldier count):
+            // their sieges end this turn, so no turn ends besieged with no besieger there.
+            if (Rules.Sieges && Rules.SiegesEndWithTheirArmies)
+                foreach (var p in World.ProvinceList.OrderBy(p => p.Id, StringComparer.Ordinal)) BreakAbandonedSiege(p);
 
             var notes = all.Concat(proposals.Where(p => p.Answer != null).Select(p => p.Answer)).Where(a => a.Note != null)
                 .GroupBy(a => a.Request).ToDictionary(g => g.Key, g => g.First().Note);
@@ -835,15 +839,7 @@ namespace GreyBoxStrategy
         private void Settle(Province p, List<string> order)
         {
             var here = World.ArmiesAt(p.Id).ToList();
-            // A siege is broken when the besiegers are gone: they left, or lost a battle here.
-            if (p.SiegedBy != null && !here.Any(a => a.Owner == p.SiegedBy && World.AtWar(a.Owner, p.Controller ?? "")))
-            {
-                report.Resolution.Add($"The siege of {p.Id} by {p.SiegedBy} is broken.");
-                Tell(p.SiegedBy, 1, $"Our siege of {p.Id} is broken.");
-                if (p.Controller != null) Tell(p.Controller, 1, $"{p.SiegedBy}'s siege of our {p.Id} is broken.");
-                p.SiegedBy = null;
-                p.SiegeTurns = 0;
-            }
+            BreakAbandonedSiege(p);
             if (here.Count == 0) return;
             bool Acts(string s) =>
                 p.Owner == null                                                                  // neutral land to take
@@ -887,6 +883,18 @@ namespace GreyBoxStrategy
             report.Resolution.Add($"{who} occupies {p.Id} ({p.Owner}'s).");
             Tell(who, 1, $"We occupy {p.Id}, {p.Owner}'s.");
             Tell(p.Owner, 0, $"{who} occupies our {p.Id}.");
+        }
+
+        // A siege is broken when the besiegers are gone: they left, or lost a battle here (Settle), or, with
+        // SiegesEndWithTheirArmies, fell after the siege check (the turn's end).
+        private void BreakAbandonedSiege(Province p)
+        {
+            if (p.SiegedBy == null || World.ArmiesAt(p.Id).Any(a => a.Owner == p.SiegedBy && World.AtWar(a.Owner, p.Controller ?? ""))) return;
+            report.Resolution.Add($"The siege of {p.Id} by {p.SiegedBy} is broken.");
+            Tell(p.SiegedBy, 1, $"Our siege of {p.Id} is broken.");
+            if (p.Controller != null) Tell(p.Controller, 1, $"{p.SiegedBy}'s siege of our {p.Id} is broken.");
+            p.SiegedBy = null;
+            p.SiegeTurns = 0;
         }
 
         /// <summary>
