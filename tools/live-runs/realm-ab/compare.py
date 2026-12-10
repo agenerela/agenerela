@@ -8,7 +8,9 @@ one arm, so arms are compared seed by seed. A difference is "beyond" when its 95
 
 Per game: the game's pace (turns, battles, provinces changing hands, wars, peace, lead changes), its events (all,
 dilemmas, stories replaced), the rulers' voice (struck rulers naming the event, statements naming their target,
-statements repeated word for word, words a statement), the model's work (decisions failed or timed out, illegal
+statements repeated word for word, words a statement, and where the repeats are: a game's repeats from the court's
+first call of a turn, its later calls and army orders, and army lines copying one said the same turn, request 011), the
+model's work (decisions failed or timed out, illegal
 answers, calls and model seconds a turn, a court request's prompt tokens and how many passed the limit), and the
 economy (buildings bought, by kind; tax changes). Then, for every arm with buildings, the economy as rules v2's R6 row
 asks: each persona's buildings a seat, the builder against the others, the share of building variance persona explains
@@ -123,6 +125,8 @@ def per_game(runs, arm, limit):
             for kind, label in (("market", "markets"), ("barracks", "barracks"), ("farm", "farms")):
                 d[f"  {label}"] = sum(v for (c, k), v in bought.items() if k == kind)
             d["tax changes a game"] = changes
+            for k, v in repeats_by_kind(ds).items():
+                d[k] = v
             for country, persona in who.get(seed, {}).items():
                 seats.append((persona, sum(v for (c, k), v in bought.items() if c == country)))
         wt = defaultdict(list)
@@ -143,6 +147,39 @@ def per_game(runs, arm, limit):
 
 
 turn_seconds = defaultdict(list)  # arm -> every turn's model seconds (all rulers), from writs-turns.csv
+
+
+def repeats_by_kind(ds):
+    """Request 011: a game's word-for-word repeats split by the request that said them, from model.csv in call order.
+
+    A repeat is the Scorecard's: an answered statement whose lower-cased, space-collapsed form the same country said
+    earlier that game. Kinds: the court's first call of a ruler's turn, its later calls (free orders), army orders.
+    Request 010's games put free orders' extra repeats in army orders copying a line of the same turn.
+    """
+    seen = defaultdict(dict)
+    courts = Counter()
+    out = Counter()
+    for x in ds:
+        c, t = x["country"], int(x["turn"])
+        kind = x["moment"]
+        if kind == "Council":
+            kind = "court first" if courts[(c, t)] == 0 else "court later"
+            courts[(c, t)] += 1
+        st = (x.get("statement") or "").strip()
+        if not x["model_action"] or not st:
+            continue
+        n = re.sub(r"\s+", " ", st.lower())
+        if kind == "Army":
+            out["army statements a game"] += 1
+        if n in seen[c]:
+            if kind in ("court first", "court later", "Army"):
+                out[f"  repeats: {kind.lower()}"] += 1
+            if kind == "Army" and seen[c][n] == t:
+                out["  army lines copying one of the same turn"] += 1
+        else:
+            seen[c][n] = t
+    return {k: out[k] for k in ("army statements a game", "  repeats: court first", "  repeats: court later",
+                                "  repeats: army", "  army lines copying one of the same turn")}
 
 
 def quantile(xs, q):
