@@ -11,3 +11,7 @@ The raw data behind the findings entry "Claude Haiku 5.5 and Claude Sonnet 5.5 o
 - `haiku/`, `haiku-repeat/`, `sonnet/`: `EvalRunner`'s report of each gate A/B (`report.md`, `report.json`), and
   `decisions.csv` with each decision's latency and tokens.
 - `smoke-and-probes.txt`: the smoke decisions by thinking setting, and the schema probes.
+- `diff_bodies.py`, `diff_bodies.txt`: both arms of the Haiku A/B replayed through `ClaudeRun.cs.txt` against a
+  local stand-in for the API (`AGENERELA_CLAUDE_URL`), which logged every request body, at no cost. The script pairs
+  the arms' bodies by their messages and says what differs. 204 of the 210 pairs (209 prompts and the warm-up) differ
+  only by the target rule's line in `system`. The other 6 are prompts whose own `checkTarget` is false.

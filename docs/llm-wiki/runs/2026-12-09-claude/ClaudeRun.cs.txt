@@ -7,6 +7,7 @@
 //   AGENERELA_CLAUDE_RUN       smoke | probes | gate
 //   AGENERELA_CLAUDE_MODEL     the model (claude-haiku-5-5 when unset)
 //   AGENERELA_CLAUDE_THINKING  ModelDefault | Adaptive | Disabled | BetweenTools for "gate" (ModelDefault when unset)
+//   AGENERELA_CLAUDE_URL       optional: another address for the API, such as a local stand-in that logs every body
 //   AGENERELA_CLAUDE_CAP       dollars this run may spend, from the decisions' own usage; the run is cancelled
 //                              once it is reached (0.50 when unset)
 //
@@ -293,6 +294,8 @@ namespace Agenerela.Tests
             config.name = name;
             config.Model = Model;
             config.Thinking = thinking;
+            string url = Environment.GetEnvironmentVariable("AGENERELA_CLAUDE_URL");
+            if (!string.IsNullOrWhiteSpace(url)) config.Url = url.Trim(); // a local stand-in that logs the bodies, at no cost
             created.Add(config);
             return config;
         }

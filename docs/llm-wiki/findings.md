@@ -5910,7 +5910,7 @@ above. The economy stays off. From that commit `default` means free orders: this
 `FreeOrders=false`, its arm f is the new `default`, and a run pinned to an earlier commit (#443's, at `72acd640` and
 `5f46417f`) still plays the writs turn as its `default`. Later runs compare against free orders.
 
-### Claude Haiku 5.5 and Claude Sonnet 5.5 on the 209 set: Sonnet 197, Haiku 170, and the target rule costs Haiku 13 answers (9 December 2026)
+### Claude Haiku 5.5 and Claude Sonnet 5.5 on the 209 set: Sonnet 197, Haiku 170; on Claude the gate's arms differ by the target rule in the prompt, which costs Haiku 12 to 13 answers (9 December 2026)
 
 **What was run.** The new `ClaudeProvider` (DR-034, #452) through the Phase 4 gate's A/B on today's defaults:
 `guards-on` (the defaults) against `guards-off` (`CheckTarget = false`), interleaved prompt by prompt. This is how
@@ -5946,23 +5946,56 @@ and the three A/Bs cost $1.22.
 server's RTX 4070 SUPER scored 184 of 209 in both arms of the same A/B on 30 November, at a median of 0.65 s, with
 no cost a token.
 
+**Read this first: on Claude the two arms do not send the same prompt.** On `qwen3.5:4b` (request 008) the arms sent
+identical prompts and differed only in the grounding guard, which reads token probabilities. Claude reports none, so
+the framework replaces that guard with a line in the prompt:
+- Where: `Agent` sets `PromptOptions.TargetRule = CheckTarget && !Capabilities.ReportsTokenProbabilities`
+  (`Agent.cs`, #107).
+- So `guards-on` sends the one-line target rule, and `guards-off` does not.
+
+This is the framework's own behaviour, not the run's. The harness gives the arms identical configs, and its only
+difference is `DecideOptions.CheckTarget`.
+
+It was checked by replaying both arms through the same harness against a local stand-in for the API, which logged
+every request body, at no cost:
+- **203 of the 209 prompt pairs, and the warm-up pair, differ only in `system`.** The difference is exactly one added
+  line of 283 characters: "Only these things are here: bridge, village_gate, campfire, well, north_tower, market,
+  docks, shelter, eastern_road, wolf, locked_cave. If you are asked to act on anything else, choose action none and
+  target no_target, and say it is not here. Never act on a different thing instead."
+- **The other 6 pairs are byte-identical.** Those prompts set `checkTarget: false` in the set itself, so neither arm
+  sends the rule.
+- **The model, schema, messages, effort and `max_tokens` are the same in every pair.**
+- **The ~90 tokens** (1,159 against 1,069 a decision) are that line.
+
+`diff_bodies.py` and its output are in the run folder. So on Claude this A/B measures the target rule in the prompt,
+plus the category guard, which runs in both arms. It measures no guard against none.
+
+**And the arms drift apart a little by themselves.** The API takes no temperature or seed, so some arm-to-arm
+difference is sampling. The Haiku repeat measures how much:
+
+| Haiku, 209 prompts | Same answer | Outcomes that changed | To correct / to wrong | Net |
+|---|---:|---:|---:|---:|
+| `guards-on`, run 1 against run 2 (sampling only) | 198 | 11 | 6 / 5 | +1 |
+| `guards-off`, run 1 against run 2 (sampling only) | 205 | 4 | 2 / 2 | 0 |
+| Run 1, `guards-on` against `guards-off` | 184 | 23 | 18 / 5 | +13 |
+| Run 2, `guards-on` against `guards-off` | 185 | 22 | 17 / 5 | +12 |
+
+- **Sampling alone moves 4 to 11 outcomes,** with no net direction.
+- **The rule moves about twice as many, nearly all one way.** In both runs, 12 of the same prompts were answered
+  `none` with the rule and right without it.
+
 **What it shows.**
 - **Sonnet 5.5's 197 is within noise of its 198:** the target rule changes nothing there. It gave the same answer to
   204 of 209 prompts in both arms. Every miss is a situation (5 on) or an event (7 on).
-- **On Haiku 5.5 the guards-on arm is worse, beyond noise, twice:** −6.2 and −5.7 points. Most of it is events: −11.7
-  and −15.0 points against a 9.1 floor.
-  - It is not a guard. No guard stopped anything in any arm.
-  - It is the prompt. Claude reports no token probabilities, so with `CheckTarget` on, the agent puts the fallback's
-    one-line target rule (#107) in the system prompt: "Only these things are here: ... If you are asked to act on
-    anything else, choose action none ...". `guards-off` sends no such rule.
+- **On Haiku 5.5 the arm with the target rule is worse, beyond noise, in both runs:** −6.2 and −5.7 points. Most of
+  it is events: −11.7 and −15.0 points against a 9.1 floor.
+  - No guard stopped anything in any arm, so this is not a guard's doing.
   - With the rule, Haiku answered `none` to 17 game-triggered moves it got right without it (16 in the repeat). An
-    example is "The campfire has gone out.", where the label is `move_to campfire`. It got 4 right with the rule that it missed without
-    (`none` when nothing was asked).
-  - The rule is about 90 prompt tokens.
-- **Run to run, without a seed:** Haiku gave the same answer to 198 of 209 prompts in `guards-on` and 205 in
-  `guards-off`, and the score moved by one answer.
-- **The rule was measured below the guard in DR-016, and this wording was unmeasured until now.** On Haiku it costs
-  about 13 answers out of 209 and catches nothing: no impossible request in the set failed in either arm.
+    example is "The campfire has gone out.", where the label is `move_to campfire`. It got 4 right with the rule
+    that it missed without (`none` when nothing was asked).
+- **This is the target rule's first measurement on a model that reads it.** DR-016 measured the rule below the guard,
+  and this wording was unmeasured until now. On Haiku it costs about 12 to 13 answers of 209 and catches nothing: no
+  impossible request in the set failed in either arm. This is two runs of one model on one set.
 
 **What the probes found** (one decision each on both models, as sent unless noted):
 - **`propertyOrdering`:** a 400 ("property 'propertyOrdering' is not supported"), so the provider's removing it is
