@@ -1,0 +1,20 @@
+== haiku-1 claude-haiku-5-5 cap $0.10, Wed Dec  9 22:58:32 PST 2026
+unity exit 0
+TR-COST claude claude-haiku-5-5 haiku-1: 420 decisions, in 467800, out 17799, $0.0557
+TR-RULE-SENT rule 203, no-rule 0 (expected: every prompt whose own checkTarget is on, and 0)
+TR-TOOK 347s for 211 prompts per arm
+== haiku-2 claude-haiku-5-5 cap $0.10, Wed Dec  9 23:04:37 PST 2026
+unity exit 0
+TR-COST claude claude-haiku-5-5 haiku-2: 420 decisions, in 467800, out 17873, $0.0557
+TR-RULE-SENT rule 203, no-rule 0 (expected: every prompt whose own checkTarget is on, and 0)
+TR-TOOK 352s for 211 prompts per arm
+== haiku-3 claude-haiku-5-5 cap $0.10, Wed Dec  9 23:10:43 PST 2026
+unity exit 0
+TR-COST claude claude-haiku-5-5 haiku-3: 420 decisions, in 467800, out 18238, $0.0559
+TR-RULE-SENT rule 203, no-rule 0 (expected: every prompt whose own checkTarget is on, and 0)
+TR-TOOK 357s for 211 prompts per arm
+== sonnet-1 claude-sonnet-5-5 cap $1.30, Wed Dec  9 23:16:56 PST 2026
+unity exit 0
+TR-COST claude claude-sonnet-5-5 sonnet-1: 420 decisions, in 467800, out 15428, $1.0899
+TR-RULE-SENT rule 203, no-rule 0 (expected: every prompt whose own checkTarget is on, and 0)
+TR-TOOK 453s for 211 prompts per arm

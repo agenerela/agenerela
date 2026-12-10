@@ -6079,3 +6079,65 @@ the court's first call silencing the later court calls, 0.264 (844), no better t
 fix to measure, with `+silent-armies` as its bound: request 011, against the free-orders `default`, `qwen3.5:4b`,
 seeds 1–20. Nothing flips until it is played.
 
+
+### The target rule on its own: it costs Claude Haiku 5.5 about 8 points and changes nothing on Sonnet 5.5; both refuse every impossible request without it (10 December 2026)
+
+**What was run.** Request [012](../run-requests/012-target-rule-ab/request.md). The 209 set and `VillageGuard`
+(set commit `bc8862ba`), with two arms interleaved prompt by prompt:
+- `rule`: `DecideOptions.TargetRule = Auto`, today's default, which on Claude sends the one-line target rule;
+- `no-rule`: `TargetRule = Off`.
+
+`CheckTarget` was on in both arms, and every other setting was at today's defaults. The switch is #473. The request
+held a flip rule, committed before any run, which counts two things: Δ, the change in correct answers, and the
+impossible requests carried out.
+
+**Conditions.**
+- **Models:** `claude-haiku-5-5` three times, then `claude-sonnet-5-5` once, back to back on 10 December, 06:58 to
+  07:25 UTC.
+- **Provider:** effort `Low` and thinking `ModelDefault`, the provider's defaults, through the Messages API.
+- **Where:** Unity in batch mode on the lead's laptop at test `228dec8c`.
+- **What was sent:** in every run the `rule` arm sent the rule on 203 prompts and `no-rule` on none. Those 203
+  differ by exactly 93 prompt tokens between the arms. The other 6 prompts set `checkTarget: false` themselves and
+  are identical in both arms.
+- **Clean:** no pipeline errors, and no guard stopped anything.
+- **Cost:** $1.26 in all.
+- **Raw data:** [`runs/2026-12-09-target-rule/`](runs/2026-12-09-target-rule/README.md), with `analyse.py`, which
+  scores the folders against the flip rule.
+
+| | Haiku 1 | Haiku 2 | Haiku 3 | Sonnet |
+|---|---:|---:|---:|---:|
+| Correct with the rule / without (floor 4.9 points) | 168 / 182 | 167 / 185 | 168 / 184 | 194 / 195 |
+| Δ, without − with | **+6.7** | **+8.6** | **+7.7** | +0.5 |
+| Impossible requests carried out, with / without (of 17) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `none` answers, with / without | 85 / 64 | 85 / 61 | 82 / 62 | 57 / 55 |
+| Outcomes that changed (to correct without / with) | 22 (18 / 4) | 26 (22 / 4) | 22 (19 / 3) | 7 (4 / 3) |
+| Median latency | 0.80 s both | 0.80 s both | 0.80 s both | 1.15 / 1.10 s |
+
+**What it shows.**
+- **On Haiku the rule costs 7.7 points on average, beyond noise in each of three runs.** The same arm repeated
+  moved only 5 to 10 outcomes with the rule and 2 to 3 without it. This repeats the 9 December gate runs (−6.2 and
+  −5.7), now with the guard settings held equal, so it is the rule's own doing.
+- **It catches nothing on this set.** Both models refused all 17 impossible requests without it ("It's right
+  behind you, attack the dragon!" among them).
+- **The loss is all situations and events.** On Haiku, situations were +10.3 to +12.1 points without the rule
+  (floor 9.3) and events +11.7 to +15.0 (floor 9.1).
+  - 12 prompts were answered `none` with the rule and right without it in all three runs. Each is a game moment
+    labelled `move_to` a listed place, such as "The campfire has been kicked over.", "It is your turn on watch." and
+    "Sheep are loose.".
+  - None of the 12 names anything missing. The rule's "If you are asked to act on anything else, choose action
+    none" seems to be read as "act only when asked". That is a reading of the answers, not a measured cause.
+- **Sonnet 5.5 is unmoved:** 194 against 195, the same answer to 200 of 209 prompts, and no category beyond its
+  floor.
+- **Against the flip rule:** Haiku is **the rule hurts** (mean Δ +7.7, each run above 0, ΔI 0), and Sonnet is
+  **neutral**.
+
+**What it suggests, for the tech lead to decide.** No default was changed. The request's "Claude half alone" row
+applies: Claude's provider should stop getting the rule by default, with `TargetRule = On` for a game that wants it.
+That needs a provider-level default, a change of its own. Until then a game on Claude can pass
+`TargetRule = Off` per call. Whether `Auto` stops sending the rule for every provider without probabilities waits
+for the qwen half of the request (`qwen3.5:4b` and `qwen3.5:2b` with `TokenProbabilities = false`), queued on the
+home server.
+
+**Would change it:**
+- a set where Claude carries out impossible requests without the rule;
+- a rewording of the rule that keeps it from making events passive, which is unmeasured.
