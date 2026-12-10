@@ -81,8 +81,9 @@ namespace Agenerela.Providers
         /// <summary>
         /// A provider whose capabilities are what a scripted reply can honestly claim: no constrained
         /// decoding and no token probabilities, with the schema in <see cref="SchemaDialect.JsonSchema"/>.
-        /// So with <see cref="DecideOptions.CheckTarget"/> on, the prompt carries the one-line target
-        /// rule, as for any provider without token probabilities (#107).
+        /// So <see cref="TargetGroundingGuard"/> reads nothing, as for any provider without token
+        /// probabilities; the one-line target rule (#107) is sent only with
+        /// <see cref="DecideOptions.TargetRule"/> set to <see cref="TargetRuleMode.On"/>.
         /// </summary>
         public ScriptedProvider()
             : this(null)

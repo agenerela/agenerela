@@ -298,8 +298,9 @@ Gemini takes JSON Schema, and differs from Ollama in four ways that are all visi
   redacted from error output (hard rule 1).
 - **It reports token probabilities on some models only.** A Gemini provider sets
   `ReportsTokenProbabilities` from the model it was configured with, and only once someone
-  has checked that Gemini's numbers come from before its schema constraint. Until then, the
-  prompt carries the one-line fallback rule instead of the guard (build plan §2.5).
+  has checked that Gemini's numbers come from before its schema constraint. Until then the
+  grounding guard reads nothing, and the one-line target rule is sent only with
+  `DecideOptions.TargetRule = On` (build plan §2.5, request 012).
 
 Budget caps and throttling are enforced in code, not convention — in a shared cloud-provider
 base class rather than per vendor, since the difference between vendors is the numbers.
