@@ -195,7 +195,7 @@ namespace Agenerela.Providers.Claude
                 // Limits depend on the account's tier; the scheduler does not read them yet.
                 RateLimit = null,
                 RejectsEmptyEnumValues = false,
-                // The API reports none, so a call with CheckTarget gets the one-line target rule (#107).
+                // The API reports none, so the grounding guard reads nothing (NoProbabilities).
                 ReportsTokenProbabilities = false,
                 SupportsPairedSchema = true,
             };

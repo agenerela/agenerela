@@ -405,11 +405,11 @@ ran one after the other; repeat a close result.
   orders and stages its multi-turn history under `dialogue`, and the report's conditions carry it
   (`statementFieldName`), with a line under the arms table naming any arm that renamed it. The
   target rule against the grounding guard (#107): an arm whose `OllamaProviderConfig` has
-  **Token Probabilities** off asks Ollama without `logprobs`, so its calls send the target rule
-  and its guard reads nothing; the conditions record `tokenProbabilities: false`, no
+  **Token Probabilities** off asks Ollama without `logprobs`, so its guard reads nothing; the
+  conditions record `tokenProbabilities: false`, no
   `tokenAlternatives`, and the arms table's checkTarget cell reads "on, no probabilities"
-  ([providers.md](providers.md)). The rule on its own, apart from the guard: an arm's
-  `DecideOptions.TargetRule` set to `Off` (or `On`) sends it never (or always); the conditions
+  ([providers.md](providers.md)). The rule on its own, apart from the guard (request 012): an arm's
+  `DecideOptions.TargetRule` set to `On` sends it always, and `Auto`, the default, or `Off` never; the conditions
   record `targetRule`, the checkTarget cell adds "target rule never sent" (or "always sent"),
   and each answer's `targetRuleSent` says whether its prompt carried the rule.
 - Two more change what an arm shows. History on against off: an arm with `IgnoreHistory` asks

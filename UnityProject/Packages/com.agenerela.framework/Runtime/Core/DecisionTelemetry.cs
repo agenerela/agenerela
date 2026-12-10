@@ -40,7 +40,7 @@ namespace Agenerela{
         public int QueuedAhead; // Requests ahead when it joined: those in flight, and those queued that go before it (#89)
         public float? TargetGrounding; // The lowest share of the model's probability at the target that stayed on the target list, from TargetGroundingGuard; null unless TargetGroundingStatus is Scored (#105)
         public GroundingStatus? TargetGroundingStatus; // Whether that share was read, or why not, Off included; null when the decision never reached the guard (#105)
-        public bool TargetRuleSent; // Whether the system prompt carried the target rule: by default the fallback sent when CheckTarget is on and the provider reports no token probabilities, so false for a decision made under the guard; DecideOptions.TargetRule can force it on or off (#107)
+        public bool TargetRuleSent; // Whether the system prompt carried the target rule: only when DecideOptions.TargetRule is On, so false by default (#107, request 012)
         public float RefusalLineSeconds; // Measured around the provider's request for a refusal line, from the send, as LatencySeconds is; 0 when none was sent. Never part of LatencySeconds, and its wait in the queue is not recorded (#109)
         public int RefusalLinePromptTokens; // That request's tokens, as the provider reported them. Never added to PromptTokens or CompletionTokens (#109)
         public int RefusalLineCompletionTokens;

@@ -215,7 +215,7 @@ namespace Agenerela.Tests
         }
 
         [Test]
-        public async Task WithoutProbabilitiesTheTargetRuleIsSentAndTheGuardReadsNothing()
+        public async Task WithoutProbabilitiesTheGuardReadsNothingAndNoTargetRuleIsSentByDefault()
         {
             var on = ScriptedHandler.Replying(Envelope(GoToTheTower));
             var off = ScriptedHandler.Replying(Envelope(GoToTheTower));
@@ -225,7 +225,8 @@ namespace Agenerela.Tests
                 Fixtures.VillageGuard(Provider(off, new OllamaSettings { TokenProbabilities = false })).DecideAsync("Go to the tower."));
 
             Assert.That(asked.Request.SystemPrompt, Does.Not.Contain("Only these things are here:"), "The default prompt, the golden's.");
-            Assert.That(notAsked.Request.SystemPrompt, Does.Contain("Only these things are here: tower, training_dummy."));
+            Assert.That(notAsked.Request.SystemPrompt, Is.EqualTo(asked.Request.SystemPrompt), "No rule by default (request 012).");
+            Assert.That(notAsked.Telemetry.TargetRuleSent, Is.False);
             Assert.That(notAsked.Telemetry.TargetGroundingStatus, Is.EqualTo(GroundingStatus.NoProbabilities));
             Assert.That(notAsked.Decision.ActionId, Is.EqualTo("move_to"), "Passed, as a reply without probabilities always is.");
         }
