@@ -1,0 +1,5 @@
+{
+  "checks": [
+    {"name": "Run queue tests", "run": "python3 -m unittest discover -s tools/live-runs/runner/tests"}
+  ]
+}

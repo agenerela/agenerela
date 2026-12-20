@@ -1,0 +1,38 @@
+name: Checks
+
+# Runs the tests that need no Unity through tools/ci/check.py, the same script Claude Code's
+# Stop hook and anyone on their own machine run, so "it passed for me" and "it passed in CI"
+# mean the same thing. The commands themselves are the "checks" list in tools/ci/config.json.
+# Hygiene has its own workflow (repo-hygiene.yml), so it is skipped here. Unity's EditMode and
+# PlayMode tests are not in the list: CI has no Unity licence (see repo-hygiene.yml).
+#
+# The job's name, "Checks", is a status check branch protection requires. Renaming it makes
+# every pull request wait for a check that never arrives. Never put an `if:` on the job: a
+# skipped job counts as passed.
+
+on:
+  pull_request:
+    branches: [test, main]
+  push:
+    branches: [test, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and test
+        run: python3 tools/ci/check.py --no-hygiene
