@@ -55,7 +55,10 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
    "Generated with &lt;tool&gt;". The history should read as the team's work; authorship is
    already recorded by the committer field.
 
-## Settled design rules (measured — do not relitigate without new evidence)
+## Settled design rules
+
+Each of these was measured, and the intuitive alternatives lost. Change one only with new
+evidence from an A/B run (rule 2); without it, the change repeats a known loss.
 
 - Response field order is `action`, then `target`, then the free-text field (`statement`;
   the prototype called it `dialogue`). Emitting the free text first makes the model
@@ -64,10 +67,10 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
 - The framework never assumes a speaking character, and never classifies *when* or *why*
   an agent is asked. Inputs are open: a free-form stimulus, a free-form label, a list of
   observations. The developer's own systems decide the moment (DR-008).
-- `target` is **required**, with a `no_target` sentinel value. Never optional, never `""`
+- `target` is required, with a `no_target` sentinel value. Never optional, never `""`
   (Gemini rejects empty enum strings outright).
-- **Do not** add a reasoning/chain-of-thought field before `action` — measured as the
-  worst of five variants, below the unmodified baseline.
+- No reasoning or chain-of-thought field goes before `action`: it measured as the worst of
+  five variants, below the unmodified baseline.
 - Action availability is derived from agent state, so illegal options are absent from the
   schema rather than forbidden in prose.
 - A model served through Ollama never reads the response schema: it only constrains
@@ -77,21 +80,20 @@ Neither changelog nor the wiki is loaded into every session; read the one you ne
   DR-027: +6.7 points on `qwen3.5:4b`, beyond noise). Re-run
   `tools/benchmarks/schema_visibility_probe.py` after an Ollama upgrade.
 
-## Repo layout
+## Where things go
+
+Read the code for what each folder holds; this table only says where new things belong.
 
 | Path | Contents |
 |---|---|
-| `UnityProject/Packages/com.agenerela.framework/` | The package — everything shippable |
-| `UnityProject/Packages/com.agenerela.sdcpp/` | A second package, local image models: stable-diffusion.cpp in-process behind `IImageProvider` (DR-028). Its native builds and model files are downloaded into `StreamingAssets` and never committed |
-| `UnityProject/Assets/Evaluation/` | The labelled prompt set, its 76 prompts so far (#13, #85), and `agent.json`, the agent they are measured against; its `README.md` documents the format. The package's `EvalRunner` (#145) scores it in an A/B run, and the Prompt Set window (#134) writes and labels it. `Interim/` beside it is a 389-prompt set written and labelled by AI models, used until #147's curated set exists |
-| `Demos/<Game>/` | Demo games — one full Unity project each, loading the package by relative path (DR-010). So far `GreyBoxVillage/` (#153), `GreyBoxVillageClassic/` (the pre-v2 village, kept for comparison), `LivingVale/` (#69) and `GreyBoxStrategy/` (#20, headless so far, with a model seat); `Demos/README.md` lists the rest planned |
+| `UnityProject/Packages/com.agenerela.framework/` | The package: everything shippable. Framework work happens here, never in a game |
+| `UnityProject/Packages/com.agenerela.sdcpp/` | Local image models (DR-028). Its native builds and model files are downloaded into `StreamingAssets` and never committed |
+| `UnityProject/Assets/Evaluation/` | The labelled prompt set and `agent.json`, the agent it is measured against; its `README.md` documents the format |
+| `Demos/<Game>/` | One full Unity project per demo game, loading the package by relative path (DR-010); [`Demos/README.md`](Demos/README.md) lists them |
 | `docs/` | Build plan, llm-wiki, screen designs and course materials — [`docs/README.md`](docs/README.md) maps them |
 | `tools/benchmarks/` | Standalone Python probes, no Unity required |
-| `tools/branding/` | The logo as 3D-printable pins and signs, 4K stills and a 4K animation with sound, all built in Blender from the logo's traced geometry |
-| `tools/live-runs/` | Kits that `docs/run-requests/` points to, so any machine repeats a live run exactly: `model-sweep/` runs a list of models through `EvalRunner`, and `runner/` plays requests on the RTX 5080 machine from a queue on `test`, resumably |
-| `tools/ci/` | `hygiene.py`, every check CI runs, runnable on your machine and as a pre-commit hook; `release.py`, the mechanical steps of a release |
-| `tools/comfyui/` | The asset server: ComfyUI in Docker on the lead's RTX 5080 machine, making 3D models, sounds and images for the demo games, and `comfy.py`, which agents call it with |
-| `tools/ollama-server/` | Ollama in Docker on the same RTX 5080 machine, behind a gateway that wants a key, so the laptop runs Unity, the live tests and `tools/live-runs/` on that card; `ollama_remote.py` checks it |
+| `tools/live-runs/` | Kits that `docs/run-requests/` points to, so any machine repeats a live run exactly |
+| `tools/ci/` | `hygiene.py`, every check CI runs, runnable on your machine and as a pre-commit hook; `check.py`, hygiene plus the tests that need no Unity, the one command that says a change is done; `release.py`, the mechanical steps of a release |
 
 ## Working conventions
 
@@ -105,7 +107,10 @@ the version in `package.json` or `AgenerelaInfo.Version` by hand:
 `tools/ci/release.py prepare` moves both and the changelog together, and CI fails the two
 disagreeing. Never push a tag unless the repository owner asked for that release.
 
-**Commits.** Explain *why*, not just *what*. No attribution trailers (rule 7).
+**Commits.** An imperative subject of at most 72 characters with no type prefix ("Add retry
+to the order sync"), and, when the diff does not show the reason, a body saying why: the
+diff already shows what changed, and `git log` and `git blame` are where the next person
+looks for why. No attribution trailers (rule 7).
 
 **Only `Runtime/Unity/` touches a scene.** Everywhere else in the framework's `Runtime/`,
 no `GameObject`, `Component`, `MonoBehaviour`, `Transform`, scene query or physics call, so
@@ -173,6 +178,9 @@ That server runs Ollama's Linux build, so its results are never compared with an
   the description says why there is none
 - Every doc and `docs/llm-wiki/` page that describes what you changed is updated in the same
   pull request. No check can see this one, so the reviewer asks
+- `python3 tools/ci/check.py` passes: hygiene and the tests that need no Unity in one run,
+  the same command CI's `Checks` job and Claude Code's Stop hook run. It does not replace
+  the EditMode tests above
 
 **Never merge a pull request with a failing CI check.** `Repo hygiene` catches missing
 `.meta` files, a committed `.meta` whose GUID changed in place or when its asset moved,
@@ -184,18 +192,20 @@ which reads what is staged; every check, and why it exists, is in that file. Whe
 reports a missing or changed `.meta` for an asset that already existed, restore the
 committed one (`git checkout origin/test -- <path>.meta`; for a moved asset, its message
 gives the two commands). Never commit the copy Unity regenerates: its GUID is new, so every
-reference to the asset stays broken.
+reference to the asset stays broken. `Checks` runs the tests that need no Unity, such as the
+run queue's, through [`tools/ci/check.py`](tools/ci/check.py); a rule in this file that a
+script can check belongs there too ([`tools/ci/README.md`](tools/ci/README.md)).
 
 **Reviewing a pull request** follows [`REVIEWING.md`](REVIEWING.md): the checks in order,
 the four finding labels, and the summary template. A green check is not a review, because
-CI never compiles C# or runs a test. An agent that cannot open Unity says so in the review
-rather than implying the code builds. The `review-pull-request` skill, in
+CI never compiles C# or runs a Unity test. An agent that cannot open Unity says so in the
+review rather than implying the code builds. The `review-pull-request` skill, in
 [`.agents/skills/`](.agents/skills/review-pull-request/SKILL.md), is the procedure an agent
 follows to meet it.
 
-**Do not** commit `Library/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.slnx`, or `.env`.
-They are gitignored; if one appears in `git status`, something is wrong — investigate
-rather than force-adding.
+Never commit `Library/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.slnx`, or `.env`. They are
+gitignored, so if one appears in `git status` something is wrong: investigate rather than
+force-adding.
 
 **Scratch work goes in `.scratch/<topic>/`** at the repository root: experiment scripts,
 renders, downloaded files, logs, drafts. Git ignores the folder, so it stays with the
@@ -232,36 +242,6 @@ CI check or a test starts enforcing a lesson, delete it from this list.
   hangs in Git Bash; use the HTTP API there.
 - **Unity batch-mode test runs take no `-quit`**, and a fresh worktree spends 3 to 4 minutes
   importing before the first test runs. Give it time before calling it hung.
-
-## Current state
-
-**Phases 1 to 4 are complete.** Phase 1 (Core, Actions, Schema) closed on 11 October when
-the five checks in #11 passed. Phase 2 (Ollama provider, queue, memory) closed on 25 October
-when the live checks in its gate (#94) passed, and is released as 0.3.0. Its issues off the
-gate's path, observation sources (#91), the provider config asset (#92) and `AgentBehaviour`
-(#93), merged later, and its milestone closed on 2 November. **The framework calls a model**:
-`OllamaProvider` sends `JsonSchemaSerializer`'s output to a local Ollama, and the gate's
-`RequiresOllama` PlayMode tests prove the live path. **Phase 3 (Validation pipeline) closed on
-3 November** when its gate (#110) passed: the guards between the provider and the handler, that
-is the pipeline (#106), target grounding (#105), its fallback rule (#107), developer guards
-(#108) and contained refusals (#109). Its live run scored 19/20 on `qwen3.5:2b` with the guards
-on, 18/20 without (findings, 3 November). **Phase 4 (Evaluation harness) closed on 3 December**
-when its gate (#150) passed: 209 labelled prompts, more than half of them game-triggered (#147), the
-A/B runner and its report of five outcomes (#145), agreement with a second pass, the AI-assisted record
-DR-032 counts (#148), and the methodology checklist (`docs/llm-wiki/measuring.md`). Its live A/B, guards
-on against none, scored 184/184 on `qwen3.5:4b` and 149/149 on `qwen3.5:2b`, and every answer a guard
-stopped was wrong (findings, 1 December). The A/B runs it makes possible are #151. Phases 3 and 4 are released together as 0.5.0 (#445), since 0.4.0
-went out only as previews. **Phase 5 (Editor
-tooling) is next.**
-
-Beside the phases: the Prompt Set window, where the evaluation set's next prompts and second
-labels will come from (#134), the demo
-games, one sub-issue each under #47, starting with GreyBoxStrategy (#20), and research areas
-with one owner each (memory, targets, observations, evaluation, guards), listed in build
-plan §6.6.
-
-What has merged is in the two changelogs (see "Where knowledge lives"). Update this section
-only when a phase opens or closes.
 
 ## Agent-specific configuration
 
