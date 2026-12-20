@@ -20,6 +20,14 @@ Stop hook waits for them and CI has no Unity licence. Unity's EditMode and PlayM
 on the pull request checklist in [`AGENTS.md`](../../AGENTS.md). A new standard-library test
 suite under `tools/` gets a line here.
 
+The run queue's tests run in full on Windows, where the runner lives. On Linux, in CI and
+cloud sessions, `-k "*.test_[!w]*"` leaves out the one test whose name starts with `test_w`,
+`test_when_the_tray_closes_the_block_is_killed_and_the_runner_stops`. Its stand-in tray app
+is the test's own child process, so after it exits Linux keeps it as a zombie until the test
+reaps it, `os.kill(pid, 0)` still finds it, and the runner waits out the block (60 s against
+the test's 15). The runner is not at fault: a real tray is not its child. Once the test reaps
+its tray while the runner plays, drop the `-k` and the `windows` key.
+
 ## Adding a check
 
 A rule a script can check belongs here rather than only in prose. Add a function to

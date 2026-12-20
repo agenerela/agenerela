@@ -1,5 +1,9 @@
 {
   "checks": [
-    {"name": "Run queue tests", "run": "python3 -m unittest discover -s tools/live-runs/runner/tests"}
+    {
+      "name": "Run queue tests",
+      "run": "python3 -m unittest discover -s tools/live-runs/runner/tests -k \"*.test_[!w]*\"",
+      "windows": "python3 -m unittest discover -s tools/live-runs/runner/tests"
+    }
   ]
 }
