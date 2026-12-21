@@ -53,6 +53,13 @@ namespace Agenerela.Evaluation
         [JsonProperty("targetGrounding")] public float? TargetGrounding;
         [JsonProperty("targetGroundingStatus")] public string TargetGroundingStatus;
 
+        /// <summary>
+        /// Whether this call's prompt carried the one-line target rule
+        /// (<see cref="DecisionTelemetry.TargetRuleSent"/>, #107); false in a report written before
+        /// it was recorded.
+        /// </summary>
+        [JsonProperty("targetRuleSent")] public bool TargetRuleSent;
+
         /// <summary>Why there was no decision; null unless the outcome is a pipeline error.</summary>
         [JsonProperty("errorKind")] public string ErrorKind;
         [JsonProperty("errorMessage")] public string ErrorMessage;

@@ -18,6 +18,9 @@ namespace GreyBoxStrategy.Screen.Tests
     /// </summary>
     public class AdvisorTests
     {
+        // The writs turn's writs, as these tests were written: free orders are on by default since 9 December.
+        private static GameRules WritsTurn(GameRules r) { r.FreeOrders = false; return r; }
+
         private const string You = "kesh";
         private string folder;
 
@@ -68,7 +71,7 @@ namespace GreyBoxStrategy.Screen.Tests
             var map = setup.BuildMap();
             World w = null;
             var p = provider = Models(() => w, answers);
-            return new RuleSession(You, "qwen3.5:4b", "default", 5, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return p; }, null, map, setup.BuildRules(map))
+            return new RuleSession(You, "qwen3.5:4b", "default", 5, Path.Combine(folder, "decisions.jsonl"), (m, world) => { w = world; return p; }, null, map, WritsTurn(setup.BuildRules(map)))
             {
                 AdvisorOn = advisorOn,
             };

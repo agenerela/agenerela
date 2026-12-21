@@ -20,5 +20,8 @@ MonoBehaviour:
     PreferredExampleTargets:
     - well
     - bridge
+    ExampleObservations:
+    - You have finished your round of the orchard
+    - The {0} is a short walk from you
     TargetCategories:
     - place

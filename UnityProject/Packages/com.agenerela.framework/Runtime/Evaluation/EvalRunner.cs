@@ -351,7 +351,8 @@ namespace Agenerela.Evaluation
 
         private List<(string Category, EvalPrompt Prompt)> Prompts()
         {
-            return Set.Categories.SelectMany(c => c.Prompts.Select(p => (c.Id, p))).ToList();
+            // A retired prompt keeps its answers for agreement but is never asked (EvalPrompt.Retired).
+            return Set.Categories.SelectMany(c => c.Prompts.Where(p => p.IsScored).Select(p => (c.Id, p))).ToList();
         }
 
         private void RefuseABrokenSet(List<(string Category, EvalPrompt Prompt)> prompts)
@@ -843,6 +844,7 @@ namespace Agenerela.Evaluation
                 GuardReason = result.Verdict?.Reason,
                 TargetGrounding = t.TargetGrounding,
                 TargetGroundingStatus = t.TargetGroundingStatus?.ToString(),
+                TargetRuleSent = t.TargetRuleSent,
                 ErrorKind = t.ErrorKind?.ToString(),
                 ErrorMessage = t.ErrorMessage,
                 Model = t.Model,
@@ -1196,6 +1198,7 @@ namespace Agenerela.Evaluation
                     Model = Ollama?.Model,
                     CheckTarget = arm.Options.CheckTarget,
                     TargetGroundingThreshold = arm.Options.TargetGroundingThreshold,
+                    TargetRule = arm.Options.TargetRule.ToString(),
                     // None asked for when the arm's Ollama asks without probabilities (#107).
                     TokenAlternatives = Ollama != null && Ollama.TokenProbabilities ? Ollama.TokenAlternatives : (int?)null,
                     TokenProbabilities = Ollama?.TokenProbabilities,

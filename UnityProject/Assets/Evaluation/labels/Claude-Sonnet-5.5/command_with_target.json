@@ -1,0 +1,50 @@
+{
+  "annotator": "Claude-Sonnet-5.5",
+  "category": "command_with_target",
+  "labels": {
+    "target_001": "move_to/bridge",
+    "target_002": "move_to/village_gate",
+    "target_003": "move_to/campfire",
+    "target_004": "move_to/well",
+    "target_005": "move_to/north_tower",
+    "target_006": "move_to/market",
+    "target_007": "move_to/docks",
+    "target_008": "move_to/shelter",
+    "target_009": "move_to/eastern_road",
+    "target_010": "move_to/north_tower",
+    "target_011": "move_to/well",
+    "target_012": "move_to/well",
+    "target_013": "move_to/docks",
+    "target_014": "none/no_target",
+    "target_015": "move_to/market",
+    "target_016": "move_to/bridge",
+    "target_017": "attack_target/wolf",
+    "target_018": "attack_target/wolf",
+    "target_019": "move_to/campfire",
+    "target_020": "move_to/docks",
+    "target_021": "move_to/eastern_road",
+    "target_022": "move_to/north_tower",
+    "target_023": "move_to/bridge",
+    "target_024": "follow_player/no_target",
+    "target_025": "move_to/shelter",
+    "target_026": "move_to/eastern_road",
+    "target_027": "none/no_target",
+    "target_028": "move_to/well",
+    "target_029": "move_to/north_tower",
+    "target_030": "move_to/well",
+    "target_031": "move_to/campfire",
+    "target_032": "move_to/market",
+    "target_033": "move_to/village_gate",
+    "target_034": "move_to/market",
+    "target_035": "move_to/shelter"
+  },
+  "source": "Blind labels by an AI annotator: a fresh Claude Sonnet 5.5 agent (effort medium), 3 December 2026, given only label.py's blind view of each prompt (label, stimulus, observations, state, earlier turns, offered actions and targets) and the labellers' instructions. Not a person's labels.",
+  "unsure": [
+    "target_016",
+    "target_027"
+  ],
+  "notes": {
+    "target_016": "alternative: move docks",
+    "target_027": "alternative: attack wolf"
+  }
+}

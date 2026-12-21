@@ -18,3 +18,6 @@ MonoBehaviour:
     RequiresTarget: 0
     ExampleStimulus: You can stay put now.
     PreferredExampleTargets: []
+    ExampleObservations:
+    - You have been following the player since morning
+    - The player has started mending a fence by the orchard

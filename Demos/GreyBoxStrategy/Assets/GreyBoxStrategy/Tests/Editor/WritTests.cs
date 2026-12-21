@@ -75,7 +75,7 @@ namespace GreyBoxStrategy.Tests
             List<string> Play(Dictionary<int, List<(string country, string army)>> recall, Dictionary<int, List<(string country, string army)>> asked)
             {
                 var map = GameSetup.Writs(3).BuildMap();
-                var g = new Game(3, map, GameSetup.Writs(3).BuildRules(map));
+                var g = new Game(3, map, GameSetup.Writs(3).BuildRules(map, WritsTurn()));
                 var players = map.Countries.ToDictionary(c => c.Id, c => (IPlayer)new ScriptedPlayer(Temperament.Expansionist));
                 var trace = new List<string>();
                 for (int t = 0; t < 25 && g.Result == null; t++)
@@ -1811,7 +1811,13 @@ namespace GreyBoxStrategy.Tests
         {
             // Scripted players, 12 November: 78 turns on average over 40 games (123 before the tuning).
             var turns = new List<int>();
-            for (int seed = 1; seed <= 12; seed++) turns.Add(GameRunner.Play(GameSetup.Writs(seed), "mixed", seed).Result.Turns);
+            // The writs turn's pace: free orders (on by default since 9 December) play longer with these players.
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var setup = GameSetup.Writs(seed);
+                setup.Numbers = WritsTurn();
+                turns.Add(GameRunner.Play(setup, "mixed", seed).Result.Turns);
+            }
             Assert.That(turns.Average(), Is.LessThan(100), string.Join(", ", turns));
         }
 

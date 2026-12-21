@@ -128,6 +128,7 @@ when its `category` is not the id `agent.json` gives that file. Each prompt in i
 | `note` | Optional. Why the answer is what it is |
 | `labelledBy` | Who wrote the prompt; everyone who answered it, once it has been settled |
 | `labels` | Written when a split is settled: each person's own answer, `action/target` |
+| `retired` | Optional. Why the prompt is no longer scored: an ambiguous prompt, rewritten under a new id. The runner skips it; agreement still counts its answers |
 
 A field the format does not know is kept and written back, so nothing is lost when an older
 version of the window saves a newer file.
@@ -404,10 +405,13 @@ ran one after the other; repeat a close result.
   orders and stages its multi-turn history under `dialogue`, and the report's conditions carry it
   (`statementFieldName`), with a line under the arms table naming any arm that renamed it. The
   target rule against the grounding guard (#107): an arm whose `OllamaProviderConfig` has
-  **Token Probabilities** off asks Ollama without `logprobs`, so its calls send the target rule
-  and its guard reads nothing; the conditions record `tokenProbabilities: false`, no
+  **Token Probabilities** off asks Ollama without `logprobs`, so its guard reads nothing; the
+  conditions record `tokenProbabilities: false`, no
   `tokenAlternatives`, and the arms table's checkTarget cell reads "on, no probabilities"
-  ([providers.md](providers.md)).
+  ([providers.md](providers.md)). The rule on its own, apart from the guard (request 012): an arm's
+  `DecideOptions.TargetRule` set to `On` sends it always, and `Auto`, the default, or `Off` never; the conditions
+  record `targetRule`, the checkTarget cell adds "target rule never sent" (or "always sent"),
+  and each answer's `targetRuleSent` says whether its prompt carried the rule.
 - Two more change what an arm shows. History on against off: an arm with `IgnoreHistory` asks
   every prompt alone, its `history` left out of memory, and scores it against the same label, so
   the run measures what the earlier turns add; the conditions record `ignoreHistory`, and a line

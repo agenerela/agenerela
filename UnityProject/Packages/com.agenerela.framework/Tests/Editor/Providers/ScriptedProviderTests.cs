@@ -86,7 +86,8 @@ namespace Agenerela.Tests
 
             Assert.That(scripted.Capabilities, Is.SameAs(ollamaLike));
             Assert.That(ollamas.Telemetry.TargetRuleSent, Is.False, "The grounding guard stands in for the rule.");
-            Assert.That(its.Telemetry.TargetRuleSent, Is.True, "Without token probabilities the prompt carries the rule.");
+            Assert.That(its.Telemetry.TargetRuleSent, Is.False, "Without token probabilities no rule either, by default (request 012).");
+            Assert.That(its.Request.SystemPrompt, Is.EqualTo(ollamas.Request.SystemPrompt));
         }
 
         // ---- Which reply answers --------------------------------------------------------------

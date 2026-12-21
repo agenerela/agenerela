@@ -7,10 +7,14 @@ namespace GreyBoxStrategy.Tests
     /// <summary>Helpers that set up a game in a known state and play one turn of chosen moves.</summary>
     internal static class TestGames
     {
-        /// <summary>The standard rules with no events and no revolts, so upkeep is arithmetic.</summary>
+        /// <summary>
+        /// The standard rules with no events and no revolts, so upkeep is arithmetic, and free orders off: these tests were
+        /// written for the writs turn's writs, before free orders went on by default (9 December). A free-orders test sets
+        /// them on.
+        /// </summary>
         public static GameRules Calm()
         {
-            var r = GameRules.Standard;
+            var r = WritsTurn();
             r.GoodHarvestChance = 0;
             r.PoorHarvestChance = 0;
             r.BanditsChance = 0;
@@ -27,6 +31,14 @@ namespace GreyBoxStrategy.Tests
         {
             r = r ?? GameRules.Standard;
             r.UnitTypes = r.Generals = r.Sieges = r.Supply = r.Fog = r.HungerFirst = false;
+            return r;
+        }
+
+        /// <summary><paramref name="r"/> (the standard rules if null) with free orders off: the writs turn's writs, as before 9 December.</summary>
+        public static GameRules WritsTurn(GameRules r = null)
+        {
+            r = r ?? GameRules.Standard;
+            r.FreeOrders = false;
             return r;
         }
 

@@ -1,4 +1,4 @@
-# Prints every GitHub number on slides 15, 16, 19 and 20 from data/*.json (run fetch_gh.py first).
+# Prints every GitHub number on slides 13, 14, 17 and 18 from data/*.json (run fetch_gh.py first).
 import os
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 os.makedirs(D, exist_ok=True)

@@ -397,8 +397,8 @@ map for a few seconds and a line in the feed; the full card opened only from the
 Everything comes from the recorded event; nothing the storyteller is told or offered changed. `StoryCards` decides
 what a viewer sees, and `StoryCardsTests` checks it without a scene.
 
-**The council with free orders (17 November, in testing).** With `GameRules.FreeOrders` on (New game, Rules, "Free
-orders (new turn, in testing)", rule mode only, off by default) the council has no writs:
+**The council with free orders (17 November; on by default since 9 December).** With `GameRules.FreeOrders` on (New
+game, Rules, "Free orders", rule mode only, on by default since 9 December, the lead's call) the council has no writs:
 - **The court** is a list you build. Each button adds an order, as many as your gold allows; each row shows its cost
   and a mark to take it back (a later order the rules no longer offer is taken out with it, and the panel says so).
   Under the list, the gold now, committed and left. A shut button says why in its tooltip and the status line: the

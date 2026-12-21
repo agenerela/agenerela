@@ -26,6 +26,31 @@ namespace GreyBoxStrategy.Tests
 
         private static Game New(GameRules rules = null) => new Game(1, MapDefinition.Standard(), rules ?? Rules());
 
+        [Test]
+        public void Free_orders_are_the_default_on_the_writs_turn_and_off_in_the_one_move_game()
+        {
+            Assert.That(GameRules.Standard.FreeOrders, Is.True, "on by default since 9 December, the lead's call");
+            Assert.That(GameRules.With("").FreeOrders, Is.True, "a table run's rules with no -strategyRules");
+            Assert.That(GameRules.With("UnitTypes=true").FreeOrders, Is.True, "-strategyRules starts from the default");
+            Assert.That(GameRules.With("FreeOrders=false").FreeOrders, Is.False, "the writs turn, as every arm pinned before then");
+            var writs = GameSetup.Writs(1);
+            Assert.That(writs.BuildRules(writs.BuildMap()).FreeOrders, Is.True, "the headless tables' writs game");
+            var classic = GameSetup.Classic(1);
+            Assert.That(classic.BuildRules(classic.BuildMap()).FreeOrders, Is.False, "the one-move game has no writs to replace");
+            Assert.That(GameRules.Standard.Economy, Is.False, "only free orders flipped: the economy stays off");
+        }
+
+        [Test]
+        public void With_free_orders_off_the_writs_turn_asks_in_rounds_and_counts_writs()
+        {
+            var g = New(Rules(free: false));
+            var first = g.BeginTurn();
+            Assert.That(first.All(r => r.Moment == Moment.Council), Is.True, "the writs turn opens with every court");
+            Assert.That(() => g.Answer(new CountryAnswer(first[0], Move.Hold)), Throws.InvalidOperationException, "Answer is free orders' alone");
+            Assert.That(first[0].Writs, Is.GreaterThan(0), "each court is given writs");
+            Assert.That(first[0].StandingFacts, Has.Some.Contains("Writs:"), "and told them");
+        }
+
         private static Move Refuse(CountryRequest r) => new Move(Actions.RefusePeace);
 
         /// <summary>Plays a turn: <paramref name="decide"/> answers (null holds); returns every request asked, in order.</summary>

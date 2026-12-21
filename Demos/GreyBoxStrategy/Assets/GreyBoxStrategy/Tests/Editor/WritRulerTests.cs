@@ -96,7 +96,7 @@ namespace GreyBoxStrategy.Tests
                 var seen = new List<ScriptedRequest>();
                 var setup = GameSetup.Writs(5);
                 setup.TurnCap = 12;
-                setup.Numbers = GameRules.Standard;
+                setup.Numbers = TestGames.WritsTurn(); // the writs turn: the test counts the marshal's calls under writs
                 setup.Numbers.UnitTypes = true;
                 setup.Numbers.CountersLine = on;
                 await PlayFakes(setup, seen);
@@ -135,6 +135,7 @@ namespace GreyBoxStrategy.Tests
             var seen = new List<ScriptedRequest>();
             var setup = GameSetup.Writs(2);
             setup.TurnCap = 12;
+            setup.Numbers = TestGames.WritsTurn(); // the court reads its writs
             await PlayFakes(setup, seen);
 
             var court = seen.Where(r => r.Label == "Court").ToList();
@@ -348,6 +349,26 @@ namespace GreyBoxStrategy.Tests
 
             var (_, byDefault) = await PlayVoice("default");
             Assert.That(byDefault.All(x => x.req.Request.Schema.AsksForStatement), Is.True, "off by default");
+        }
+
+        // Request 010's repeats (findings, 9 December): the extra ones were army lines copying one said the same turn.
+        [Test]
+        public async Task OneArmyVoice_OnlyARulersFirstArmyOrderOfATurnSpeaks()
+        {
+            var (record, seen) = await PlayVoice("default+one-army-voice");
+            var army = seen.Where(x => x.asked.Moment == Moment.Army).ToList();
+            var firsts = army.GroupBy(x => (x.asked.CountryId, x.asked.Turn)).Select(g => g.First().req).ToList();
+            Assert.That(army.Count, Is.GreaterThan(firsts.Count), "some ruler orders two armies in a turn");
+            foreach (var (asked, req) in army)
+                Assert.That(req.Request.Schema.AsksForStatement, Is.EqualTo(firsts.Contains(req)), $"{asked.CountryId} {asked.ArmyId} turn {asked.Turn}");
+            Assert.That(seen.Where(x => x.asked.Moment != Moment.Army).All(x => x.req.Request.Schema.AsksForStatement), Is.True,
+                "the court and the treaty answers keep their line");
+            var orders = record.Decisions.Where(d => d.Moment == Moment.Army).GroupBy(d => (d.Country, d.Turn)).ToList();
+            Assert.That(orders.All(g => g.Skip(1).All(d => string.IsNullOrEmpty(d.Statement) && d.Unspoken == null)), Is.True, "the later ones say nothing");
+            Assert.That(orders.Any(g => !string.IsNullOrEmpty(g.First().Statement)), Is.True, "the first one still speaks");
+
+            Assert.That(ModelSeatOptions.Default.OneArmyVoice, Is.False, "off by default: an A/B arm");
+            Assert.That(ModelSeatOptions.Named("default+one-army-voice").OneArmyVoice, Is.True);
         }
 
         // The lead, 24 November: the court's prompt trimmed to 1,600 tokens by default, with a way to turn it off.

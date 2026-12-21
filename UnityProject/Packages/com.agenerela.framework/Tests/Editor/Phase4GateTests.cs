@@ -87,10 +87,11 @@ namespace Agenerela.Tests
         {
             var set = OurSet();
             var profile = OurProfile();
-            var prompts = set.Prompts.ToList();
+            // Only scored prompts count: a retired one is never asked (EvalPrompt.Retired).
+            var prompts = set.Prompts.Where(p => p.IsScored).ToList();
 
             Assert.That(prompts.Count, Is.GreaterThanOrEqualTo(MinimumPrompts),
-                $"Rule 1 broke: the set has {prompts.Count} prompts, and Phase 4 asks for {MinimumPrompts} or more. At n ≈ 50 "
+                $"Rule 1 broke: the set has {prompts.Count} scored prompts, and Phase 4 asks for {MinimumPrompts} or more. At n ≈ 50 "
               + "the noise floor was about 10 points, so a smaller set hides most effects worth measuring (build plan §4, #147).");
 
             var problems = PromptSetChecks.Check(set, profile).Select(p => p.ToString()).ToList();
@@ -129,8 +130,8 @@ namespace Agenerela.Tests
         public void Gate2_AtLeastHalfAreGameTriggered()
         {
             var set = OurSet();
-            int all = set.Prompts.Count();
-            int game = set.Categories.Where(c => GameTriggered.Contains(c.Id)).Sum(c => c.Prompts.Count);
+            int all = set.Prompts.Count(p => p.IsScored);
+            int game = set.Categories.Where(c => GameTriggered.Contains(c.Id)).Sum(c => c.Prompts.Count(p => p.IsScored));
 
             Assert.That(all, Is.GreaterThan(0), "Rule 2 broke: the set has no prompts.");
             Assert.That(2 * game, Is.GreaterThanOrEqualTo(all),
@@ -219,7 +220,7 @@ namespace Agenerela.Tests
             var report = EvalReport.FromJson(File.ReadAllText(Path.Combine(folder, EvalReport.JsonFile)));
             string md = File.ReadAllText(Path.Combine(folder, EvalReport.MarkdownFile));
             var c = report.Conditions;
-            int n = set.Prompts.Count();
+            int n = set.Prompts.Count(p => p.IsScored);  // the runner never asks a retired prompt
             const string Broke = "Rule 4 broke: the report does not carry ";
             const string Why = " A number whose conditions are not recorded cannot be compared with another (build plan §4, #145).";
 

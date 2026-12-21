@@ -51,8 +51,8 @@ namespace GreyBoxStrategy.Realm
         public bool UnlimitedWrits;
         /// <summary>Whether this choice gives you unlimited writs: only when you rule, on the writs turn.</summary>
         public bool YourWritsUnlimited => Rule && Writs && UnlimitedWrits;
-        /// <summary>The new turn in testing (<see cref="GameRules.FreeOrders"/>): no writs, as many court orders as gold allows. Off by default.</summary>
-        public bool FreeOrders;
+        /// <summary>Free orders (<see cref="GameRules.FreeOrders"/>): no writs, as many court orders as gold allows. On by default since 9 December (the lead's call).</summary>
+        public bool FreeOrders = true;
         /// <summary>Whether this choice plays free orders: only when you rule, on the writs turn.</summary>
         public bool YourFreeOrders => Rule && Writs && FreeOrders;
         /// <summary>The writs game's victory preset: <see cref="GameSetup.ConquestPreset"/> or <see cref="GameSetup.DominationPreset"/>.</summary>
@@ -406,7 +406,7 @@ namespace GreyBoxStrategy.Realm
             {
                 choice.Writs = writs;
                 victoryRow.SetEnabled(writs);
-                writsRow.SetEnabled(writs);
+                writsRow.SetEnabled(writs && !choice.FreeOrders);
                 unitsRow.SetEnabled(writs);
                 generalsRow.SetEnabled(writs);
                 siegesRow.SetEnabled(writs);
@@ -426,17 +426,17 @@ namespace GreyBoxStrategy.Realm
             rulesG.Add(victoryNote);
             rulesG.Add(writsRow);
             rulesG.Add(writsNote);
-            // The lead's new turn, in testing: on, it replaces the writs for every ruler, so "Your writs" has nothing to set.
+            // Free orders, on by default since 9 December: on, they replace the writs for every ruler, so "Your writs" has nothing to set.
             var freeNote = new Label(); freeNote.AddToClassList("src"); freeNote.style.whiteSpace = WhiteSpace.Normal;
             void Free(int i)
             {
                 choice.FreeOrders = i == 1;
                 writsRow.SetEnabled(choice.Writs && !choice.FreeOrders);
                 freeNote.text = i == 1
-                    ? "Free orders, the new turn in testing: no writs for anyone. Your court gives as many orders as your gold allows and you may order every army; the rivals decide while you plan. Rule mode only."
-                    : "Off: the writs turn as it has been.";
+                    ? "Free orders: no writs for anyone. Your court gives as many orders as your gold allows and you may order every army; the rivals decide while you plan. Rule mode only: a game you watch keeps the writs turn."
+                    : "Off: the writs turn, a few writs a turn for every ruler, as games were played before free orders.";
             }
-            var freeRow = Steps("Free orders (new turn, in testing)", new[] { "Off", "On" }, choice.FreeOrders ? 1 : 0, Free);
+            var freeRow = Steps("Free orders", new[] { "Off", "On" }, choice.FreeOrders ? 1 : 0, Free);
             Free(choice.FreeOrders ? 1 : 0);
             rulesG.Add(freeRow);
             rulesG.Add(freeNote);

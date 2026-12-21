@@ -45,13 +45,16 @@ def main(path):
     with open(path, encoding="utf-8") as f:
         agent = json.load(f)
 
-    rows, prompts = [], []
+    rows, prompts, retired = [], [], []
     for category in agent["categories"]:
         file = os.path.join(folder, category["file"])
         found = []
         if os.path.exists(file):
             with open(file, encoding="utf-8") as f:
                 found = json.load(f)["prompts"]
+        # A retired prompt is kept for agreement but never scored (EvalPrompt.Retired): counted apart.
+        retired += [p["id"] for p in found if p.get("retired")]
+        found = [p for p in found if not p.get("retired")]
         rows.append((category["id"], found))
         prompts += [(category["id"], p) for p in found]
     if not any(c == "turn" for c, _ in rows):
@@ -89,6 +92,9 @@ def main(path):
     out.append(f"- **Open choices:** {len(open_choice)}. **`checkTarget: false`:** {len(unchecked)}.")
     out.append(f"- **Multi-turn** (with a `history`): {multi(every)}.")
     out.append(f"- **With a `note`:** {noted}.")
+    if retired:
+        out.append(f"- **Retired** (kept for agreement, not scored, not counted above): {len(retired)}, "
+                   + ", ".join(f"`{i}`" for i in retired) + ".")
     print("\n".join(out))
 
 

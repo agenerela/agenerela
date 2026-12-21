@@ -68,6 +68,17 @@ namespace Agenerela.Evaluation
         /// </summary>
         [JsonProperty("labels", NullValueHandling = NullValueHandling.Ignore)] public Dictionary<string, string> Labels;
 
+        /// <summary>
+        /// Optional. Why the prompt is no longer scored, or null while it is. A prompt two annotators
+        /// read differently, with neither wrong, measures the prompt rather than the model: it is
+        /// rewritten under a new id and the old one retired (findings, 8 October). The runner skips a
+        /// retired prompt; agreement still counts its answers, and an agreement cohort keeps its id.
+        /// </summary>
+        [JsonProperty("retired", NullValueHandling = NullValueHandling.Ignore)] public string Retired;
+
+        /// <summary>Whether the runner asks this prompt: true unless it is <see cref="Retired"/>.</summary>
+        [JsonIgnore] public bool IsScored => string.IsNullOrEmpty(Retired);
+
         /// <summary>Fields this version of the format does not know, kept so a save loses nothing.</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Extra = new Dictionary<string, JToken>();
 

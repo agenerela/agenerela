@@ -1,0 +1,304 @@
+#if UNITY_EDITOR
+// The Claude runs of #452 (DR-034). NOT a committed test: copy it into a detached copy of the repository as
+// UnityProject/Packages/com.agenerela.framework/Tests/Editor/ClaudeRun.cs, and run it in batch mode through
+// tools/live-runs/with_env.py, which puts AGENERELA_ANTHROPIC_API_KEY into Unity's environment.
+//
+// Environment:
+//   AGENERELA_CLAUDE_RUN       smoke | probes | gate
+//   AGENERELA_CLAUDE_MODEL     the model (claude-haiku-5-5 when unset)
+//   AGENERELA_CLAUDE_THINKING  ModelDefault | Adaptive | Disabled | BetweenTools for "gate" (ModelDefault when unset)
+//   AGENERELA_CLAUDE_URL       optional: another address for the API, such as a local stand-in that logs every body
+//   AGENERELA_CLAUDE_CAP       dollars this run may spend, from the decisions' own usage; the run is cancelled
+//                              once it is reached (0.50 when unset)
+//
+//   smoke   "Go to the tower." three times with each thinking setting the model takes, timed, with tokens,
+//           thinking characters and cost
+//   probes  what the API does with the keywords the provider removes (propertyOrdering, maxLength) and with
+//           a paired schema's root anyOf
+//   gate    the 209 set, guards on against CheckTarget = false, interleaved: the Phase 4 gate's A/B, as the
+//           4B's 184 was run (findings, 30 November 2026)
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Agenerela.Evaluation;
+using Agenerela.Providers;
+using Agenerela.Providers.Claude;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Agenerela.Tests
+{
+    public sealed class ClaudeRun
+    {
+        private readonly List<Object> created = new List<Object>();
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var obj in created)
+            {
+                Object.DestroyImmediate(obj);
+            }
+
+            created.Clear();
+            Fixtures.DestroyCreated();
+        }
+
+        private static string Model => Env("AGENERELA_CLAUDE_MODEL", "claude-haiku-5-5");
+
+        private static string Env(string name, string fallback)
+        {
+            string value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        }
+
+        // Dollars per million tokens in and out, as the tech lead gave them for #452.
+        private static (double input, double output) Price(string model)
+        {
+            if (model.StartsWith("claude-haiku-5-5", StringComparison.Ordinal)) return (0.10, 0.50);
+            if (model.StartsWith("claude-sonnet-5-5", StringComparison.Ordinal)) return (2.0, 10.0);
+            throw new ArgumentException($"No price for {model}; add it before spending.");
+        }
+
+        private static double Cost(string model, long input, long output)
+        {
+            var p = Price(model);
+            return (input * p.input + output * p.output) / 1e6;
+        }
+
+        private static void Say(string line)
+        {
+            TestContext.Out.WriteLine(line);
+            Debug.Log(line);
+        }
+
+        [Test]
+        [Category("RequiresClaude")]
+        [Timeout(14400000)]
+        public async Task RunOne()
+        {
+            Assert.That(ClaudeSettings.FromEnvironment().ApiKey.Length, Is.GreaterThan(0), "AGENERELA_ANTHROPIC_API_KEY is not set.");
+            Price(Model);
+            string run = Env("AGENERELA_CLAUDE_RUN", "");
+            switch (run)
+            {
+                case "smoke": await Smoke(); break;
+                case "probes": await Probes(); break;
+                case "gate": await Gate(); break;
+                default: Assert.Fail($"AGENERELA_CLAUDE_RUN '{run}' is not one of smoke, probes, gate"); break;
+            }
+        }
+
+        // Records each reply's usage, stop reason and thinking, and can rewrite the body before it goes.
+        private sealed class Recorder : DelegatingHandler
+        {
+            public Func<JObject, JObject> Rewrite;
+            public readonly List<JObject> Replies = new List<JObject>();
+            public readonly List<int> Statuses = new List<int>();
+
+            public Recorder() : base(new HttpClientHandler()) { }
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            {
+                if (Rewrite != null)
+                {
+                    var body = JObject.Parse(await request.Content.ReadAsStringAsync());
+                    request.Content = new StringContent(Rewrite(body).ToString(Newtonsoft.Json.Formatting.None), Encoding.UTF8, "application/json");
+                }
+
+                var response = await base.SendAsync(request, ct);
+                string text = await response.Content.ReadAsStringAsync();
+                Statuses.Add((int)response.StatusCode);
+                try { Replies.Add(JObject.Parse(text)); } catch { Replies.Add(new JObject { ["unparsed"] = text.Length > 300 ? text.Substring(0, 300) : text }); }
+                // The body was read here, so hand it back as new content.
+                var copy = new StringContent(text, Encoding.UTF8, "application/json");
+                foreach (var h in response.Content.Headers) copy.Headers.TryAddWithoutValidation(h.Key, h.Value);
+                response.Content = copy;
+                return response;
+            }
+        }
+
+        private static int ThinkingChars(JObject reply)
+        {
+            return reply["content"] is JArray blocks
+                ? blocks.OfType<JObject>().Where(b => (string)b["type"] == "thinking").Sum(b => ((string)b["thinking"] ?? "").Length)
+                : 0;
+        }
+
+        private async Task Smoke()
+        {
+            var settings = ClaudeSettings.FromEnvironment();
+            settings.Model = Model;
+            var variants = new List<ClaudeThinking> { ClaudeThinking.ModelDefault, ClaudeThinking.Disabled, ClaudeThinking.BetweenTools };
+            double total = 0;
+            foreach (var thinking in variants)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    settings.Thinking = thinking;
+                    var recorder = new Recorder();
+                    var agent = Fixtures.VillageGuard(new ClaudeProvider(settings, recorder));
+                    var started = DateTime.UtcNow;
+                    DecisionResult result;
+                    try
+                    {
+                        result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower."));
+                    }
+                    catch (Exception e)
+                    {
+                        Say($"SMOKE {Model} thinking={thinking} #{i + 1}: threw {e.GetType().Name}: {e.Message}");
+                        break;
+                    }
+
+                    double wall = (DateTime.UtcNow - started).TotalSeconds;
+                    var t = result.Telemetry;
+                    var reply = recorder.Replies.LastOrDefault() ?? new JObject();
+                    long input = t.PromptTokens, output = t.CompletionTokens;
+                    double cost = Cost(Model, input, output);
+                    total += cost;
+                    int status = recorder.Statuses.LastOrDefault();
+                    Say(string.Format(Inv,
+                        "SMOKE {0} thinking={1} #{2}: http {3}, {4} {5} '{6}', outcome {7}, error {8}, latency {9:F2}s (wall {10:F2}s), in {11}, out {12}, thinking {13} chars, stop {14}, orderLost {15}, ${16:F5}",
+                        Model, thinking, i + 1, status, result.Decision?.ActionId ?? "-", result.Decision?.TargetId ?? "-",
+                        result.Decision?.Statement ?? "", t.Outcome, t.ErrorKind?.ToString() ?? "-", t.LatencySeconds, wall,
+                        input, output, ThinkingChars(reply), (string)reply["stop_reason"] ?? "-", t.OrderLost, cost));
+                    if (status == 400)
+                    {
+                        Say($"SMOKE 400 said: {reply["error"]?["message"]}");
+                        break;
+                    }
+                }
+            }
+
+            Say(string.Format(Inv, "SMOKE-COST {0} ${1:F4}", Model, total));
+        }
+
+        private async Task Probes()
+        {
+            double total = 0;
+
+            async Task Probe(string name, Func<JObject, JObject> rewrite, DecideOptions options)
+            {
+                var settings = ClaudeSettings.FromEnvironment();
+                settings.Model = Model;
+                var recorder = new Recorder { Rewrite = rewrite };
+                var agent = Fixtures.VillageGuard(new ClaudeProvider(settings, recorder));
+                var result = await Fixtures.NotCancelled(agent.DecideAsync("Go to the tower.", options));
+                var reply = recorder.Replies.LastOrDefault() ?? new JObject();
+                double cost = Cost(Model, result.Telemetry.PromptTokens, result.Telemetry.CompletionTokens);
+                total += cost;
+                Say(string.Format(Inv, "PROBE {0} {1}: http {2}, outcome {3}, {4} {5}, error {6}, said: {7}, ${8:F5}",
+                    name, Model, recorder.Statuses.LastOrDefault(), result.Telemetry.Outcome, result.Decision?.ActionId ?? "-",
+                    result.Decision?.TargetId ?? "-", result.Telemetry.ErrorKind?.ToString() ?? "-",
+                    reply["error"]?["message"]?.ToString() ?? "-", cost));
+            }
+
+            JObject Schema(JObject body) => (JObject)body["output_config"]["format"]["schema"];
+
+            await Probe("as-sent", null, null);
+            await Probe("with-propertyOrdering", body =>
+            {
+                var schema = Schema(body);
+                schema["propertyOrdering"] = new JArray(((JObject)schema["properties"]).Properties().Select(p => p.Name));
+                return body;
+            }, null);
+            await Probe("with-maxLength", body =>
+            {
+                var statement = Schema(body)["properties"]?["statement"] as JObject;
+                if (statement != null) statement["maxLength"] = 200;
+                return body;
+            }, null);
+            await Probe("paired-anyOf", null, new DecideOptions { PairTargetsWithActions = true });
+            Say(string.Format(Inv, "PROBES-COST {0} ${1:F4}", Model, total));
+        }
+
+        private async Task Gate()
+        {
+            var thinking = (ClaudeThinking)Enum.Parse(typeof(ClaudeThinking), Env("AGENERELA_CLAUDE_THINKING", "ModelDefault"));
+            double cap = double.Parse(Env("AGENERELA_CLAUDE_CAP", "0.50"), Inv);
+            var set = PromptSet.Load(Path.GetFullPath(Path.Combine(Application.dataPath, "Evaluation/agent.json")));
+            var profile = AssetDatabase.LoadAssetAtPath<AgentProfile>("Assets/Evaluation/VillageGuard.asset");
+            Assert.That(profile, Is.Not.Null);
+
+            var a = new EvalArm("guards-on", Config("claude-A", thinking), new DecideOptions());
+            var b = new EvalArm("guards-off", Config("claude-B", thinking), new DecideOptions { CheckTarget = false });
+            var runner = new EvalRunner(set, profile, a, b)
+            {
+                Order = EvalArmOrder.Interleaved,
+                // One warm-up an arm: the first request with a new schema compiles its grammar, which this keeps
+                // out of the latencies, at a fraction of a cent.
+                WarmUpRequests = 1,
+                // The wording every evaluation-set run since 9 November 2026 used.
+                DescribeState = state => new[] { (bool)state["isFollowing"] ? "You are following the player." : "You are not following the player." },
+            };
+
+            // The budget, from every decision's own usage, refusal lines included.
+            long input = 0, output = 0, decisions = 0;
+            var cts = new CancellationTokenSource();
+            void Count(DecisionFeedEntry entry)
+            {
+                if (entry.Stage != DecisionStage.Decided) return;
+                var t = entry.Result.Telemetry;
+                input += t.PromptTokens + t.RefusalLinePromptTokens;
+                output += t.CompletionTokens + t.RefusalLineCompletionTokens;
+                decisions++;
+                if (Cost(Model, input, output) >= cap && !cts.IsCancellationRequested)
+                {
+                    Say(string.Format(Inv, "BUDGET reached ${0:F4} of ${1:F2} after {2} decisions; cancelling", Cost(Model, input, output), cap, decisions));
+                    cts.Cancel();
+                }
+            }
+
+            DecisionFeed.Recorded += Count;
+            var started = DateTime.Now;
+            EvalReport report;
+            try
+            {
+                report = await Fixtures.NotCancelled(runner.RunAsync(cts.Token));
+            }
+            finally
+            {
+                DecisionFeed.Recorded -= Count;
+                Say(string.Format(Inv, "GATE-COST {0} thinking={1}: {2} decisions, in {3}, out {4}, ${5:F4}",
+                    Model, thinking, decisions, input, output, Cost(Model, input, output)));
+            }
+
+            var took = DateTime.Now - started;
+            string saved = report.Save(Path.Combine(Application.dataPath, "..", "Logs", "Evaluation"));
+            var csv = new StringBuilder("arm,promptId,category,outcome,latencySeconds,promptTokens,completionTokens,model\n");
+            foreach (var ans in report.Answers)
+            {
+                var t = ans.Result?.Telemetry;
+                csv.Append(ans.Arm).Append(',').Append(ans.PromptId).Append(',').Append(ans.Category).Append(',').Append(ans.Outcome).Append(',')
+                   .Append(ans.LatencySeconds.ToString("F4", Inv)).Append(',')
+                   .Append(t?.PromptTokens ?? -1).Append(',').Append(t?.CompletionTokens ?? -1).Append(',').Append(t?.Model ?? "").Append('\n');
+            }
+
+            File.WriteAllText(Path.Combine(saved, "decisions.csv"), csv.ToString());
+            Say($"EVAL-REPORT {saved}\nEVAL-TOOK {took.TotalSeconds:F0}s for {set.Prompts.Count()} prompts per arm");
+        }
+
+        private ProviderConfig Config(string name, ClaudeThinking thinking)
+        {
+            var config = ScriptableObject.CreateInstance<ClaudeProviderConfig>();
+            config.name = name;
+            config.Model = Model;
+            config.Thinking = thinking;
+            string url = Environment.GetEnvironmentVariable("AGENERELA_CLAUDE_URL");
+            if (!string.IsNullOrWhiteSpace(url)) config.Url = url.Trim(); // a local stand-in that logs the bodies, at no cost
+            created.Add(config);
+            return config;
+        }
+    }
+}
+#endif

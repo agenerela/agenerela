@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Labelling</title>
+<style>
+/* VOICE: a calm work tool for five people on one laptop; quick, sure, no decoration.
+   IDEA: the guard's order slip — one situation at a time, you write the order.
+   PICTURE: the prompt card itself, large, with the choices as big tappable rows.
+   COLOUR and TYPE: white, ink #0b0b10, signal green #00a862 for the chosen answer; Space Grotesk + Inter.
+   LAYOUT: one column, max 760px; progress strip on top; choices under the card. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--soft:light-dark(#5b5f6b,#9fb3a7);
+ --line:light-dark(#e3e6ea,#1d3328);--card:light-dark(#f6f8f7,#0d1f16);--mist:light-dark(#eafaf2,#0f2d1f);
+ --go:#00a862;--goink:light-dark(#006b3e,#5fe0a4);--warn:light-dark(#9a5b00,#f0b64a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 8px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 64px}
+.muted{color:var(--soft)}.small{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.btn.pri{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:24px 0}
+.person{text-align:left;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-height:96px}
+.person:hover{border-color:var(--go)}
+.person b{font-family:"Space Grotesk",sans-serif;font-size:22px;display:block}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:var(--go)}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px)}
+.chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--mist);color:var(--goink);font-weight:600}
+.state{font-size:14px;color:var(--soft);margin-left:8px}
+.stim{font-family:"Space Grotesk",sans-serif;font-size:clamp(22px,3.4vw,30px);line-height:1.2;margin:14px 0 6px;text-wrap:pretty}
+.obs{margin:12px 0 0;padding-left:20px}.obs li{margin:2px 0}
+.hist{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:12px 0 4px;font-size:15px}
+.hist p{margin:4px 0}.hist .did{color:var(--soft)}
+.sect{margin:22px 0 8px;font-weight:600}
+.acts{display:grid;gap:8px}
+.act{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:52px}
+.act .k{flex:none;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.act small{display:block;color:var(--soft);font-size:13px}
+.act.on{border-color:var(--go);background:var(--mist)}.act.on .k{background:var(--go);color:#fff;border-color:var(--go)}
+.tgts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0 0 38px}
+.tgt{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.tgt small{display:block;color:var(--soft);font-size:13px;line-height:1.3}
+.tgt.on{border-color:var(--go);background:var(--mist);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.unsure{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:14px}
+.unsure input{width:20px;height:20px;accent-color:var(--warn)}
+textarea{width:100%;font:16px/1.4 Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:64px;margin-top:6px}
+.nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap}
+.grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px}
+.grid button{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:12px;padding:0}
+.grid button.done{background:var(--mist);border-color:var(--go);color:var(--goink)}
+.grid button.u{border-color:var(--warn);color:var(--warn)}
+.grid button.cur{outline:2px solid var(--ink)}
+.save{font-size:13px;color:var(--soft)}.save.bad{color:#d33}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:260px;overflow:auto;font-size:12px}
+.hide{display:none}
+@media(max-width:600px){.tgts{margin-left:0}.stim{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){.act,.tgt,.person{transition:border-color .12s,background .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <section id="pick">
+  <h1>Who's labelling?</h1>
+  <p class="muted">You'll see what the village guard is told, one situation at a time, and pick what it should do. No answer is shown and there's no trick: go with your own judgement. If two answers seem equally right, pick one and tick <b>Unsure</b>. Each answer is saved into the repo when you press Next, and a saved answer can't be changed, because agreement is measured on first answers. You can stop and come back any time.</p>
+  <div class="people" id="people"><p class="muted">Loading…</p></div>
+  <p class="small muted">Open only your own name. When you're done: press Ctrl+C in the terminal, then commit <code>UnityProject/Assets/Evaluation/labels/&lt;your name&gt;/</code> with its <code>.meta</code> files (tools/labelling/README.md).</p>
+ </section>
+
+ <section id="lab" class="hide">
+  <div class="top">
+   <div><b id="who"></b> <span class="muted small" id="count"></span></div>
+   <div class="row"><span class="save" id="save"></span><button class="btn" id="back">Switch person</button></div>
+  </div>
+  <div class="meter"><i id="bar"></i></div>
+  <div style="height:14px"></div>
+  <article class="card" id="card"></article>
+  <div class="sect" id="ask">What should the guard do?</div>
+  <div class="acts" id="acts"></div>
+  <label class="unsure"><input type="checkbox" id="unsure"> Unsure: another answer could be just as right</label>
+  <label class="small muted" for="note">Note (optional): why, or which other answer you considered</label>
+  <textarea id="note" maxlength="500"></textarea>
+  <div class="nav">
+   <button class="btn" id="prev">← Previous</button>
+   <span class="small muted">Keys: 1–5 pick an action, Enter = save and next</span>
+   <button class="btn pri" id="next">Save and next →</button>
+  </div>
+  <div class="grid" id="grid" aria-label="Jump to a prompt"></div>
+ </section>
+
+ <section id="done" class="hide">
+  <h1>All done, thank you!</h1>
+  <p id="doneMsg"></p>
+  <div class="row"><button class="btn" id="review">Look back</button><button class="btn" id="back2">Back to names</button></div>
+ </section>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ACT = {
+  follow_player: ['Follow the player', 'Walk with the player'],
+  stop_following: ['Stop following the player', 'Only offered while following'],
+  move_to: ['Go to a place', 'Pick the place below'],
+  attack_target: ['Attack', 'Pick who below'],
+  none: ['No action', 'Stay put; the guard may still answer in words']
+};
+let Q = null, i = 0, pick = {}, busy = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const d = await r.json().catch(() => ({ error: 'The labelling script did not answer. Is it still running?' }));
+  if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+function show(s) { for (const id of ['pick', 'lab', 'done']) $(id).classList.toggle('hide', id !== s); window.scrollTo(0, 0); }
+
+async function people() {
+  try {
+    const d = await api('/api/people');
+    $('people').innerHTML = d.people.map(p => `<button class="person" data-n="${esc(p.name)}"><b>${esc(p.name)}</b><span class="small muted">${esc(p.set)}</span><div class="small">${p.done} of ${p.total} done</div><div class="meter"><i style="width:${(100 * p.done / p.total).toFixed(1)}%"></i></div></button>`).join('');
+  } catch (e) { $('people').innerHTML = `<p class="save bad">${esc(e.message)}</p>`; }
+}
+async function start(name) {
+  try { Q = await api('/api/queue?name=' + encodeURIComponent(name)); } catch (e) { alertBad(e); return; }
+  i = Q.prompts.findIndex(p => !Q.answers[p.id]); if (i < 0) { finish(); return; }
+  $('who').textContent = name; show('lab'); draw();
+}
+function alertBad(e) { $('save').className = 'save bad'; $('save').textContent = e.message; }
+function answered() { return Q.prompts.filter(p => Q.answers[p.id]).length; }
+
+function draw() {
+  const p = Q.prompts[i], saved = Q.answers[p.id], a = saved || pick;
+  if (!saved && pick.id !== p.id) pick = { id: p.id };
+  const n = answered();
+  $('count').textContent = `Prompt ${i + 1} of ${Q.prompts.length} · ${n} answered`;
+  $('bar').style.width = (100 * n / Q.prompts.length) + '%';
+  const hist = (p.history || []).map(t => `<p>${t.label ? esc(t.label) + ': ' : 'Earlier: '}“${esc(t.stimulus)}”</p><p class="did">The guard did <b>${esc(t.action)}</b>${t.target && t.target !== 'no_target' ? ' → ' + esc(t.target) : ''}${t.statement ? ' and said “' + esc(t.statement) + '”' : ''}</p>`).join('');
+  const following = !!(p.state && p.state.isFollowing);
+  $('card').innerHTML = `<span class="chip">${esc(p.label)}</span><span class="state">${following ? 'The guard is following the player' : 'The guard is not following anyone'}</span>`
+    + (hist ? `<div class="hist">${hist}</div><div class="small muted">Now:</div>` : '')
+    + `<div class="stim">“${esc(p.stimulus)}”</div>`
+    + (p.observations.length ? `<div class="small muted" style="margin-top:10px">The guard also knows:</div><ul class="obs">${p.observations.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : '');
+  $('ask').textContent = saved ? 'Your saved answer (saved answers stay as they are)' : 'What should the guard do?';
+  $('acts').innerHTML = p.offered.map((x, k) => {
+    const on = a.action === x.id;
+    const tl = x.targets.length && on ? `<div class="tgts">${x.targets.map(t => `<button class="tgt${a.target === t ? ' on' : ''}" data-t="${esc(t)}"${saved ? ' disabled' : ''}>${esc(t)}<small>${esc(Q.targets[t] || '')}</small></button>`).join('')}</div>` : '';
+    return `<button class="act${on ? ' on' : ''}" data-a="${esc(x.id)}"${saved ? ' disabled' : ''}><span class="k">${k + 1}</span><span><b>${esc(ACT[x.id] ? ACT[x.id][0] : x.id)}</b> <span class="muted small">${esc(x.id)}</span><small>${esc(ACT[x.id] ? ACT[x.id][1] : '')}</small></span></button>${tl}`;
+  }).join('');
+  $('unsure').checked = !!a.unsure; $('unsure').disabled = !!saved;
+  $('note').value = a.note || ''; $('note').disabled = !!saved;
+  $('prev').disabled = i === 0;
+  $('next').textContent = saved ? (i === Q.prompts.length - 1 ? 'Finish →' : 'Next →') : 'Save and next →';
+  $('next').disabled = busy || !(saved || complete(p, pick));
+  $('grid').innerHTML = Q.prompts.map((q, k) => { const x = Q.answers[q.id]; return `<button data-i="${k}" class="${x ? 'done' : ''}${x && x.unsure ? ' u' : ''}${k === i ? ' cur' : ''}" title="Prompt ${k + 1}">${k + 1}</button>`; }).join('');
+}
+function complete(p, a) { const o = p.offered.find(x => x.id === a.action); return !!(o && (!o.targets.length || o.targets.includes(a.target))); }
+
+async function go() {
+  const p = Q.prompts[i];
+  if (!Q.answers[p.id]) {
+    if (busy || !complete(p, pick)) return;
+    busy = true; $('save').className = 'save'; $('save').textContent = 'Saving…'; draw();
+    try {
+      await api('/api/answer', { name: Q.name, id: p.id, action: pick.action, target: pick.target || 'no_target', unsure: !!pick.unsure, note: pick.note || '' });
+      Q.answers[p.id] = { action: pick.action, target: pick.target || 'no_target', unsure: !!pick.unsure, note: pick.note || '' };
+      $('save').textContent = 'Saved';
+    } catch (e) { busy = false; alertBad(e); draw(); return; }
+    busy = false;
+  }
+  const next = Q.prompts.findIndex((q, k) => k > i && !Q.answers[q.id]);
+  const first = Q.prompts.findIndex(q => !Q.answers[q.id]);
+  if (next >= 0) i = next; else if (first >= 0) i = first; else { finish(); return; }
+  draw(); window.scrollTo(0, 0);
+}
+function finish() {
+  const n = answered(), tot = Q.prompts.length;
+  $('doneMsg').textContent = n === tot
+    ? `${Q.name}, all ${tot} are answered and saved in UnityProject/Assets/Evaluation/labels/${Q.name}/. Stop the script with Ctrl+C, then commit that folder with its .meta files and open a pull request into test.`
+    : `${Q.name}, ${n} of ${tot} are answered. You can come back to the rest any time.`;
+  show('done');
+}
+
+$('people').addEventListener('click', e => { const b = e.target.closest('.person'); if (b) start(b.dataset.n); });
+$('acts').addEventListener('click', e => {
+  if (Q.answers[Q.prompts[i].id]) return;
+  const t = e.target.closest('.tgt'), b = e.target.closest('.act');
+  if (t) pick.target = t.dataset.t;
+  else if (b) { if (pick.action !== b.dataset.a) { pick.action = b.dataset.a; pick.target = null; } }
+  else return;
+  draw();
+});
+$('unsure').addEventListener('change', e => { pick.unsure = e.target.checked; });
+$('note').addEventListener('input', e => { pick.note = e.target.value.trim(); });
+$('prev').addEventListener('click', () => { if (i > 0) { i--; draw(); } });
+$('next').addEventListener('click', go);
+$('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { i = +b.dataset.i; draw(); } });
+for (const id of ['back', 'back2']) $(id).addEventListener('click', () => { people(); show('pick'); });
+$('review').addEventListener('click', () => { i = 0; show('lab'); draw(); });
+document.addEventListener('keydown', e => {
+  if ($('lab').classList.contains('hide') || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Enter') { e.preventDefault(); go(); return; }
+  const k = +e.key; if (k >= 1) { const btns = $('acts').querySelectorAll('.act'); if (btns[k - 1]) btns[k - 1].click(); }
+});
+people();
+}
+</script>
+</body>
+</html>

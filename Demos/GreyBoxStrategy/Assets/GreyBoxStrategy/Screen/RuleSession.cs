@@ -988,6 +988,7 @@ namespace GreyBoxStrategy.Realm
                 w.Decisions.AddRange(recorder.Decisions(lines));
                 w.DevEdits.AddRange(devApplied);
                 w.FreeOrders = Game.Rules.FreeOrders;
+                w.SiegesEndWithTheirArmies = Game.Rules.Sieges && Game.Rules.SiegesEndWithTheirArmies;
                 w.ArmyOrders.AddRange(armyOrders);
                 w.Advice.AddRange(adviceKept);
                 w.YourRuler = YourRuler; w.YourBanner = YourBanner;

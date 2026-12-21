@@ -35,10 +35,8 @@ namespace Agenerela
 
         /// <summary>
         /// Whether the system prompt carries the target rule, the fallback for a provider that
-        /// reports no token probabilities (#107, DR-016). Off by default. <c>Agent</c> turns it on
-        /// when <see cref="DecideOptions.CheckTarget"/> is on and the provider's
-        /// <c>Capabilities.ReportsTokenProbabilities</c> is false, so it is never sent beside
-        /// <see cref="TargetGroundingGuard"/>.
+        /// reports no token probabilities (#107, DR-016). Off by default. <c>Agent</c> turns it on only
+        /// when the call's <see cref="DecideOptions.TargetRule"/> is <see cref="TargetRuleMode.On"/>.
         /// </summary>
         /// <remarks>
         /// <para>

@@ -581,7 +581,8 @@ namespace Agenerela
         /// <exception cref="ArgumentException">
         /// <see cref="DecideOptions.StimulusLabel"/> is null, empty or whitespace, or
         /// <see cref="DecideOptions.MaxListedTargets"/> is negative, or
-        /// <see cref="DecideOptions.TargetGroundingThreshold"/> is outside 0 to 1. Thrown by the call itself, before
+        /// <see cref="DecideOptions.TargetGroundingThreshold"/> is outside 0 to 1, or
+        /// <see cref="DecideOptions.TargetRule"/> is not a defined value. Thrown by the call itself, before
         /// anything is sent: it is a mistake in the calling code, not an event.
         /// </exception>
         /// <exception cref="OperationCanceledException">
@@ -778,6 +779,12 @@ namespace Agenerela
             {
                 throw new ArgumentOutOfRangeException(nameof(options), options.StatementRulesWording,
                     "DecideOptions.StatementRulesWording is not one of YourStatement, HowItShouldRead or InYourOwnWords.");
+            }
+
+            if (!Enum.IsDefined(typeof(TargetRuleMode), options.TargetRule))
+            {
+                throw new ArgumentOutOfRangeException(nameof(options), options.TargetRule,
+                    "DecideOptions.TargetRule is not one of Auto, On or Off.");
             }
 
             // Null is the default name (DR-008); any other must be a field the reply can hold.
@@ -1523,7 +1530,7 @@ namespace Agenerela
             {
                 StimulusLabel = call.StimulusLabel,
                 IdleExampleStimulus = idleExample,
-                TargetRule = call.CheckTarget && provider.Capabilities?.ReportsTokenProbabilities != true,
+                TargetRule = WantsTargetRule(call),
                 // A choice's words reach a local model only through the list (DR-022).
                 ListActionsAndTargets = call.ListActionsAndTargets || call.Choices != null,
                 MaxListedTargets = call.MaxListedTargets,
@@ -1633,6 +1640,13 @@ namespace Agenerela
             telemetry.TargetRuleSent = PromptBuilder.SendsTargetRule(schema, options);
             return request;
         }
+
+        // Whether the prompt asks for the target rule (#107): only when the call says On. Auto, the
+        // default, sent it where the guard had no probabilities to read until request 012 measured
+        // it costing claude-haiku-5-5 7.7 points and helping no model beyond its flip rule
+        // (findings, 10 December 2026); it now sends it nowhere, as Off does.
+        // PromptBuilder still adds no line when the schema has no target field.
+        private static bool WantsTargetRule(DecideOptions call) => call.TargetRule == TargetRuleMode.On;
 
         // The budget a call is measured against: its own, else the agent's; null for none, None included.
         private PromptBudget BudgetFor(DecideOptions call)

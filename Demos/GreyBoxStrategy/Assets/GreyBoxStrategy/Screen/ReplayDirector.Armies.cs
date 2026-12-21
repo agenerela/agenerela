@@ -16,8 +16,9 @@ namespace GreyBoxStrategy.Realm
         public static bool NextGenerals { get => nextGenerals; set => nextGenerals = value; }
         public static bool NextSieges { get => nextSieges; set => nextSieges = value; }
         public static bool NextSupply { get => nextSupply; set => nextSupply = value; }
-        // The new turn in testing, for rule games from New game (and the CLI); off by default.
-        private static bool nextFreeOrders;
+        // Free orders, for rule games from New game (and the CLI): on by default since 9 December (the lead's call). New
+        // game sets it on or off for a rule game and off for a game watched, whose rulers keep the writs turn.
+        private static bool nextFreeOrders = true;
         public static bool NextFreeOrders { get => nextFreeOrders; set => nextFreeOrders = value; }
         // The economy (#372, #374), which needs free orders; off by default, set by the CLI and the tests for now.
         private static bool nextEconomy;
@@ -27,7 +28,8 @@ namespace GreyBoxStrategy.Realm
         public static GameRules RulesFor(GameSetup setup, MapDefinition map)
         {
             var rules = WithArmySettings(setup.BuildRules(map), nextUnitTypes, nextGenerals, nextSieges, nextSupply);
-            if (nextFreeOrders && rules != null && rules.Turn == TurnStyle.Writs) rules.FreeOrders = true;
+            // Set either way: GameRules has free orders on by default, so Off must be able to turn them off.
+            if (rules != null && rules.Turn == TurnStyle.Writs) rules.FreeOrders = nextFreeOrders;
             if (nextEconomy && rules != null && rules.FreeOrders) rules.Economy = true;
             return rules;
         }

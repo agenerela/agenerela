@@ -401,11 +401,34 @@ namespace Agenerela
         /// </summary>
         /// <remarks>
         /// Off, the guard does not run on that call, and the decision's telemetry records
-        /// <see cref="GroundingStatus.Off"/>. It also turns off the guard's fallback: on a provider
-        /// that reports no token probabilities, the prompt carries the one-line target rule only
-        /// while this is on (<see cref="PromptOptions.TargetRule"/>, #107).
+        /// <see cref="GroundingStatus.Off"/>. It changes nothing about the one-line target rule, which
+        /// <see cref="TargetRule"/> alone decides.
         /// </remarks>
         public bool CheckTarget = true;
+
+        /// <summary>
+        /// Whether this call's prompt carries the one-line target rule, "Only these things are
+        /// here: … If you are asked to act on anything else, choose action none and target
+        /// no_target" (#107). <see cref="TargetRuleMode.Auto"/> by default, which does not send it,
+        /// as <see cref="TargetRuleMode.Off"/>. <see cref="TargetRuleMode.On"/> always sends it,
+        /// whatever <see cref="CheckTarget"/> says. An undefined value is a mistake the call throws for.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// It changes only the prompt. <see cref="TargetGroundingGuard"/> runs, or not, by
+        /// <see cref="CheckTarget"/> alone, and reads the probabilities when the provider has them.
+        /// </para>
+        /// <para>
+        /// Before 10 December 2026, <c>Auto</c> sent the rule while <see cref="CheckTarget"/> was on and the
+        /// provider reported no token probabilities. Request 012 measured it apart from the guard
+        /// (findings, 10 December 2026): with it, <c>claude-haiku-5-5</c> answered <c>none</c> to
+        /// game moments it got right without it, 7.7 points beyond noise over three runs, and it
+        /// changed nothing beyond noise on <c>claude-sonnet-5-5</c>, or on <c>qwen3.5:4b</c> and
+        /// <c>qwen3.5:2b</c> without probabilities. On that 4B it also stopped 2 impossible
+        /// requests. Measure a game's own model before turning it on.
+        /// </para>
+        /// </remarks>
+        public TargetRuleMode TargetRule = TargetRuleMode.Auto;
 
         /// <summary>
         /// The share of the model's probability at its target that must stay on the target list for

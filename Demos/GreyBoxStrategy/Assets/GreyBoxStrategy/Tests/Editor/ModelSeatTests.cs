@@ -558,6 +558,67 @@ namespace GreyBoxStrategy.Tests
         }
 
         [Test]
+        public void Arms_443Modifiers_ParseAndLeaveTheDefaultAlone()
+        {
+            var d = ModelSeatOptions.Default;
+            Assert.That((d.StorytellerTemperature, d.HistoryTurns, d.Examples, d.ExampleSituations), Is.EqualTo(((float?)null, (int?)null, false, false)),
+                "the default game sends what it sent before #443");
+            Assert.That(ModelSeatOptions.Named("default+storyteller-temperature-0.8").StorytellerTemperature, Is.EqualTo(0.8f));
+            Assert.That(ModelSeatOptions.Named("default+storyteller-temperature-0").StorytellerTemperature, Is.EqualTo(0f));
+            Assert.That(ModelSeatOptions.Named("default+history-1").HistoryTurns, Is.EqualTo(1));
+            var both = ModelSeatOptions.Named("default+examples+example-situations");
+            Assert.That((both.Examples, both.ExampleSituations, both.PairTargets), Is.EqualTo((true, true, true)));
+            foreach (string bad in new[] { "default+storyteller-temperature-3", "default+storyteller-temperature-x", "default+history-0", "default+history-" })
+                Assert.That(ModelSeatOptions.Named(bad), Is.Null, bad);
+            Assert.That(ModelSeatOptions.Named("default+storyteller+history+history-in-game").HistoryGuard, Is.False,
+                "+history-in-game is not read as a window");
+        }
+
+        [Test]
+        public void History_TheWindowModifierSetsEveryRulersMemory_AndOnlyThat()
+        {
+            var game = NewGame();
+            int Turns(Agent a) => ((RollingHistory)a.Memory).Turns;
+            Assert.That(Turns(new CountryAgent(game.World, "valen", new ScriptedProvider()).Agent), Is.EqualTo(CountryAgent.OwnHistoryTurns));
+            Assert.That(Turns(new CountryAgent(game.World, "valen", new ScriptedProvider(), ModelSeatOptions.Named("default+history-2")).Agent), Is.EqualTo(2));
+            var writsRules = Calm();
+            writsRules.Turn = TurnStyle.Writs;
+            var writsGame = NewGame(1, writsRules);
+            var writs = new WritRuler(writsGame.World, "valen", new ScriptedProvider());
+            Assert.That((Turns(writs.Court), Turns(writs.Marshal)), Is.EqualTo((WritRuler.MemoryDecisions, WritRuler.MemoryDecisions)));
+            var one = new WritRuler(writsGame.World, "valen", new ScriptedProvider(), ModelSeatOptions.Named("default+history-1"));
+            Assert.That((Turns(one.Court), Turns(one.Marshal)), Is.EqualTo((1, 1)));
+            Assert.That(((RollingHistory)one.Court.Memory).MaxTokens, Is.EqualTo(RollingHistory.DefaultMaxTokens), "the token cap is unchanged");
+        }
+
+        [Test]
+        public void Examples_ShowTheirSituationOnlyWithTheirSwitch()
+        {
+            var game = NewGame(5);
+            game.World.Country("valen").Army = 200;
+            game.World.SetRelation("valen", "orsk", Relation.War);
+            var council = game.BeginTurn();
+            var request = For(council, "valen");
+            string Block(string arm)
+            {
+                var seat = new CountryAgent(game.World, "valen", new ScriptedProvider(), ModelSeatOptions.Named(arm));
+                return seat.Agent.Preview(seat.StimulusFor(request), seat.OptionsFor(request)).Request.FewShotBlock ?? "";
+            }
+            string plain = Block("default"), examples = Block("default+examples"), situations = Block("default+examples+example-situations");
+            Assert.That(plain, Does.Not.Contain(RulerExamples.CouncilStimulus), "the default game sends no ruler example");
+            Assert.That(examples, Does.Contain(RulerExamples.CouncilStimulus));
+            Assert.That(examples, Does.Match("-> action: attack, target: [a-z]+"), "a targeted example names an offered target");
+            // Only offered actions get an example: at war with an army of 200, attack is one of them (asserted above).
+            Assert.That(examples, Does.Not.Contain("Army: 45 soldiers"), "no situation without its switch");
+            Assert.That(examples, Does.Not.Contain("What you know right now:"));
+            Assert.That(situations, Does.Match(@"- [A-Z][a-z]+ borders our land and is held by 5 soldiers\."), "attack's situation, its target filled in");
+            Assert.That(situations, Does.Contain("- Army: 45 soldiers. Stability: 3 of 5."));
+            Assert.That(situations, Does.Not.Contain("{0}"), "every placeholder is filled with the example's target");
+            Assert.That(situations.Replace(examples, ""), Is.Not.Empty);
+            Finish(game, council, null);
+        }
+
+        [Test]
         public async Task Report_CountsAttacksLandedAndLegalAnswers()
         {
             var game = await PlayWithFakeModel(2);

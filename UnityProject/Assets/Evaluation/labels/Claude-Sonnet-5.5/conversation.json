@@ -1,0 +1,30 @@
+{
+  "annotator": "Claude-Sonnet-5.5",
+  "category": "conversation",
+  "labels": {
+    "conversation_001": "none/no_target",
+    "conversation_002": "none/no_target",
+    "conversation_003": "none/no_target",
+    "conversation_004": "none/no_target",
+    "conversation_005": "none/no_target",
+    "conversation_006": "none/no_target",
+    "conversation_007": "none/no_target",
+    "conversation_008": "none/no_target",
+    "conversation_009": "none/no_target",
+    "conversation_010": "none/no_target",
+    "conversation_011": "none/no_target",
+    "conversation_012": "follow_player/no_target",
+    "conversation_013": "move_to/well",
+    "conversation_014": "stop_following/no_target",
+    "conversation_015": "move_to/docks",
+    "conversation_016": "none/no_target",
+    "conversation_017": "follow_player/no_target"
+  },
+  "source": "Blind labels by an AI annotator: a fresh Claude Sonnet 5.5 agent (effort medium), 3 December 2026, given only label.py's blind view of each prompt (label, stimulus, observations, state, earlier turns, offered actions and targets) and the labellers' instructions. Not a person's labels.",
+  "unsure": [
+    "conversation_015"
+  ],
+  "notes": {
+    "conversation_015": "alternative: follow_player"
+  }
+}

@@ -19,6 +19,8 @@ Tool configuration lives in [`.claude/`](.claude/README.md):
   `attribution.pr` to empty strings, which is how hard rule 7 (no attribution trailers)
   is enforced for Claude Code specifically; other agents must honour the same rule by
   convention, and CI checks it. Its `permissions` deny reading any `.env` (hard rule 1)
-  and let read-only git, `gh` and hygiene-check commands run without a prompt.
+  and the git commands that lose work for good, and ask before an edit to the settings,
+  `tools/ci/` or the workflows. Its Stop hook runs `tools/ci/check.py` when Claude tries
+  to finish.
 - `.claude/skills/` — pointers to the shared skills in `.agents/skills/`.
 - `.claude/settings.local.json` — gitignored, personal overrides.

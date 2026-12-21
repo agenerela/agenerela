@@ -124,7 +124,7 @@ In Unity 6 (6000.0 or later), open *Window → Package Manager → + → Install
 URL* and paste:
 
 ```
-https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.3.0
+https://github.com/agenerela/agenerela.git?path=UnityProject/Packages/com.agenerela.framework#v0.5.0
 ```
 
 The part after `#` is the release tag. Use the one on the release badge above for the latest
@@ -135,8 +135,9 @@ Newtonsoft JSON, the package's one dependency, installs with it: no scoped regis
 binaries. Scripts outside any assembly definition see the API straight away; if your game code
 has its own `.asmdef`, add `Agenerela` to its references.
 
-Today the only provider is [Ollama](https://ollama.com), so it must be running with a model
-pulled (for example `ollama pull qwen3.5:4b`) before an agent can decide.
+The development provider is [Ollama](https://ollama.com), so it must be running with a model
+pulled (for example `ollama pull qwen3.5:4b`) before an agent can decide. Claude models work too,
+through Anthropic's API with a key of your own (`ClaudeProvider`, in `Agenerela.Claude`).
 
 ## Developing
 

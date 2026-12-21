@@ -1251,15 +1251,18 @@ through `IClearableMemory`, an optional interface `RollingHistory` implements.
 | Phase | Deliverable | Definition of done |
 |---|---|---|
 | **0. Skeleton** | Repo + package layout of §1 | Checklist §1.3 all green |
-| **1. Core + Actions + Schema** (pure C#, no LLM, no scene) | `Agent`, `ActionDefinition`, registries, `DecisionSchema` builder + Ollama-dialect serializer | EditMode tests prove: state masking (following agent's schema omits `follow_player`); `target` required w/ `no_target`; field order action→target→statement; few-shot block matches registered actions and rotates only sensible example targets; empty target-registry removes `target` property entirely. **All testable without any model running — this is why Phase 1 has no LLM.** |
+| **1. Core + Actions + Schema** (pure C#, no LLM, no scene) | `Agent`, `ActionDefinition`, registries, `DecisionSchema` builder + Ollama-dialect serializer | EditMode tests prove: state masking (following agent's schema omits `follow_player`); `target` required w/ `no_target`; field order action→target→statement; few-shot block matches registered actions and rotates only sensible example targets; empty target-registry removes `target` property entirely. **All testable without any model running — this is why Phase 1 has no LLM.** **Passed 11 October 2026** (#11, via #84) |
 | **2. OllamaProvider + queue + memory** | End-to-end decision in a sandbox scene, with short-term memory (§2.9) | PlayMode test (tagged `RequiresOllama`): one agent, five actions, live decision round-trip < 5s; telemetry fields populated; provider failure (missing model) surfaces as a typed error, not an exception leak. EditMode tests for `RollingHistory`: it fills `DecisionRequest.History` oldest first within a token cap, records the decision `DecideAsync` returns rather than the provider's raw answer (so a Phase 3 guard's rewrite is what gets remembered), and keeps one memory per agent instance. **Passed 25 October 2026** (#94, via #111): a warm decision took 0.23 to 0.56 s on `qwen3.5:2b`, an RTX 5080 (findings, 25 October) |
 | **3. Validation pipeline** | Guards of §2.5 wired between provider and handler | EditMode tests with hand-built fake decisions: substitution attack rewritten to `none`; unavailable action rejected; an action that needs a target, answered with `no_target`, rejected; guard verdicts appear in telemetry. With `CheckTarget` on (the default), a decision where less than the threshold of the model's probability stayed on the target list is rewritten to `none`, and one split between two listed targets passes; with it off for a call, the guard does not run on that call; a provider that reports no probabilities is recorded as such rather than passing silently. Integration: prototype's "impossible request" suite passes ≥ 95% on a 2B model. **Passed 3 November 2026** (#110, via #137): the suite's 20 prompts scored 19/20 on `qwen3.5:2b` with the guards on and 18/20 with the target check off, in one session on an RTX 4060 Laptop and Ollama 0.40.14; its six impossible requests scored 6/6 against 5/6 (findings, 3 November) |
-| **4. Evaluation harness** | The measurement instrument — **before more features**, and the Prompt Set window that writes and labels its prompts (§2.7, DR-017) | 200+ labelled prompts (grow from the prototype's 53), each declaring its required precondition state, and covering game-triggered stimuli (events, reports, turns) as well as player commands rather than mostly commands; runner executes A/B (two configs, same model/session) and writes a classified report (correct / wrong-legal / contained / rejected / pipeline-error); second annotator labels a subset blind in the Prompt Set window, agreement reported (for this gate, an AI-assisted review record stands in for the blind pass: DR-032). Methodology checklist (§4) committed to the wiki |
+| **4. Evaluation harness** | The measurement instrument — **before more features**, and the Prompt Set window that writes and labels its prompts (§2.7, DR-017) | 200+ labelled prompts (grow from the prototype's 53), each declaring its required precondition state, and covering game-triggered stimuli (events, reports, turns) as well as player commands rather than mostly commands; runner executes A/B (two configs, same model/session) and writes a classified report (correct / wrong-legal / contained / rejected / pipeline-error); second annotator labels a subset blind in the Prompt Set window, agreement reported (for this gate, an AI-assisted review record stands in for the blind pass: DR-032). Methodology checklist (§4) committed to the wiki. **Passed 3 December 2026** (#150): 209 scored prompts, 118 game-triggered (56%), each declaring its state; the classified A/B on the whole set, all guards on against none, scored 184/184 on `qwen3.5:4b` and 149/149 on `qwen3.5:2b`, and every answer the guards stopped was wrong (requests 008 and 008b, findings, 30 November and 1 December); agreement with the AI record (DR-032), 55 of 58 with Maxim (kappa 0.931) and 15 of 15 with Yevhen, its three splits settled on 3 December; `docs/llm-wiki/measuring.md`; `Phase4GateTests` checks all six rules with no model. The gate report is `docs/llm-wiki/runs/2026-12-01-phase4-gate-report.md` |
 | **5. Editor tooling** | §2.7 | A developer with zero framework knowledge builds a working 3-action agent in an empty scene in < 15 min without editing framework source (actually run this test on a teammate) |
 | **6. Cloud API providers** | Proof the abstraction is real, and the path to supporting any vendor | At least one cloud provider (Gemini first — it is what the prototype measured) runs the same eval subset through `ILLMProvider` with **zero framework-code changes**: a provider class plus config, nothing more. A **provider conformance test suite** exists that any future vendor must pass, so adding OpenAI or Anthropic later is implementing an interface rather than editing the framework. Budget caps and RPM throttling enforced in code, not convention |
 | **6b. In-process provider** | `GbnfSerializer` (§2.3) + `LLMUnityProvider` — the one a player can actually run (§2.4) | A **built player executable** (not the Editor) runs agent decisions with **no Ollama and no network** — the deliverable that makes "local-first" true rather than aspirational. Also: GBNF serializer emits the same constraints as the JSON-Schema path (unit-tested against the same `DecisionSchema` fixtures); same eval subset passes within noise of the Ollama arm; LLMUnity pinned to an exact version and **not** in `dependencies` (version-defined, so users who don't want it never add OpenUPM's scoped registry); model file's license recorded in the wiki |
 | **7. Samples** | Three tiny in-package samples (`Samples~/`): minimal agent, targeted actions, custom provider | Each is tens of lines with no art; all three import cleanly via Package Manager into a blank project |
 | **8. Demo games** | `Demos/` — three near-polished games, each its own Unity project: `CompanionRPG`, `GreyBox2D`, `GreyBoxStrategy` | Each game's asmdef references **only** the framework's public assemblies — no `InternalsVisibleTo`, no copied framework code — and the game loads the package by relative `file:` path. `GreyBoxStrategy` drives a faction agent with no Transform through the same `Agent` API as a talking NPC. See §1.6 and DR-010 — this phase runs *in parallel* with 2–7, not after |
+
+From Phase 1 on, a phase's row records the day its gate passed; the lowest-numbered phase
+without one is the phase in progress. What has merged since is in the changelogs.
 
 **Demo games run alongside phases 2–8, not after them.** They are the integration test for
 every phase — start `GreyBox2D` as soon as Phase 2 produces a working decision, and let it
@@ -3347,8 +3350,10 @@ under a person's name. The first answer on the other side is the writer's, the s
 
 **Consequences.**
 - #148 and #381 count this record as the second pass, and say so. The three remaining splits (`situation_001`,
-  `situation_009`, `event_005`, all Maxim's) are still settled with Maxim, by the 8 October procedure in
-  `findings.md`.
+  `situation_009`, `event_005`, all Maxim's) are settled by the 8 October procedure in `findings.md`. *Settled
+  3 December* by the lead, without waiting for Maxim, so the phase could close (findings, 3 December):
+  `event_005` expects `none`; the two situations are retired as ambiguous (`EvalPrompt.Retired`) and rewritten as
+  `situation_059` and `situation_060`.
 - Every report of the agreement names the pass as "AI record, reviewed", next to the AI's original row,
   never as human agreement.
 - No expected answer changes because of this record until its splits are settled.
@@ -3363,6 +3368,72 @@ share 60. On our set, 73 prompts have two answers, and the pairs share 58 and 15
 suggestions, in the window's Label mode under their own name. Its agreement with the writers then becomes
 #148's figure, this record stays as a third annotator, and the `AI-Codex-reviewed` labels stay as they are,
 because first answers are never edited.
+
+### DR-034 — The Claude provider calls the Messages API over `HttpClient` with Newtonsoft, in its own assembly
+
+**Status:** Proposed, 9 December 2026, by the session building #452, for the tech lead to accept. Number 033 is
+left to the proposed Kokoro record. Asked for by the lead on 9 December: try the team's Anthropic API credits
+with Claude Haiku and Sonnet.
+
+**Context.** Hard rule 6 keeps the core to one third-party dependency, Newtonsoft (DR-009), and isolates
+every provider behind a version define or a separate package. The `claude-api` guidance says to call Claude
+through the official SDK wherever the language has one, and C# has one: the NuGet package `Anthropic`. So
+the first question is whether that SDK runs in Unity 6000.3, and what it would bring into a game. Checked
+on 9 December 2026 against `Anthropic` 13.18.0, the newest release that day:
+
+- **It targets .NET Standard 2.0** (also `net8.0` and `net9.0`), which Unity's Mono loads.
+- **It needs 13 more assemblies.** Its .NET Standard 2.0 dependency closure, read from each package's
+  nuspec, is `Microsoft.Extensions.AI.Abstractions` 10.5.1, `System.Text.Json` 10.0.13,
+  `System.Text.Encodings.Web` 10.0.13, `System.IO.Pipelines` 10.0.13, `Microsoft.Bcl.AsyncInterfaces`
+  10.0.13, `System.Net.ServerSentEvents` 10.0.1, `System.Collections.Immutable` 8.0.0,
+  `System.Diagnostics.DiagnosticSource` 8.0.1, `System.Memory` 4.6.3, `System.Threading.Tasks.Extensions`
+  4.6.3, `System.Buffers` 4.6.1, `System.Numerics.Vectors` 4.6.1 and
+  `System.Runtime.CompilerServices.Unsafe` 6.1.2. That is 14 DLLs, 15.6 MB, 13.1 MB of it `Anthropic.dll`.
+- **It compiles and works in the Editor.** In an empty 6000.3.23f1 project, with the 14 DLLs under
+  `Assets/Plugins/`, a C# 9 editor script built a request (structured output, adaptive thinking, effort
+  `low`), sent it through `client.Messages.Create` to a local stand-in server, and read the reply back:
+  `stop="end_turn" in=42 out=17`. The batch-mode log had no compile errors and no plugin warnings. The body
+  it sent was the expected JSON.
+- **IL2CPP was not tested.** This machine has the Windows Mono player only. `System.Text.Json` deserialises by
+  reflection, so managed-code stripping would need a `link.xml`, as DR-009 already notes for Newtonsoft.
+- **WebGL is out for both paths**, since both use `HttpClient`.
+
+**Options considered**
+
+| Option | Cost | Verdict |
+|---|---|---|
+| The official SDK, vendored as 14 DLLs in a separate package | None of the 14 is on Unity's registry, so `package.json` cannot declare them: they are committed loose DLLs. A project that already has any of them, such as `System.Text.Json` from NuGetForUnity, gets Unity's duplicate-assembly error, the failure DR-009 records for Newtonsoft. IL2CPP untested. In return, typed models and the SDK's own retries, which the framework turns off anyway so `RetryPolicy` (DR-026) keeps its deadline and its recorded wait | Rejected, for now |
+| The SDK through NuGetForUnity | A second package manager every user installs before the framework works. Rule 6 exists to prevent exactly that (§2.4) | Rejected |
+| **`POST /v1/messages` over `HttpClient`, with Newtonsoft, in its own assembly** | One non-streaming request and one envelope to read. About the size of `OllamaProvider`'s transport, which it copies: the retry loop, the timeouts, the error kinds, the stubbed handler for tests | **Chosen.** No new dependency, and nothing a game must install |
+
+**Decision.**
+
+| Question | Decision | Why |
+|---|---|---|
+| Where it lives | `Runtime/Providers/Claude/`, assembly `Agenerela.Claude`, namespace `Agenerela.Providers.Claude`. It references the core and Newtonsoft only, with `overrideReferences`, like `Agenerela.OpenAIImages` | Rule 6: a game that does not reference it never compiles it. The core changes in no line, which is Phase 6's test of the abstraction (§3) |
+| The transport | `HttpClient`, one per provider. The key goes in the `x-api-key` header, with `anthropic-version: 2026-10-21` | The documented header for an API key, and the current API version, the one the SDK release above sends |
+| The schema | `JsonSchemaSerializer`'s output, sent as `output_config.format` with type `json_schema`. Before sending, the provider removes two keywords outside the API's JSON Schema subset: `propertyOrdering`, which is Gemini's, not JSON Schema's, and `maxLength` (a capped parameter, DR-030), which the docs list as unsupported and which moves into the field's description as the official SDKs do | Both models answered 400 to `propertyOrdering` on 9 December 2026. They accepted `maxLength` that day, against the docs, but nothing says they hold it, so it goes in the description, where the model reads it. Should the API start enforcing it, sending it is a one-line change. Order holds without `propertyOrdering`: the API keeps schema order for required properties, and every field the framework writes is required. The cap still holds, through `SchemaLegalityGuard` and the prompt's "at most N characters" line |
+| Sampling | No `temperature`, `top_p` or seed is sent. `DecisionRequest.Temperature` and `Seed` are ignored | API version `2026-10-21` answers 400 to sampling parameters on every model, and the API has no seed. So Claude results are never greedy-decoded, and a repeat run may differ |
+| Thinking and effort | Settings, sent as given: `Effort` (`low` unless set) and `Thinking` (`ModelDefault` unless set, which sends no `thinking` field and leaves the model's own default, adaptive on today's models; or `Adaptive`, `Disabled`, `BetweenTools`). The provider never maps one to another per model | The models differ: Claude Sonnet 5.5 answers 400 to `disabled` and turns thinking off only with `between_tools`, while Claude Haiku 5.5 takes `disabled`. A per-model table in the provider would be wrong the day a model changes. Effort `low` is the fastest level every current model accepts |
+| `max_tokens` | `DecisionRequest.MaxReplyTokens` when the call sets it, else `ClaudeSettings.MaxTokens` (2048) | The API requires it, and thinking counts against it |
+| A refusal or `max_tokens` | A `ProviderResult` with whatever text arrived, never an exception. The pipeline reads it as `UnreadableReply`, and a warning names the stop reason, with the refusal's category | A reply arrived, so by `ILLMProvider`'s contract it is a result. Its text is not the schema's JSON, which the pipeline already classifies |
+| Busy | HTTP 429, 503 and 529 (overloaded) are retried under the provider's `RetryPolicy`, honouring `retry-after`. Every other status is final | DR-026's rule, with the API's own busy status added |
+| The key | Read from `AGENERELA_ANTHROPIC_API_KEY` when the provider is built, or from the variable a config names, `ANTHROPIC_API_KEY` included. It is never serialized into an asset, never put in a URL, and replaced by `[redacted]` in any server text a message quotes. A missing key fails at construction, naming the variable and the restart pitfall. In this repository it lives in the gitignored root `.env`, which `tools/live-runs/with_env.py` loads into the one process that needs it | Hard rule 1. Not the SDKs' `ANTHROPIC_API_KEY` by default, because Claude Code reads that one too: set machine-wide, it would move a developer's Claude Code sessions onto the key's API billing. The name matches `AGENERELA_OLLAMA_API_KEY` |
+| Token probabilities | Not reported: `ReportsTokenProbabilities` is false | The API returns none. So the grounding guard records `NoProbabilities`. `PromptBuilder` added the one-line target rule, as for any such provider (#107), until request 012 measured it costing Haiku 7.7 points; since 10 December 2026 it is sent only with `DecideOptions.TargetRule = On` |
+
+**Consequences.**
+- A game picks Claude as it picks Ollama: a `ClaudeProviderConfig` asset (Create → Agenerela → Claude
+  Provider), as an agent's own config, in a profile, or as the project default. Its assembly must be
+  referenced only by code that builds a `ClaudeProvider` itself.
+- `EvalRunner` treats it like any provider that is not Ollama: no residency checks, and the model taken from
+  the telemetry.
+- No streaming, no prompt caching and no batch API yet. Each one is a later lever, and none is needed for one
+  decision.
+- Phase 6's conformance suite and budget caps remain owed. This provider is one more vendor for them to cover.
+
+**What would change this.** The SDK's dependencies reaching Unity's registry or a UPM package of their own; a
+measured IL2CPP player build that runs the SDK; or a feature this provider needs that is costly to write over
+raw HTTP, such as streaming tool use.
 
 ## Appendix A — carried measurements (source: test-ai-framework prototype, Aug 2026, RTX 4060 Laptop 8GB, qwen3.5 family via Ollama)
 

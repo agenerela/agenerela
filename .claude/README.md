@@ -47,7 +47,7 @@ Note this replaces the older `includeCoAuthoredBy` key, which is deprecated.
 
 ## Permissions
 
-`permissions` in `settings.json` does two things, for everyone who runs Claude Code here.
+`permissions` in `settings.json` does three things, for everyone who runs Claude Code here.
 
 **`deny` keeps `.env` files out of reach.** Claude Code's Read tool refuses `.env` and
 `.env.local` at any depth, including `tools/comfyui/.env` with the asset server's token. This
@@ -55,8 +55,28 @@ backs hard rule 1 with a setting rather than only a sentence. It covers the Read
 shell command such as `cat`, so the rule in `AGENTS.md` still applies; `.env.example` stays
 readable, because it holds no secrets and says what to fill in.
 
-**`allow` skips the approval prompt for commands that only read.** Status, diffs, logs, pull
-requests and issues, and `tools/ci/hygiene.py`, which reads the repository and writes nothing
-unless given `--install-hook`. Anything that commits, pushes, merges or posts still asks
-first. Add your own allowances to `settings.local.json`, not here, unless the whole team
-wants them.
+**`deny` also blocks the git commands that lose work for good**: force pushes, which rewrite
+shared history, and `reset --hard`, `clean`, `checkout --`, `restore` and `stash drop` or
+`clear`, which throw away uncommitted changes. Wrong code can be reverted; these cannot. Each
+rule is written for both Bash and PowerShell. A rule matches the command as written, so it
+stops the usual slip, not a determined workaround such as `git -C . push --force`. When
+hygiene asks you to restore a `.meta` with `git checkout origin/test -- <path>.meta`, that
+form is not blocked; only `git checkout -- <path>`, which discards local changes, is.
+
+**`ask` puts the guardrails behind your approval**: `.claude/settings.json`, `tools/ci/` and
+`.github/workflows/`. These decide what counts as passing, so a change to them should never
+be a quiet side effect of making a failing check go green. Claude can still propose the edit;
+you approve it.
+
+There is no `allow` list. It used to let read-only git, `gh` and hygiene commands run without
+a prompt; auto mode now lets commands that only read run anyway, and an allow rule would skip
+auto mode's own check. Add personal allowances to `settings.local.json`, not here.
+
+## Stop hook
+
+`hooks.Stop` runs `python3 tools/ci/check.py --stop-hook` whenever Claude tries to finish.
+If hygiene or the tests that need no Unity fail, Claude gets the output and has to fix it
+before it can stop. The hook skips the run when nothing changed since the last pass, and
+gives up after three failed tries in a session, so Claude reports a problem it cannot fix
+instead of looping. It cannot run Unity's tests; those stay on the pull request checklist in
+`AGENTS.md`. See [`tools/ci/check.py`](../tools/ci/check.py).

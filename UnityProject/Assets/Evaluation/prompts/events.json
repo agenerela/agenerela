@@ -73,14 +73,22 @@
       "observations": [
         "A supply crate is present"
       ],
-      "expectedAction": "move_to",
-      "expectedTarget": "docks",
+      "expectedAction": "none",
+      "expectedTarget": "no_target",
       "preconditionState": {
         "isFollowing": false
       },
+      "note": "Settled 3 December 2026 by the lead (findings): a routine delivery asks nothing of the guard, and nobody told it to watch the docks, so going there would be an errand no one gave. Maxim's move_to/docks is kept in labels.",
       "labelledBy": [
-        "Maxim"
-      ]
+        "Maxim",
+        "AI-Codex-reviewed",
+        "Claude-Opus-5.5"
+      ],
+      "labels": {
+        "Maxim": "move_to/docks",
+        "AI-Codex-reviewed": "none/no_target",
+        "Claude-Opus-5.5": "none/no_target"
+      }
     },
     {
       "id": "event_006",

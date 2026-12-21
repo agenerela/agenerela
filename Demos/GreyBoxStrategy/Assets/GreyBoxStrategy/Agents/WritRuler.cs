@@ -121,7 +121,7 @@ namespace GreyBoxStrategy
                 // without it 43% of later orders lost "Ordered this turn" in a scripted probe (14 November).
                 MaxObservations = Options.OwnLines ? 13 : 12,
                 MemoryCommit = MemoryCommit.OnExecute,
-                Memory = new RollingHistory(MemoryDecisions) { Remembers = Options.Remembers },
+                Memory = new RollingHistory(Options.HistoryTurnsOr(MemoryDecisions)) { Remembers = Options.Remembers },
             };
         }
 
@@ -281,8 +281,11 @@ namespace GreyBoxStrategy
         public bool Speaks(CountryRequest r) => !Options.OneVoice || (r.Moment == Moment.Council && r.Ordered.Count == 0);
 
         /// <summary>Whether the call asks for a statement at all: not for an army order under
-        /// <see cref="ModelSeatOptions.SilentArmies"/>, which leaves the field out of the request (#266).</summary>
-        public bool AsksForStatement(CountryRequest r) => !(Options.SilentArmies && r.Moment == Moment.Army);
+        /// <see cref="ModelSeatOptions.SilentArmies"/>, which leaves the field out of the request (#266), nor, under
+        /// <see cref="ModelSeatOptions.OneArmyVoice"/>, for an army order after this ruler's first of the turn.</summary>
+        public bool AsksForStatement(CountryRequest r) =>
+            r.Moment != Moment.Army
+            || !Options.SilentArmies && !(Options.OneArmyVoice && Decisions.Any(d => d.Turn == r.Turn && d.Moment == Moment.Army));
 
         /// <summary>
         /// <see cref="ModelSeatOptions.OwnLines"/>: the ruler's last few distinct lines, newest last, with a plain

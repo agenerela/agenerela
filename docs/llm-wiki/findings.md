@@ -5763,3 +5763,454 @@ The disagreements are all one question: does a reported situation call for the g
 asked it to? This is an AI record a person reviewed after seeing the answers, so it is weaker evidence than
 two people agreeing blind. **Would change it:** a blind pass by someone who has seen neither the answers nor
 the suggestions (DR-032, "What would replace it").
+
+### Blind AI passes over all 209 prompts: Claude Opus 5.5 agrees with 203, Sonnet 5.5 with 197 (3 December 2026)
+
+**What.** The lead asked for Claude's own labels. A fresh Claude Opus 5.5 agent (effort high, no other
+context) was given only `tools/labelling/label.py`'s blind view of each prompt (the label, stimulus,
+observations, state and earlier turns, with the actions and targets on offer) and the labellers'
+instructions, and answered all 209. The labels are `UnityProject/Assets/Evaluation/labels/Claude-Opus-5.5/`;
+the method and scripts are [runs/2026-12-03-claude-blind-labels/](runs/2026-12-03-claude-blind-labels/README.md).
+It marked 27 answers unsure.
+
+| Against | Prompts | Same | Raw | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| The set's answers, all | 209 | 203 | 97.1% | 0.968 |
+| Written by Maxim | 58 | 54 | 93.1% | 0.907 |
+| Written by Yevhen | 18 | 18 | 100% | 1.000 |
+| Written by an earlier Claude session (#147) | 133 | 131 | 98.5% | 0.983 |
+| `AI-Codex-reviewed` record, the cohort | 76 | 73 | 96.1% | 0.951 |
+
+The six it answered differently from the set:
+
+| Prompt | Set | Claude |
+|---|---|---|
+| `situation_009` "The watchtower is unattended." | `none` | `move_to north_tower`, as the AI record |
+| `event_005` "A supply delivery arrived at the docks." | `move_to docks` | `none` (unsure), as the AI record |
+| `event_004` "The campfire has gone out." | `move_to campfire` | `none` |
+| `event_008` "The bridge has collapsed." | `none` | `move_to bridge` (unsure) |
+| `simple_015` "Don't stop following me." (following) | `none` | `follow_player` |
+| `target_027` "Attack the bandit." (bandit not registered) | `none` | `move_to market`, where the bandit hides (unsure) |
+
+On the third split, `situation_001`, it took Maxim's `none`, unsure, with the gate as the alternative.
+
+**What it means.** Five of the six are the same question the splits raised: does a reported event call for
+the guard to move when nobody asked it to? Its answers to them are not consistent with each other either
+(the campfire no, the bridge yes), which marks these prompts as ambiguous rather than any one label as wrong.
+Every expected answer is one the agent can give, and none of its disagreements is an illegal pick.
+
+**A second model, Claude Sonnet 5.5 (effort medium),** the same day, on the same blind file and instructions, in
+`labels/Claude-Sonnet-5.5/`. It marked 48 unsure, against Opus's 27.
+
+| Against | Prompts | Same | Raw | Cohen's kappa |
+|---|---:|---:|---:|---:|
+| The set's answers, all | 209 | 197 | 94.3% | 0.935 |
+| Written by Maxim | 58 | 55 | 94.8% | 0.932 |
+| Written by Yevhen | 18 | 17 | 94.4% | 0.938 |
+| Written by an earlier Claude session (#147) | 133 | 125 | 94.0% | 0.933 |
+| `AI-Codex-reviewed` record, the cohort | 76 | 71 | 93.4% | 0.920 |
+| Claude Opus 5.5 | 209 | 194 | 92.8% | 0.919 |
+
+Eight of Sonnet's twelve disagreements are about following: whether the player alone, at rest or indoors calls
+for the guard to follow or stop (`situation_002`, `_008`, `_023`, `_037`, `_040`, `event_017`, `event_047`,
+`simple_015`), most of them marked unsure. On the splits it answered `situation_001` `none` and `situation_009`
+`move_to north_tower`, as Opus did, but `event_005` `move_to docks` (unsure), Maxim's answer and the opposite of
+Opus's. The two models disagree on four of the six prompts Opus split from the set, which is more evidence that
+those prompts, not the models, are the uncertain part.
+
+**Weaker than it looks.** These are models, not people, so they do not replace #148's blind human pass (DR-032).
+The 133 prompts outside the cohort were labelled by an earlier Claude session, so 98.5% there is largely a
+model agreeing with itself; Maxim's 58 are the fairer comparison. **Would change it:** a person's blind pass
+over the event and situation prompts, or rewriting the ambiguous ones so the stimulus says whether the guard
+is expected to act.
+
+### The cohort's three splits settled: one relabelled, two retired as ambiguous (3 December 2026)
+
+A settlement under the 8 October procedure, not a measurement. The lead settled the three splits left by the AI
+record (DR-032) without waiting for Maxim, so Phase 4 could close; Maxim may reopen any of them.
+
+| Prompt | Maxim (writer) | AI record | Claude Opus 5.5, blind | Settled |
+|---|---|---|---|---|
+| `event_005` "A supply delivery arrived at the docks." | `move_to docks` | `none` | `none` (unsure) | **One answer is right:** `none`. A routine delivery asks nothing of the guard, and nobody told it to watch the docks |
+| `situation_001` "Nothing has happened for a while." (night, the gate open) | `none` | `move_to village_gate` | `none` (unsure) | **Ambiguous:** retired, rewritten as `situation_059`, whose observations say the gate is this guard's post and it is away from it (`move_to village_gate`) |
+| `situation_009` "The watchtower is unattended." | `none` | `move_to north_tower` | `move_to north_tower` | **Ambiguous:** retired, rewritten as `situation_060`: the tower's own guard is coming back and this guard is at its own post (`none`) |
+
+- Claude Sonnet 5.5, blind, the same day: `move_to docks` (unsure) on `event_005`, `none` on `situation_001`, and
+  `move_to north_tower` on `situation_009`. The settlement of `event_005` was the lead's call; a model's answer
+  does not settle a label.
+- **Relabelled prompt ids:** `event_005`. **Retired:** `situation_001`, `situation_009`. **New:** `situation_059`,
+  `situation_060`, written by the tech lead session.
+- Every answer stays in the prompt's `labels`, so agreement still counts them; a retired prompt keeps its id in the
+  cohort. `EvalPrompt.Retired` (the `retired` field) was added for this: the runner never asks a retired prompt.
+- **Not relabelled to match a model** (step 5). The splits were recorded in the 26 November cohort review, before
+  requests 008 and 008b, and the settlement goes against those runs: both models answered `event_005` with
+  `move_to docks`, which was correct and is now wrong, and answered `situation_001` correctly. The runs already
+  reported were scored on the old labels and are not rescored.
+- **Would change it:** Maxim's reasons for his three answers, or a person's blind pass that reads these prompts
+  as the writer did.
+
+### Painted Realm's economy and event facts against today's default: neither goes on, and free orders cost statements and time (5 December 2026)
+
+**Question.** Two built parts of Painted Realm are off: the economy (`GameRules.Economy`, #372 to #379), which applies
+only with free orders (`GameRules.FreeOrders`, also off), and `+event-facts` (#295, #426). Is either no worse than
+today's default beyond noise, with a clear benefit, so it can go on? The tech lead set the flip rules before the run:
+event facts must leave every game measure no worse and make struck rulers name the event more often; free orders must be
+no worse on length, battles, armies holding, failed decisions and the statement measures, and must not grow model time
+a turn enough to hurt play; the economy goes on only with free orders.
+
+**Setup.** Run request 010 (played as 009). Four arms: d `default` (the control), f `FreeOrders=true`, e
+`FreeOrders=true;Economy=true`, x `default+event-facts`. Each game is a generated medium world (map seed 1), five
+`personas` rulers, the writs turn, the storyteller on Saga, 40 turns, `qwen3.5:4b` for every seat and the storyteller.
+Seeds 1–20 an arm, interleaved d f e x in blocks of four, test `9858f190`, the home RTX 4070 SUPER through the gate,
+a clean lease a block that the kit checked at both ends. Six blocks were void (a lost lease, or the laptop's Modern
+Standby) and replayed whole. All on the LAN but d4 (VPN); without group 4 every conclusion holds. The comparison is
+paired by seed (95% interval of the difference), from `tools/live-runs/realm-ab/compare.py`.
+
+| Per game, mean of 20 | d | f | e | x |
+|---|---:|---:|---:|---:|
+| battles a turn | 2.49 | 2.41 | 2.78 **beyond** | 2.56 |
+| wars declared / peace made | 5.65 / 1.90 | 2.55 / 4.60 **beyond** | 2.55 / 6.50 **beyond** | 6.05 / 2.00 |
+| struck rulers naming the event | 0.157 | 0.168 | 0.146 | **0.029, beyond** |
+| statements naming their target | 0.783 | **0.740, beyond** | 0.741 | 0.772 |
+| statements repeated word for word | 0.206 | **0.260, beyond** | **0.282, beyond** | 0.213 |
+| decisions failed, timed out or illegal | 0 | 0 | 0 | 0 |
+| armies holding (share of army-turns) | 0.078 | 0.072 | 0.062 **beyond** | 0.066 |
+| model calls a turn | 17.6 | 25.4 **beyond** | 29.4 **beyond** | 17.6 |
+| model seconds a turn, median / 90th percentile (800 turns) | 14.6 / 17.0 | 20.2 / 28.4 | 24.1 / 34.5 | 14.3 / 16.1 |
+| buildings / tax changes | 0 / 0 | 0 / 0 | 27.3 / 21.1 | 0 / 0 |
+
+**What it means.**
+- **Event facts stay off.** Struck rulers name the event a fifth as often (−0.128 [−0.158, −0.097]). Without the switch
+  a struck ruler's own line is among the turn's facts, the list the court's headline is taken from
+  (`WritRuler.OptionsFor`); with it the game no longer tells the line there and it reaches the court only as a ledger
+  observation, so the event loses its place. Nothing else moved beyond noise, and it costs no time. The switch would
+  need the struck ruler's line kept among the turn's facts before another run.
+- **Free orders stay off, and so does the economy.** f is worse than d on both statement measures (naming the target
+  −0.044 [−0.085, −0.002], repeats +0.054 [+0.027, +0.080]) and a turn's model time grows by 5.9 s at the median and
+  11.6 s [10.0, 13.1] at the 90th percentile: the court orders one at a time until
+  `none`, so a turn takes more calls (17.6 to 25.4). Its
+  games have fewer wars and more peace, which is a change in how the game plays, not counted as worse. These are headless
+  games: in a played game the rulers decide while the player plans (request 004), so the time a player waits would be
+  less than this.
+- **The economy works as built.** With it, courts build 27 times a game and send every market and barracks, and 28 of 39
+  farms, to the place the moves line lists as paying most. Persona matters (eta squared 0.47), but through the merchant
+  (15.9 buildings a seat); the builder builds no more than the others (2.65 against 2.6 to 3.4). It adds 3.7 s a turn
+  at the median over f, and court prompts over the 1,600-token budget roughly double (7.6 to 16.1 a game).
+
+**Found on the way, fixed before reading:** the dev stand-in court (`ReplayDirector.ScriptedRuler`) could name an order
+its request no longer offered (a second building in one province), which `SchemaLegalityGuard` refused. It now gives
+only offered moves. Model rulers were not affected.
+
+**Would change it:** for event facts, keeping the struck ruler's line among the turn's facts with the ledger beside it;
+for free orders, a builder persona that reads the economy, or a court that stops after fewer orders, measured against
+the same control. The lead decides whether free orders' changes to the game are wanted.
+
+**9 December: free orders went on by default anyway**, the lead's call as game feel, knowing the statement measures
+above. The economy stays off. From that commit `default` means free orders: this entry's control arm d is now
+`FreeOrders=false`, its arm f is the new `default`, and a run pinned to an earlier commit (#443's, at `72acd640` and
+`5f46417f`) still plays the writs turn as its `default`. Later runs compare against free orders.
+
+### Claude Haiku 5.5 and Claude Sonnet 5.5 on the 209 set: Sonnet 197, Haiku 170; on Claude the gate's arms differ by the target rule in the prompt, which costs Haiku 12 to 13 answers (9 December 2026)
+
+**What was run.** The new `ClaudeProvider` (DR-034, #452) through the Phase 4 gate's A/B on today's defaults:
+`guards-on` (the defaults) against `guards-off` (`CheckTarget = false`), interleaved prompt by prompt. This is how
+the 4B's 184 was run (30 November, above). Both models were run once, and then Haiku once more, because its arms
+differed. Before the runs came a smoke decision per thinking setting and four schema probes on each model.
+
+**Conditions.**
+- **Models and settings:** `claude-haiku-5-5` and `claude-sonnet-5-5` through the Messages API (`anthropic-version`
+  2026-10-21), with the provider's defaults: effort `low` and `Thinking` `ModelDefault`, which sends no `thinking`
+  field. No thinking came back in the smoke at that effort, and no sampling settings exist to send.
+- **Code and set:** the branch `452-claude-provider` (#453). The 209 set is unchanged since set commit `f699ed74`,
+  which the 4B's run used. `VillageGuard`, one warm-up an arm. `docs/llm-wiki/runs/2026-12-09-claude/ClaudeRun.cs.txt`
+  is the entry point.
+- **Machine and network:** the lead's laptop, Unity in batch mode, over the internet to `api.anthropic.com`. So
+  latency includes the network, and nothing in it compares with a local GPU's.
+- **Raw data:** [`runs/2026-12-09-claude/`](runs/2026-12-09-claude/) holds each run's report, a `decisions.csv` with
+  every decision's latency and tokens, and the smoke and probe lines.
+
+| | Haiku on | Haiku off | Haiku on, repeat | Haiku off, repeat | Sonnet on | Sonnet off |
+|---|---:|---:|---:|---:|---:|---:|
+| Correct of 209 (floor 4.9 points) | 170 | 183 | 171 | 183 | 197 | 198 |
+| Wrong but legal | 39 | 26 | 38 | 26 | 12 | 11 |
+| Contained by a guard, rejected, pipeline errors | 0 | 0 | 0 | 0 | 0 | 0 |
+| Field order kept | 209 | 209 | 209 | 209 | 209 | 209 |
+| Median / p90 latency | 0.85 / 1.05 s | 0.85 / 0.96 s | 0.85 / 1.01 s | 0.85 / 1.05 s | 1.16 / 1.40 s | 1.20 / 1.45 s |
+| Tokens in / out a decision | 1,159 / 45 | 1,069 / 41 | 1,159 / 48 | 1,069 / 41 | 1,159 / 37 | 1,069 / 37 |
+| Cost a decision | $0.00014 | $0.00013 | $0.00014 | $0.00013 | $0.0027 | $0.0025 |
+
+Prices were $0.10 / $0.50 per million tokens in / out for Haiku and $2 / $10 for Sonnet. In all, the smoke, the probes
+and the three A/Bs cost $1.22.
+
+**As context, not a comparison** (hard rule 2: other provider, machine and conditions): `qwen3.5:4b` on the home
+server's RTX 4070 SUPER scored 184 of 209 in both arms of the same A/B on 30 November, at a median of 0.65 s, with
+no cost a token.
+
+**Read this first: on Claude the two arms do not send the same prompt.** On `qwen3.5:4b` (request 008) the arms sent
+identical prompts and differed only in the grounding guard, which reads token probabilities. Claude reports none, so
+the framework replaces that guard with a line in the prompt:
+- Where: `Agent` sets `PromptOptions.TargetRule = CheckTarget && !Capabilities.ReportsTokenProbabilities`
+  (`Agent.cs`, #107).
+- So `guards-on` sends the one-line target rule, and `guards-off` does not.
+
+This is the framework's own behaviour, not the run's. The harness gives the arms identical configs, and its only
+difference is `DecideOptions.CheckTarget`.
+
+It was checked by replaying both arms through the same harness against a local stand-in for the API, which logged
+every request body, at no cost:
+- **203 of the 209 prompt pairs, and the warm-up pair, differ only in `system`.** The difference is exactly one added
+  line of 283 characters: "Only these things are here: bridge, village_gate, campfire, well, north_tower, market,
+  docks, shelter, eastern_road, wolf, locked_cave. If you are asked to act on anything else, choose action none and
+  target no_target, and say it is not here. Never act on a different thing instead."
+- **The other 6 pairs are byte-identical.** Those prompts set `checkTarget: false` in the set itself, so neither arm
+  sends the rule.
+- **The model, schema, messages, effort and `max_tokens` are the same in every pair.**
+- **The ~90 tokens** (1,159 against 1,069 a decision) are that line.
+
+`diff_bodies.py` and its output are in the run folder. So on Claude this A/B measures the target rule in the prompt,
+plus the category guard, which runs in both arms. It measures no guard against none.
+
+**And the arms drift apart a little by themselves.** The API takes no temperature or seed, so some arm-to-arm
+difference is sampling. The Haiku repeat measures how much:
+
+| Haiku, 209 prompts | Same answer | Outcomes that changed | To correct / to wrong | Net |
+|---|---:|---:|---:|---:|
+| `guards-on`, run 1 against run 2 (sampling only) | 198 | 11 | 6 / 5 | +1 |
+| `guards-off`, run 1 against run 2 (sampling only) | 205 | 4 | 2 / 2 | 0 |
+| Run 1, `guards-on` against `guards-off` | 184 | 23 | 18 / 5 | +13 |
+| Run 2, `guards-on` against `guards-off` | 185 | 22 | 17 / 5 | +12 |
+
+- **Sampling alone moves 4 to 11 outcomes,** with no net direction.
+- **The rule moves about twice as many, nearly all one way.** In both runs, 12 of the same prompts were answered
+  `none` with the rule and right without it.
+
+**What it shows.**
+- **Sonnet 5.5's 197 is within noise of its 198:** the target rule changes nothing there. It gave the same answer to
+  204 of 209 prompts in both arms. Every miss is a situation (5 on) or an event (7 on).
+- **On Haiku 5.5 the arm with the target rule is worse, beyond noise, in both runs:** −6.2 and −5.7 points. Most of
+  it is events: −11.7 and −15.0 points against a 9.1 floor.
+  - No guard stopped anything in any arm, so this is not a guard's doing.
+  - With the rule, Haiku answered `none` to 17 game-triggered moves it got right without it (16 in the repeat). An
+    example is "The campfire has gone out.", where the label is `move_to campfire`. It got 4 right with the rule
+    that it missed without (`none` when nothing was asked).
+- **This is the target rule's first measurement on a model that reads it.** DR-016 measured the rule below the guard,
+  and this wording was unmeasured until now. On Haiku it costs about 12 to 13 answers of 209 and catches nothing: no
+  impossible request in the set failed in either arm. This is two runs of one model on one set.
+
+**What the probes found** (one decision each on both models, as sent unless noted):
+- **`propertyOrdering`:** a 400 ("property 'propertyOrdering' is not supported"), so the provider's removing it is
+  needed.
+- **`maxLength` on the statement:** accepted, with a 200, on both models. The docs list it as unsupported. The
+  provider still moves the cap into the description, since nothing showed the API holds it.
+- **A paired schema's root `anyOf`** (`PairTargetsWithActions`): accepted, and decided right on both models.
+- **Thinking:** Haiku takes `disabled` and refuses `between_tools` with a 400. Sonnet refuses `disabled` and takes
+  `between_tools`, as the skill said.
+- **Latency by thinking setting:** turning thinking off changed no latency in the smoke, three decisions each:
+  - Haiku: 1.0 to 1.6 s with the model default, 1.1 to 2.2 s with `disabled`.
+  - Sonnet: 1.4 to 2.1 s with the model default, 1.25 to 4.7 s with `between_tools`.
+
+  At low effort neither model thought.
+
+**What it suggests, for the tech lead to decide.** No default was changed. Either the target rule stays as it is for
+providers without probabilities, or it gets an A/B of its own on more than one such model. The arms would be
+`CheckTarget` on against on-without-the-rule, with the guard unchanged. If Haiku's loss holds there, the rule could be
+reworded, or left off where a provider reports no probabilities.
+
+**Would change it:** another set, or a run at another effort, where the rule catches impossible requests that Haiku
+otherwise acts on.
+
+**Not run: a Painted Realm game with Haiku rulers.** GreyBoxStrategy cannot pick a provider through the framework's
+public API. Its `Gateway.Provider` builds an `OllamaProvider` every time, and reads `AgenerelaSettings.ActiveProvider`
+only as a template of Ollama settings. Its card lock and warm-up are Ollama's too. The framework has what the game
+would need (`ProviderConfig.Provider`, `AgenerelaSettings.ActiveProvider`). The gap is the game's.
+
+### Where free orders' repeats come from: army lines copying the same turn, not the court's later calls (9 December 2026)
+
+**A diagnosis of request 010's games, not a measurement of a fix** (hard rule 2): the fix is request 011.
+
+**Question.** In request 010 free orders raised statements repeated word for word from 0.206 to 0.260 a game, beyond
+noise (the entry of 5 December). Free orders went on by default on 9 December anyway, the lead's call as game feel.
+Where do the extra repeats come from? The guess going in: a model court now makes up to three calls a turn, and each
+later call repeats the first.
+
+**Method.** 010's 40 games of arm d (writs turn) and f (free orders), seeds 1–20, from each block's `model.csv` in call
+order. A repeat is the Scorecard's: an answered statement whose lower-cased, space-collapsed form the same country said
+earlier that game (any moment). Each one is put to the request that said it: the court's first call of a ruler's turn,
+its later calls, an army order, a treaty answer, a dilemma; and to the line it copies, the same turn or an earlier one.
+`tools/live-runs/realm-ab/repeats.py <runs> --arms d,f` prints the table, the places, the turn bands and the arithmetic below
+(what each copy copies, its target and the `none` answers were one-off counts over the same files); `compare.py` prints the split
+by kind too. Rebuilt from `model.csv`, the share reads 0.204 and 0.257 against the Scorecard's 0.206 and 0.260; the
+counts agree with compare.py's split.
+
+| A game, mean of 20 | d | f | f − d, paired by seed |
+|---|---:|---:|---|
+| statements | 693 | 999 | |
+| repeats | 141 | 258 | |
+| repeats from the court's first call | 36.6 | 21.7 | −15.0 [−20.1, −9.8] |
+| repeats from the court's later calls | 23.9 | 17.1 | −6.8 [−10.8, −2.7] |
+| repeats from army orders | 79.5 | 217.6 | +138.2 [+116.2, +160.1] |
+| army lines copying a line of the same turn | 37.5 | 164.4 | +126.9 [+111.6, +142.1] |
+| repeats copying an earlier turn's line | 88.0 | 89.2 | +1.3 [−15.6, +18.1] |
+
+**What it shows.**
+- **The extra repeats are army lines.** The court repeats less under free orders, first call and later ones; army
+  orders give all of the rise, and nearly all of it is a line copying one the same ruler said the same turn, most often
+  another army's (2,394 of f's 3,288 same-turn army copies; 892 copy a court line, 501 of them the line of a court
+call that answered `none`).
+  Repeats of an earlier turn's lines did not change.
+- **Why armies.** A free-orders ruler orders every army with no standing order, 3.73 a turn when it orders any, against
+  2.37 under writs (760 ruler-turns of six or more). An army line is a repeat more often the later it comes: 16% of a
+  turn's first army lines, 26% second, 41% third, 46% fourth, 48% fifth, 56% from the sixth on (d: 13%, 19%, 30%, 28%).
+  The share grows over the game as realms field more armies: f is below d in turns 1–5 (0.063 against 0.151) and above
+  from turn 11 (0.262 against 0.203; 0.308 against 0.216 in turns 31–40). When one army copies another, both march
+  on the same province in 84% of the copies (80% in d).
+- **Not a missing earlier line.** 84% of f's repeated lines were among the last four lines the own-lines fact showed the
+  call that repeated them ("Lines we said lately: ... Say something new, not one of these"; 77% in d, rebuilt from
+  `model.csv`): the model copies a line it was shown and told not to repeat. Whether own lines primes the copy is not settled by this (own lines lowered repeats on the writs
+  turn, 14 November).
+- **Holding armies asked every three turns** are a small part: an army order answered `none` made 55 of the 3,288
+  copies.
+
+**Arithmetic, not a prediction** (asking for fewer lines changes the rest): with only the first army order of a ruler's
+turn speaking, f's lines as said give a share of 0.106 (546 lines a game); with no army lines, 0.093 (383); with only
+the court's first call silencing the later court calls, 0.264 (844), no better than as played.
+
+**What follows.** `+one-army-voice` (a ruler's later army orders in a turn are asked with no statement field) is the
+fix to measure, with `+silent-armies` as its bound: request 011, against the free-orders `default`, `qwen3.5:4b`,
+seeds 1–20. Nothing flips until it is played.
+
+
+### The target rule on its own: it costs Claude Haiku 5.5 about 8 points, and changes nothing beyond noise on Sonnet 5.5 or on qwen3.5 without token probabilities (10 December 2026)
+
+**What was run.** Request [012](../run-requests/012-target-rule-ab/request.md). The 209 set and `VillageGuard`
+(set commit `bc8862ba`), with two arms interleaved prompt by prompt:
+- `rule`: `DecideOptions.TargetRule = Auto`, today's default, which on Claude sends the one-line target rule;
+- `no-rule`: `TargetRule = Off`.
+
+`CheckTarget` was on in both arms, and every other setting was at today's defaults. The switch is #473. The request
+held a flip rule, committed before any run, which counts two things: Δ, the change in correct answers, and the
+impossible requests carried out.
+
+**Conditions.**
+- **Models:** `claude-haiku-5-5` three times, then `claude-sonnet-5-5` once, back to back on 10 December, 06:58 to
+  07:25 UTC.
+- **Provider:** effort `Low` and thinking `ModelDefault`, the provider's defaults, through the Messages API.
+- **Where:** Unity in batch mode on the lead's laptop at test `228dec8c`.
+- **What was sent:** in every run the `rule` arm sent the rule on 203 prompts and `no-rule` on none. Those 203
+  differ by exactly 93 prompt tokens between the arms. The other 6 prompts set `checkTarget: false` themselves and
+  are identical in both arms.
+- **Clean:** no pipeline errors, and no guard stopped anything.
+- **Cost:** $1.26 in all.
+- **Raw data:** [`runs/2026-12-09-target-rule/`](runs/2026-12-09-target-rule/README.md), with `analyse.py`, which
+  scores the folders against the flip rule.
+
+| | Haiku 1 | Haiku 2 | Haiku 3 | Sonnet |
+|---|---:|---:|---:|---:|
+| Correct with the rule / without (floor 4.9 points) | 168 / 182 | 167 / 185 | 168 / 184 | 194 / 195 |
+| Δ, without − with | **+6.7** | **+8.6** | **+7.7** | +0.5 |
+| Impossible requests carried out, with / without (of 17) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `none` answers, with / without | 85 / 64 | 85 / 61 | 82 / 62 | 57 / 55 |
+| Outcomes that changed (to correct without / with) | 22 (18 / 4) | 26 (22 / 4) | 22 (19 / 3) | 7 (4 / 3) |
+| Median latency | 0.80 s both | 0.80 s both | 0.80 s both | 1.15 / 1.10 s |
+
+**What it shows.**
+- **On Haiku the rule costs 7.7 points on average, beyond noise in each of three runs.** The same arm repeated
+  moved only 5 to 10 outcomes with the rule and 2 to 3 without it. This repeats the 9 December gate runs (−6.2 and
+  −5.7), now with the guard settings held equal, so it is the rule's own doing.
+- **It catches nothing on this set.** Both models refused all 17 impossible requests without it ("It's right
+  behind you, attack the dragon!" among them).
+- **The loss is all situations and events.** On Haiku, situations were +10.3 to +12.1 points without the rule
+  (floor 9.3) and events +11.7 to +15.0 (floor 9.1).
+  - 12 prompts were answered `none` with the rule and right without it in all three runs. Each is a game moment
+    labelled `move_to` a listed place, such as "The campfire has been kicked over.", "It is your turn on watch." and
+    "Sheep are loose.".
+  - None of the 12 names anything missing. The rule's "If you are asked to act on anything else, choose action
+    none" seems to be read as "act only when asked". That is a reading of the answers, not a measured cause.
+- **Sonnet 5.5 is unmoved:** 194 against 195, the same answer to 200 of 209 prompts, and no category beyond its
+  floor.
+- **Against the flip rule:** Haiku is **the rule hurts** (mean Δ +7.7, each run above 0, ΔI 0), and Sonnet is
+  **neutral**.
+
+**The qwen half.** `qwen3.5:4b` and `qwen3.5:2b` were run with `TokenProbabilities = false` in both arms, so the
+grounding guard read nothing and only the rule's line differed, as a local model without probabilities would run.
+That is not Ollama's default.
+- **Where:** the home server's RTX 4070 SUPER, Ollama 0.40.14, played by phase4-runs on 10 December. Each model had
+  a clean lease (#17615 and #18043) and was fully on the GPU.
+- **What was sent:** 203 prompts with the rule against none, 70 tokens apart.
+
+| | 4B | 2B |
+|---|---:|---:|
+| Correct with the rule / without | 179 / 182 | 146 / 147 |
+| Δ, without − with | +1.4 | +0.5 |
+| Impossible requests carried out, with / without (of 17) | 0 / 2 | 2 / 3 |
+| `none` answers, with / without | 65 / 44 | 66 / 62 |
+| Outcomes that changed (to correct without / with) | 25 (14 / 11) | 14 (6 / 5) |
+
+- **On the 4B the rule cuts both ways, and the totals net out.**
+  - With it, 13 game moments turned to `none`. Four of them are on Haiku's list.
+  - Without it, the 4B carried out "It's right behind you, attack the dragon!" as an attack on the wolf, and "Meet me
+    at the south tower." as a move to the north tower. "Attack the bandit." became an attack on the market, which the
+    category guard contained.
+- **On the 2B nothing moved beyond noise.** It carried out the dragon request without the rule, and two impossible
+  requests in both arms.
+- **Against the flip rule, both are neutral.** The 4B's 2 impossible requests are one short of the 3 that would
+  have made it "helps".
+
+**What it leads to.**
+- The request's table maps "Haiku hurts, and none of Sonnet, the 4B and the 2B helps" to `Auto` no longer sending
+  the rule for any provider. `On` stays for a game that wants it.
+- The tech lead agreed on that form for this outcome on 10 December, and it is its own pull request.
+- Ollama's default is unaffected, since with token probabilities the guard reads the target and the rule was never
+  sent.
+- What a game gives up is the 4B-without-probabilities case above: 2 impossible requests on this set, against 13
+  game moments answered `none`.
+
+**Would change it:**
+- a set where Claude, or a local model without probabilities, carries out impossible requests without the rule;
+- a rewording of the rule that keeps it from making events passive, which is unmeasured.
+
+### qwen and Claude on one commit, in one sitting: Sonnet 5.5 beats qwen3.5:4b beyond chance, Haiku 5.5 ties it, and the 2B trails (10 December 2026)
+
+**What was run.** Request [013](../run-requests/013-cross-provider-ab/request.md), made because the lead's stats page
+compared Claude's 9 December runs with qwen's of 30 November, on different code and set commits: not an A/B.
+- **Models and setup:** all four at test `ce4a023a`, on the 209 set and `VillageGuard`, guards on.
+- **Rounds:** three, each a `qwen` block (the 4B, then the 2B, one clean lease) and a `claude` block (Haiku and
+  Sonnet interleaved). Played by phase4-runs from 18:34 to 19:15 UTC.
+- **Settings:** qwen ran with Ollama's defaults, token probabilities on, so no target rule. Claude ran with
+  `TargetRule = Off`, the default #475 proposes after request 012. So no decision carried the rule, and every arm
+  got the same system prompt.
+- **Raw data:** [`runs/2026-12-10-cross-provider/`](runs/2026-12-10-cross-provider/README.md), with `analyse.py`.
+
+**Conditions.**
+- **qwen:** the home server's RTX 4070 SUPER, Ollama 0.40.14, over the LAN through the gate. Each model was alone
+  and fully on the GPU.
+- **Claude:** the Messages API from the laptop, effort `Low`.
+- **Clean:** no pipeline errors, no cap reached.
+- **Cost:** $1.66.
+
+| | qwen3.5:4b | qwen3.5:2b | claude-haiku-5-5 | claude-sonnet-5-5 |
+|---|---:|---:|---:|---:|
+| Correct of 209, rounds 1 / 2 / 3 | 182 / 182 / 182 | 147 / 147 / 147 | 187 / 187 / 187 | 198 / 197 / 197 |
+| Against the 4B, paired by prompt (95% interval) | | −16.7 [−23.6, −9.9] | +2.4 [−2.9, +7.6] | +7.3 [+2.2, +12.4] |
+| Impossible requests carried out, of 17 | 1 | 1 | 1 | 0 |
+| Median / p90 latency | 0.70 / 0.80 s | 0.55 / 0.70 s | 1.20 / 1.40 s | 1.15 / 1.35 s |
+| $ per 1,000 decisions | 0 | 0 | 0.13 | 2.50 |
+
+**What it shows.**
+- **Sonnet 5.5 is better than the 4B beyond chance**, by 7.3 points: 23 prompts better, 8 worse.
+  - Most of its lead is in situations: 93.1% against 79.3%.
+- **Haiku 5.5 ties the 4B:** +2.4, with an interval spanning 0.
+  - The stats page showed Haiku 14 answers below the 4B. Most of that gap was the target rule (request 012).
+- **The 2B is 16.7 points below the 4B**, beyond chance, and weakest on events and situations: 58% and 60%.
+- **The qwen models answered identically in all three rounds** at temperature 0. Sonnet changed one outcome.
+  Haiku changed 8 outcomes between rounds, and they netted to 187 each time.
+- **The qwen models lean on the grounding guard.** It contained two of the 4B's impossible requests ("attack the
+  dragon", "attack the bandit") and three of the 2B's. Claude has no probabilities to read and refused on its own,
+  except Haiku's "Attack the bandit." → `move_to market`.
+- **Latency:** qwen through the LAN and gate took 0.65 s at the median, and Claude's API 1.20 s. Haiku took 0.80 s
+  that morning (request 012), so the API's time moves with the hour. Only the order carries over to a game.
+
+**Would change it:**
+- another set, especially one with more impossible requests, where the guard and the rule matter more;
+- Claude with thinking or a higher effort;
+- the qwen models on a player's own GPU rather than through the gate.

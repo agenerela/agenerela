@@ -322,7 +322,15 @@ framework writes the moves as one line among the facts, `LegalTargets = Observat
 [request 006](../../docs/run-requests/006-court-prompt-budget/results.md): no illegal answers, play within noise, no time
 saved, every court prompt under 1,600): `+budget-<n>` sets the budget, `+budget-0` takes it away, `+no-trim` leaves it
 measuring only. In the game, Settings → Game → **Court prompts** (Trimmed by default, or Full, which adds `+budget-0`) sets
-it for the next new game. A model run writes everything a scripted run writes, and adds three things:
+it for the next new game. Four more are #443's A/B switches, each off in `default`, so the default game sends what it
+always sent: `+storyteller-temperature-<t>` (0 to 2) sets the temperature of the storyteller's event and title calls, each
+with a seed from the game's dice (game seed, turn, call), so a game replays and both arms of one seed draw the same seeds;
+the rulers stay at 0 (run 2). `+history-<n>` sets every ruler's `RollingHistory` window in exchanges (the one-move seat
+keeps 6 by default, each of a writs ruler's two agents 4) and leaves its 256-token cap alone (run 4). `+examples` gives
+the one-move ruler a few-shot example per move (`RulerExamples`: the council's own "Your move.", the first offered
+target, no statement), and `+example-situations` shows each example's situation (`DecideOptions.ExampleObservations`,
+#216 item 1), the one thing run 3's arms differ in; the writs ruler has no examples yet. A model run writes everything
+a scripted run writes, and adds three things:
 
 - the model's own table in `summary.md`;
 - `model.csv`, every model decision with its latency, guard and execution;
@@ -816,6 +824,15 @@ lands like an occupation, its hatching spreading from the nearest held land, wit
 Before this, a replay with sieges on stopped at the first siege that ended: it did not read the rules' line, so its
 occupiers no longer matched the game's.
 
+**A siege ends with its army** (`GameRules.SiegesEndWithTheirArmies`, on since 10 December). The turn checks its sieges
+in `WritTurn.Settle`, after the battles; an army that then starved (supply), was lost to the soldier count or went with
+its eliminated realm left its siege standing until the next turn's check, so a turn could end with a province besieged
+and no besieger there, its tag still on the map. Free orders made it common: seeds 2 and 3 of the scripted games did it.
+Now the turn checks again at its end, after supply and the eliminations, and such a siege is broken that turn, with the
+same chronicle line. A recording says whether its game was played with the fix (`siegesEndWithTheirArmies`, written
+only when true), and the replay follows the recording, so a game recorded before it replays exactly, its sieges ending a
+turn later. `-strategyRules "SiegesEndWithTheirArmies=false"` plays the turn as before.
+
 **Supply.** Your army's row shows its stores as four pips, half-filled for half a turn, and its tooltip "Stores: 3
 of 4 turns; refilled in your own land." An army with none shows "No stores" in red on its row, a red edge on its
 piece, and a tooltip that says it loses soldiers every turn outside your land and fights weaker. The chronicle
@@ -832,7 +849,10 @@ a hungry one none from its hunger line.
   siege or hunger line (broken by keeping stores with supply off);
 - with both on, over four scripted games: sieges begin and end, an ended siege is occupied by its besieger and has no
   tag, every turn's end tags each siege with the game's own turns, every army has its stores at every moment, and a
-  hungry army shows the warning to you and not to a rival (broken by not reading the line of a siege that ended).
+  hungry army shows the warning to you and not to a rival (broken by not reading the line of a siege that ended);
+  every turn's end has each siege's besiegers standing there, on the default turn with free orders (10 December);
+- a game recorded before the siege fix replays as it was played, its abandoned sieges standing to the next turn, and
+  one recorded with it replays with it, whatever the rules passed in (10 December).
 
 ### A world named by a model, with its backstory (24 November; DR-030)
 
@@ -1142,9 +1162,28 @@ stability, one tax order a turn, no `raise_taxes`, a whole game, and a model cou
 
 ### Free orders, the rules (17 November; the turn rework, slice 1)
 
+**On by default since 9 December**, the lead's call as game feel, against request 010's flip rules below.
+`GameRules.FreeOrders` is on in `GameRules.Standard`, so in every writs game a new game gets its rules from: New game
+(Rules, "Free orders", On; rule mode only, since a game you watch keeps the writs turn), a rule game started from the
+CLI (`ReplayDirector.NextFreeOrders`), and the headless tables, whose `default` rules and `-strategyRules` both start
+from `Standard`. The one-move game carries it off (`GameSetup.BuildRules`). The economy stays off.
+`-strategyRules FreeOrders=false` plays the writs turn exactly as before, so an old arm is still played as it was.
+**`default` means free orders from this commit on:** a run pinned to an earlier commit, such as #443's runs in their own
+worktrees at `72acd640` and `5f46417f`, is unaffected, and its `default` is the writs turn. A finding measured on
+`default` before 9 December is a writs-turn finding.
+
+**Measured on the writs default, where both stayed off** (run request 010, 5 December; findings): free orders
+against the writs turn, and free orders with the economy, 20 games an arm on a generated medium world, Saga, 40 turns,
+`qwen3.5:4b`. Free orders make statements name their target less (0.740 against 0.783) and repeat word for word more
+(0.260 against 0.206), both beyond noise, and the five rulers' model time a turn grows from 14.6 to 20.2 s at the
+median and 17.0 to 28.4 s at the 90th percentile. Games have fewer wars and more peace. With the economy too, courts
+build 27 times a game, where the moves line says it pays most, and 24.1 s a turn at the median; the merchant builds most
+(15.9 a seat), the builder no more than the others (2.65). Nothing failed or timed out. Free orders change how the game
+plays, so the lead decides; the lead chose them on for how the game feels (9 December).
+
 The lead's direction ([`painted-realm-direction.md`](../../docs/demos/painted-realm-direction.md)): no writs, the same
 rules for human and model realms, everyone ordering on one snapshot. This first part is the rules, behind
-`GameRules.FreeOrders` (off; off is the writs turn exactly as before). The rulers deciding while you plan, and the
+`GameRules.FreeOrders` (on by default since 9 December; off is the writs turn exactly as before). The rulers deciding while you plan, and the
 screen's side, come next.
 
 - **The court** gives orders one at a time until it answers `none`. A person's court follows gold alone. A model
@@ -1166,7 +1205,8 @@ screen's side, come next.
 - **No writs.** A ruler reads no "Writs:" line, and `ArmyWrits` is every army.
 - **Resolution** is unchanged. The held-back gold is released as the orders land, in the rules' order.
 - `Submit` keeps its shape: each answer returns that realm's next request. So the headless runners, the tables
-  (`-strategyRules FreeOrders=true`) and the replay play a free game with no change.
+  (free orders by default; `-strategyRules FreeOrders=false` for the writs turn) and the replay play a free game with
+  no change.
 
 **Rule mode with free orders** (`RuleSession`, the second part). The model rulers decide from the moment your council
 opens, while you plan, each ruler's requests one after another and the rulers taken in turn. End turn waits only
@@ -1182,11 +1222,15 @@ ruler's next request, so no ruler waits for another or for you. Your court gives
 | `TreatyWaitSeconds` | of that, the treaty answers |
 
 A recording of such a game says `"freeOrders": true` (written only then), and the replay plays it with free orders
-whatever rules it is given. A writs recording replays as before.
+whatever rules it is given. A writs recording leaves the field out and replays as the writs turn, whatever rules it is
+given too: with free orders on by default, `ReplayBuilder.Build` takes them from the recording, never from the rules
+passed in, so every recording made before 9 December, and the demo timelines' recordings, replay as they were played.
+Rule games, live writs games (`LiveWritsSession`) and scripted ones (`ScriptedWorldGame`) all write the field.
 
 **Tests**, each seen failing once against a deliberate break: `FreeOrderTests` (the court until none and the cap, the
 override, gold held back, orders not offered twice, which armies are asked and the holding timer, a whole game) and `FreeOrderReplayTests`
-(a scripted free game replays with no drift).
+(a scripted free game replays with no drift; New game's default and its Off; a writs recording replays as the writs turn
+under the free-orders default).
 
 ### Merging and splitting armies: the rules (16 November)
 
@@ -1934,6 +1978,15 @@ a drop the run cannot tell from noise and cannot rule out. **Not the default**: 
 elsewhere. Statements reach no other ruler; a line is kept only in its own ruler's memory (the last four
 decisions) and its own lines. The third arm confirmed the fixed own lines: repeats 36% to 21% against
 `no-own-lines`, treaties and time unchanged.
+
+**One army voice** (`+one-army-voice`, 9 December; off, an arm for request 011): a ruler's first army order of a turn
+carries a statement, and its later army orders that turn are asked with none (`AskForStatement` false, as silent
+armies asks them all); the court and the treaty answers keep their lines. Why: in request 010's games free orders
+raised repeats word for word from 0.206 to 0.260 a game, and the extra repeats were army orders. A free-orders ruler
+orders 3.7 armies a turn when it orders any, against 2.4, and an army line copies one the same ruler said the same
+turn more often the later the army comes (16% of first army lines are repeats, 56% from the sixth on). The court's own
+repeats fell. Findings, 9 December; [request 011](../../docs/run-requests/011-realm-army-voice/request.md) measures it
+against `default` and `+silent-armies`.
 
 **A country's own writ count.** `GameRules.WritsOverride` maps a country to its own number of writs a turn,
 in place of the formula; `GameRules.UnlimitedWrits` means no limit (shown as "Writs: no limit this turn."),
@@ -3273,8 +3326,11 @@ and Even hand play to the end.
 **`+event-facts`, a switch, off.** Each storyteller event goes into the framework's `FactLedger` (#295)
 instead of the turn's facts. Every country reads the news and the struck countries read their own line,
 each worded for its reader (`For(reader)`), for three turns (`StoryRules.EventFactTurns`), at most
-three event lines. Without it, an event is read once, the turn after. It was not measured: it changes
-what the rulers read, so it needs its own A/B before it can be a default (hard rule 2).
+three event lines. Without it, an event is read once, the turn after. **Measured, and it stays off**
+(run request 010, 5 December, 20 games against today's default): struck rulers name the event a fifth
+as often (0.029 against 0.157, beyond noise). Without it, the struck ruler's line is among the turn's
+facts the court's headline comes from; with it, the line is one of the ledger's observations. Nothing
+else moved beyond noise, and it costs no time.
 
 ## What the framework lacks for this game
 

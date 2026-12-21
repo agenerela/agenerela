@@ -142,6 +142,7 @@ wait 0.3
 
 # ---- 6: war ----
 chapter "6 · WAR" "Turns 14 to 19, fast"
+map fit time=0.8
 turn 14
 speed 16
 play
@@ -236,5 +237,5 @@ map fit time=0.9
 hide-cursor
 clear-chapter
 wait 0.6
-title "All of this is Agenerela." "Rulers, advisor, storyteller, pictures, memory and guards, all from one Unity package. Register your actions, describe your agents, and the framework does the rest." "Add the package  →  mark actions with [AgentAction]  →  await DecideAsync, then Execute" time=8
+title "All of this is powered by Agenerela." time=7
 fade out time=1

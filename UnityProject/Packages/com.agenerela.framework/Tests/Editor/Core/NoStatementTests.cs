@@ -131,9 +131,11 @@ namespace Agenerela.Tests
             fake.Capabilities = new ProviderCapabilities { ReportsTokenProbabilities = false };
 
             var asked = Marshal(fake);
-            await Fixtures.NotCancelled(asked.DecideAsync("Your orders."));
+            await Fixtures.NotCancelled(asked.DecideAsync("Your orders.", new DecideOptions { TargetRule = TargetRuleMode.On }));
             string withStatement = fake.LastRequest.SystemPrompt;
-            await Fixtures.NotCancelled(asked.DecideAsync("Your orders.", Silent()));
+            var silent = Silent();
+            silent.TargetRule = TargetRuleMode.On;
+            await Fixtures.NotCancelled(asked.DecideAsync("Your orders.", silent));
             string without = fake.LastRequest.SystemPrompt;
 
             Assert.That(withStatement, Does.Contain("choose action none and target no_target, and say it is not here. Never act"));

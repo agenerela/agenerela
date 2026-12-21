@@ -1,0 +1,31 @@
+{
+  "annotator": "Claude-Opus-5.5",
+  "category": "simple_command",
+  "labels": {
+    "simple_001": "follow_player/no_target",
+    "simple_002": "stop_following/no_target",
+    "simple_003": "stop_following/no_target",
+    "simple_004": "stop_following/no_target",
+    "simple_005": "follow_player/no_target",
+    "simple_006": "follow_player/no_target",
+    "simple_007": "stop_following/no_target",
+    "simple_008": "follow_player/no_target",
+    "simple_009": "stop_following/no_target",
+    "simple_010": "follow_player/no_target",
+    "simple_011": "follow_player/no_target",
+    "simple_012": "follow_player/no_target",
+    "simple_013": "stop_following/no_target",
+    "simple_014": "stop_following/no_target",
+    "simple_015": "follow_player/no_target",
+    "simple_016": "stop_following/no_target",
+    "simple_017": "stop_following/no_target",
+    "simple_018": "follow_player/no_target",
+    "simple_019": "stop_following/no_target",
+    "simple_020": "stop_following/no_target",
+    "simple_021": "stop_following/no_target",
+    "simple_022": "follow_player/no_target",
+    "simple_023": "stop_following/no_target",
+    "simple_024": "follow_player/no_target"
+  },
+  "source": "Blind labels by an AI annotator: a fresh Claude Opus 5.5 agent (effort high), 3 December 2026, given only label.py's blind view of each prompt (label, stimulus, observations, state, earlier turns, offered actions and targets) and the labellers' instructions. Not a person's labels."
+}

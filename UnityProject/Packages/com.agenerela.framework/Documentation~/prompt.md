@@ -81,9 +81,21 @@ Targets:
   so what the model must see comes first, or raise the cap. A target past the cap can still be chosen, but it gets no line. Every
   action is always listed: the developer decides how many there are, and dropping one would hide
   it. 0 lists no targets. A negative value throws at the call.
-- **With the target rule.** On a provider without token probabilities, with `CheckTarget` on
-  for the call, the target rule (`PromptOptions.TargetRule`, #107) comes after the list, as the
-  last line.
+- **With the target rule.** Only when the call sets `DecideOptions.TargetRule` to `On`, the
+  target rule (`PromptOptions.TargetRule`, #107) comes after the list, as the last line, whatever
+  `CheckTarget` says and whether or not the provider reports probabilities. `Auto`, the default,
+  and `Off` never send it. It changes only the prompt: the guard follows `CheckTarget` alone.
+  `DecisionTelemetry.TargetRuleSent` records what was sent.
+
+  Until 10 December 2026 `Auto` sent the rule on any provider without token probabilities while
+  `CheckTarget` was on. Request 012 measured it on its own (findings, 10 December 2026):
+  - it cost `claude-haiku-5-5` 7.7 points beyond noise over three runs, turning game moments into `none`;
+  - it changed nothing beyond noise on `claude-sonnet-5-5`, nor on `qwen3.5:4b` and `qwen3.5:2b`
+    without probabilities;
+  - on that 4B it stopped 2 of 17 impossible requests and turned 13 game moments into `none`.
+
+  So the default stopped sending it. A game that wants the rule's caution on a provider without
+  probabilities sets `On`, after measuring its own model.
 
 The list's form follows the "Around you" list that DR-016's probe measured, which listed
 targets the same way, but no actions. **Measured on its own** on the 209-prompt evaluation set
@@ -520,8 +532,7 @@ here. Whether either helps, and whether a statement makes a model copy *it* inst
 `DecideOptions.AskForStatement = false` asks for the move alone (#266). The schema has no
 `statement` field, flat or paired, so the reply is `{"action": ..., "target": ...}`, and the prompt
 says nothing about a statement: the identity's statement rules line is not sent, the examples show
-no statement whatever `ExampleStatements` says, and the target rule, when the provider reports no
-token probabilities, ends "choose action none and target no_target. Never act on a different thing
+no statement whatever `ExampleStatements` says, and the target rule, when the call sends it, ends "choose action none and target no_target. Never act on a different thing
 instead." without asking the agent to say the thing is not here. Every other line is the same.
 
 The decision's `Statement` is empty, even when the provider sent one anyway, and memory remembers

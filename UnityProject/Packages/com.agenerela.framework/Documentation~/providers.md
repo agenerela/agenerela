@@ -77,14 +77,15 @@ The row above it is `ReportsTokenProbabilities`, which the grounding guard depen
 **before** the schema's mask. After the mask they always sit on the target list, so the guard
 would pass everything.
 
-A provider that leaves it false gets the fallback instead (#107). While
-`DecideOptions.CheckTarget` is on, `Agent` adds one line to the system prompt, after the
-instruction line, naming the schema's target ids: "Only these things are here: tower,
+A provider that leaves it false has no grounding guard: the guard records
+`GroundingStatus.NoProbabilities` and passes. Until 10 December 2026 such a provider also got a
+fallback line in the system prompt, the target rule (#107): "Only these things are here: tower,
 training_dummy. If you are asked to act on anything else, choose action none and target
-no_target, and say it is not here. Never act on a different thing instead."
-`DecisionTelemetry.TargetRuleSent` records it. The rule measured below the guard in DR-016,
-and this wording of it is unmeasured. The flag is read before the request, so a provider that
-sets it and then returns no probabilities gets neither the rule nor the guard.
+no_target, and say it is not here. Never act on a different thing instead." Request 012 measured
+it costing `claude-haiku-5-5` 7.7 points and helping no model beyond its flip rule (findings,
+10 December 2026), so it is now sent only when a call sets `DecideOptions.TargetRule` to `On`
+([prompt.md](prompt.md)). `DecisionTelemetry.TargetRuleSent` records it. The flag is read before the
+request, so a provider that sets it and then returns no probabilities gets no guard either.
 
 ### Ollama — development
 
@@ -251,12 +252,11 @@ it works whatever the build target.
 provider that reports none. What turns off with it: the grounding guard, the confidence check on
 the target, has nothing to read and passes every decision, recorded as
 `GroundingStatus.NoProbabilities`, never as checked; `ProviderResult.TokenProbabilities` is null, so
-no token alternatives reach telemetry or a guard of your own. What the pipeline does instead: a call
-with `CheckTarget` on sends the one-line target rule in the system prompt ("Only these things are
-here: ..."), as it does for any provider without probabilities ([prompt.md](prompt.md)); every
-other guard runs as before. It removes the one guard that catches a target swapped for a legal
-one, so it exists for the A/B run of the rule's wording against the probe's form (#151), never as
-a game's default.
+no token alternatives reach telemetry or a guard of your own. Nothing takes their place unless a
+call sets `DecideOptions.TargetRule` to `On`, which sends the one-line target rule in the system
+prompt ([prompt.md](prompt.md)); every other guard runs as before. It removes the one guard that
+catches a target swapped for a legal one, so it exists for A/B runs of the rule (#151, request 012),
+never as a game's default.
 
 **Token probabilities.** Send `"logprobs": true` and `"top_logprobs"` on every request, 20
 unless `OllamaSettings.TokenAlternatives` says otherwise (from 1 to 20; Ollama refuses more than
@@ -298,11 +298,84 @@ Gemini takes JSON Schema, and differs from Ollama in four ways that are all visi
   redacted from error output (hard rule 1).
 - **It reports token probabilities on some models only.** A Gemini provider sets
   `ReportsTokenProbabilities` from the model it was configured with, and only once someone
-  has checked that Gemini's numbers come from before its schema constraint. Until then, the
-  prompt carries the one-line fallback rule instead of the guard (build plan §2.5).
+  has checked that Gemini's numbers come from before its schema constraint. Until then the
+  grounding guard reads nothing, and the one-line target rule is sent only with
+  `DecideOptions.TargetRule = On` (build plan §2.5, request 012).
 
 Budget caps and throttling are enforced in code, not convention — in a shared cloud-provider
 base class rather than per vendor, since the difference between vendors is the numbers.
+
+### Claude — the Anthropic API
+
+`ClaudeProvider`, in assembly `Agenerela.Claude` (namespace `Agenerela.Providers.Claude`), sends
+a decision to Anthropic's Messages API, `POST /v1/messages`, over `HttpClient` with Newtonsoft
+(DR-034, #452). It does not use Anthropic's C# SDK: the SDK runs in a 6000.3 editor, but brings
+13 more DLLs with it, System.Text.Json among them, which rule 6 keeps out and which would clash
+with a copy a game already has. A game's own `.asmdef` adds `Agenerela.Claude` to its references.
+
+```csharp
+using Agenerela.Providers.Claude;
+
+var settings = ClaudeSettings.FromEnvironment();   // reads AGENERELA_ANTHROPIC_API_KEY
+settings.Model = "claude-haiku-5-5";
+var agent = new Agent(profile, new ClaudeProvider(settings));
+```
+
+Or as an asset: **Create → Agenerela → Claude Provider**, then make it the project default or an
+agent's config, like any other ([Provider config assets](#provider-config-assets)).
+
+| Capability | Value | Why |
+|---|---|---|
+| Constrained decoding | yes | The schema goes in as `output_config.format`, type `json_schema` |
+| Explicit ordering | no | Required properties come back in the schema's order |
+| Dialect | `JsonSchema` | |
+| Reports token probabilities | **no** | The API reports none, so the grounding guard reads nothing. The one-line target rule (#107) is sent only with `DecideOptions.TargetRule = On`: on `claude-haiku-5-5` it cost 7.7 points (request 012) |
+| Takes a paired schema | yes | A root `anyOf` of complete objects is accepted |
+
+**The key.** `ClaudeSettings.FromEnvironment` reads `AGENERELA_ANTHROPIC_API_KEY`, or the variable a
+config names in `ApiKeyVariable`. The default is not `ANTHROPIC_API_KEY`, the SDKs' name, because
+Claude Code reads that one too: set machine-wide, it would bill a developer's Claude Code sessions to
+the key. Pass that name if a game wants it. It goes only in the `x-api-key` header, and every error message that
+quotes the server has it replaced by `[redacted]`. A provider built with no key throws at
+construction, naming the variable and saying to restart Unity: a Windows variable set after the
+editor started is not in its environment ([environment.md](https://github.com/agenerela/agenerela/blob/test/docs/llm-wiki/environment.md#claude-through-the-anthropic-api-optional)).
+
+**What the schema loses on the way.** Two keywords the serializer writes are outside the API's
+JSON Schema subset, so the provider removes them, at every depth, before sending:
+
+- `propertyOrdering`, which is Gemini's. Both Claude Haiku 5.5 and Claude Sonnet 5.5 answer 400 to it.
+- `maxLength` on a free-text parameter (DR-030), which the API's docs list as unsupported. Both models
+  accepted it on 9 December 2026, but nothing says they hold it, so the cap moves into the field's
+  description as "At most N characters." `SchemaLegalityGuard` still refuses a longer answer, and the
+  action list in the prompt still states the cap.
+
+Enum values are matched exactly by the guards, and Anthropic does not promise their casing, so a
+reply that changes one fails the legality guard rather than being read as another value.
+
+**No sampling settings.** Today's Claude models refuse `temperature` and `top_p`, so the provider
+sends neither, and `DecisionRequest.Temperature` and `Seed` are ignored. A Claude run is not
+repeatable from a seed; measure it with more runs, not a fixed one.
+
+**Thinking and effort are settings,** sent as given; the provider never picks one per model.
+
+| Setting | Default | Sent as |
+|---|---|---|
+| `Effort` | `Low` | `output_config.effort`: `low`, `medium`, `high`, `xhigh` or `max` |
+| `Thinking` | `ModelDefault` | Nothing, so the model's own default (adaptive on today's models); else `thinking.type` `adaptive`, `disabled` or `between_tools` |
+
+Low effort is the fastest level every current model takes. Models differ on turning thinking off:
+Claude Haiku 5.5 takes `Disabled`, while Claude Sonnet 5.5 answers 400 to it and turns thinking off
+only with `BetweenTools`; the 400's message says so. `ProviderResult.ThinkingCharacters` counts the
+thinking the reply carried.
+
+**Failures.** A reply with `stop_reason` `refusal` or `max_tokens` is a result, not an exception:
+its text goes to the pipeline, which marks it unreadable, and a warning names the stop reason. 429,
+503 and 529 (overloaded) are retried by `RetryPolicy`, honouring `retry-after` (DR-026). 401 and
+403 are `Rejected` with a hint about the key, an unknown model is `ModelNotFound`, and 500 and
+above are `ServerError`. Only the caller's cancellation throws `OperationCanceledException`.
+
+`max_tokens` is required by the API: the request's `MaxReplyTokens`, else `ClaudeSettings.MaxTokens`
+(2048). Thinking counts against it, so a low cap with thinking on can end at `max_tokens`.
 
 ### In-process (LLMUnity) — shipping
 
@@ -323,8 +396,8 @@ rather than a second schema *system*. Do not let grammar syntax leak back into t
 **Token probabilities are not known yet.** LLMUnity's `LLMClient` has an `nProbs` setting,
 0 to 10 in its Inspector, not yet tried. Whether llama.cpp reports the probabilities before
 or after its grammar is unclear, and the grounding guard needs before. So
-`ReportsTokenProbabilities` stays false, and the prompt carries the one-line fallback rule,
-until Phase 6b checks it. This is the provider the framework ships behind, so it is the check
+`ReportsTokenProbabilities` stays false, and the grounding guard reads nothing, until Phase 6b
+checks it. This is the provider the framework ships behind, so it is the check
 that matters most (build plan §2.5, DR-016).
 
 LLMUnity is not a hard dependency: it is distributed through OpenUPM, which would force
@@ -508,9 +581,9 @@ is true), then `RefusalLine`, usually a `ScriptedReply.Statement(…)`. With nei
 the decision stands without a line.
 
 **Capabilities.** By default it claims only what a script can honestly do: no constrained
-decoding and no token probabilities, so with `CheckTarget` on the prompt carries the target rule,
-as for any provider without them (#107). Pass Ollama's capabilities to
-`new ScriptedProvider(capabilities)` to receive exactly Ollama's prompt.
+decoding and no token probabilities, so the grounding guard reads nothing, as for any provider
+without them. Pass Ollama's capabilities to `new ScriptedProvider(capabilities)` to be treated as
+Ollama is.
 
 ### As an asset
 
@@ -585,10 +658,10 @@ nothing enforces yet would be a guess about how the Phase 6 scheduler wants to r
 **Two smaller ones, both implementation-level.** OpenAI's strict structured-output mode
 requires every object to carry `additionalProperties: false` and to list every property in
 `required` — a constraint on what the JSON Schema serializer emits, satisfiable inside the
-provider or as a serializer option. Anthropic commonly reaches structured output through
-tool use rather than a response-format field, so the schema is placed differently in the
-request body; it also requires `max_tokens` on every call. Both live entirely inside a
-provider class.
+provider or as a serializer option. Anthropic now takes the schema as a
+response format (`output_config.format`), but refuses some keywords the serializer writes, and
+requires `max_tokens` on every call. Both live entirely inside a provider class, which is how
+`ClaudeProvider` does it (DR-034).
 
 **Where the interface is coarser than reality.** `SupportsConstrainedDecoding` is a boolean,
 but real backends span native grammars, tool-call coercion, and prompt-only "please reply
