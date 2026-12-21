@@ -25,8 +25,8 @@ profiles.
 Select an Action asset to edit it.
 
 - **Id** is the word the model picks. Lower case, no spaces, such as `move_to`.
-- **Description** tells the model when to pick it. Keep it to one short clause, about as long as
-  your other actions' descriptions: a much longer one pulls the model toward that action.
+- **Description** tells the model when to pick it. Keep it to one short sentence, about as long as
+  your other actions' descriptions, or the model may pick it more often than it should.
 - **Target** says whether the action is about something: **Needs one** (such as a place),
   **Optional**, or **Never**.
 - **Example Stimulus** is something that should lead to this action, such as `Proceed to the {0}.`
