@@ -1,0 +1,7 @@
+{
+  "name": "TheHunted.Editor",
+  "rootNamespace": "TheHunted.Editor",
+  "references": ["TheHunted", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

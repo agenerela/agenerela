@@ -1,0 +1,6 @@
+{
+  "name": "TheHunted",
+  "rootNamespace": "TheHunted",
+  "references": ["Agenerela", "Unity.InputSystem"],
+  "autoReferenced": true
+}
